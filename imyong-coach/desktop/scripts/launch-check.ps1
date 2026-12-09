@@ -28,8 +28,15 @@ try {
   if ($p.ExitCode -ne 0) { throw "설치 프로그램 종료 코드 $($p.ExitCode)" }
   $entry = Get-Entry
   if (-not $entry) { throw "제거 목록(Uninstall 레지스트리)에 앱이 등록되지 않았어요" }
-  $exe = Join-Path $entry.InstallLocation "Imyong Coach.exe"
-  if (-not (Test-Path $exe)) { throw "설치된 실행 파일이 없어요: $exe" }
+  $entry | Format-List DisplayName, DisplayVersion, InstallLocation, UninstallString, DisplayIcon | Out-String | Write-Host
+  # UninstallString 예: "C:\...\Uninstall Imyong Coach.exe" /currentuser — 제거 프로그램은 설치 폴더 안에 있음
+  $uninstall = if ($entry.UninstallString -match '^"([^"]+)"') { $Matches[1] } else { $entry.UninstallString }
+  # electron-builder NSIS는 InstallLocation을 비워 둘 때가 있어, 제거 프로그램 폴더 → InstallLocation → %LOCALAPPDATA%\Programs 순서로 찾음
+  $candidates = @(@((Split-Path $uninstall -Parent), $entry.InstallLocation) | Where-Object { $_ } | ForEach-Object { Join-Path $_ "Imyong Coach.exe" })
+  $candidates += @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "Imyong Coach.exe" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+  Write-Host "· 실행 파일 후보: $($candidates -join ' | ')"
+  $exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if (-not $exe) { throw "설치된 실행 파일(Imyong Coach.exe)을 찾지 못했어요" }
   Write-Host "✓ 설치됨: $exe ($($entry.DisplayName) $($entry.DisplayVersion))"
 
   Write-Host "· 실행 (사용자 폴더 $UserData)"
@@ -72,8 +79,6 @@ try {
   Write-Host "✓ 앱 종료"
 
   # 제거 프로그램은 자기를 임시 폴더로 복사해 다시 실행하므로 -Wait 뒤에도 파일이 사라질 때까지 기다림
-  # UninstallString 예: "C:\...\Uninstall Imyong Coach.exe" /currentuser
-  $uninstall = if ($entry.UninstallString -match '^"([^"]+)"') { $Matches[1] } else { $entry.UninstallString }
   $u = Start-Process -FilePath $uninstall -ArgumentList "/S" -Wait -PassThru
   if ($u.ExitCode -ne 0) { throw "제거 프로그램 종료 코드 $($u.ExitCode)" }
   for ($i = 0; $i -lt 60 -and ((Test-Path $exe) -or (Get-Entry)); $i++) { Start-Sleep -Seconds 1 }
