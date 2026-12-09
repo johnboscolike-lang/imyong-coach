@@ -22,7 +22,7 @@ export default async function run(t) {
   await page.waitForURL("**/report");
   await page.waitForSelector("text=AI 분석 완료", { timeout: 180000 });
   t.ok((await visible("text=2단계(영상 인식").count()) === 1, "two-stage noted in completion card");
-  t.ok((await visible("text=비용: 내 OpenAI API 키 요금").count()) === 1, "payer shown on completion");
+  t.ok((await visible("text=비용: 채점: 내 OpenAI API 키 요금 + 영상 인식: 내 Gemini 키").count()) === 1, "payer shown on completion (judge + perception)");
   const log = await t.fake.log();
   const perception = log.filter((x) => x.kind === "perception").length;
   const responses = log.filter((x) => x.kind === "responses");

@@ -256,7 +256,7 @@ export function PipelineStatus() {
                 응답 형식 강제가 거부되어 지시문 방식으로 받았습니다. 결과는 같은 기준으로 검증했습니다.
               </p>
             )}
-            {meta?.paidBy && meta.engine && <p className="mt-1 text-xs text-slate-600">비용: {paidByLabel(meta.paidBy, meta.engine)}</p>}
+            {meta?.paidBy && meta.engine && <p className="mt-1 text-xs text-slate-600">비용: {paidByLabel(meta.paidBy, meta.engine, meta.perception?.by ?? (meta.engine !== "gemini" ? "gemini" : null))}</p>}
             <HistorySaveNote />
           </div>
           <div className="flex shrink-0 flex-wrap items-start gap-1.5">

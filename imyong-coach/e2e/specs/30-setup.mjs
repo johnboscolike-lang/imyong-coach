@@ -14,11 +14,11 @@ export default async function run(t) {
 
   t.step("2. 키 붙여넣기 → 저장 → 연결 테스트(쉬운 말 결과)");
   await page.getByRole("radio", { name: /API 키 붙여넣기/ }).click();
-  await page.getByLabel("키").fill("  bad key with spaces  ");
+  await page.getByRole("textbox", { name: "키", exact: true }).fill("  bad key with spaces  ");
   await visible('button:has-text("저장")').click();
   await visible("text=빈칸·한글이 들어 있어요").waitFor();
   t.ok(true, "invalid key characters rejected in plain words");
-  await page.getByLabel("키").fill("fake-key-from-wizard");
+  await page.getByRole("textbox", { name: "키", exact: true }).fill("fake-key-from-wizard");
   await visible('button:has-text("저장")').click();
   await visible('button:has-text("연결 테스트")').click();
   await visible("text=Gemini에 연결됐어요").waitFor({ timeout: 30_000 });

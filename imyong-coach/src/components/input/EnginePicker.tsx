@@ -77,7 +77,7 @@ export function EnginePicker() {
           );
         })}
       </fieldset>
-      {current && <p className="text-xs text-slate-600">이번 분석 비용: {paidByLabel(current.paidBy, current.id)}</p>}
+      {current && <p className="text-xs text-slate-600">이번 분석 비용: {paidByLabel(current.paidBy, current.id, current.perception)}</p>}
       {current?.twoStage && (
         <p className="text-xs text-slate-500">
           2단계 분석은 채점 엔진이 영상을 직접 보지 않고 Gemini가 적은 발화 기록·행동 관찰로 채점해요. 자세·시선 같은 비언어 평가는 Gemini 직접 분석보다 덜 정확할 수 있어요.

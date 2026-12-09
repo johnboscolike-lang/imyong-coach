@@ -11,7 +11,7 @@ export default async function run(t) {
   const headings = await visible("main h2").allInnerTexts();
   const want = ["연습 한 번의 흐름", "기능 한눈에 보기", "학교·집 두 컴퓨터에서 쓰기", "비용 아끼기", "문제가 생기면", "개인정보·안전"];
   t.ok(want.every((h) => headings.some((x) => x.includes(h))), `sections: ${headings.join(" | ")}`);
-  t.ok((await page.locator("main ol > li").count()) === 6, "6 steps in the practice flow");
+  t.ok((await visible("main ol > li").count()) === 6, "6 steps in the practice flow");
   t.ok((await page.locator("main table tbody tr").count()) >= 8, "feature table");
   await page.screenshot({ path: t.shot("guide.png"), fullPage: true });
 
