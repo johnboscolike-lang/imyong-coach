@@ -196,3 +196,36 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 5. **지도안·수업나눔 모드** — 별도 채점표 필요.
 6. ChatGPT 플랜 여러 계정 고르기(지금은 한 계정), hosted ChatGPT 플랜(OpenAI 승인 후).
 7. 2단계 채점 엔진의 가격표(`models.ts`) — 서버 키로 OpenAI·Claude·Grok을 쓸 때 월 예산에 반영.
+
+---
+
+## 7. 2라운드 결정 (2026-12-09, v1.0.0 PC판)
+
+소유자 요청: "바로 쉽게 쓰게 · 설치 링크까지 · Claude 등 다른 연결도 · 휴대폰에서도". 소유자가 "모두 허용하고 끝까지"라고 해서 아래 결정은 직접 내리고 이유를 남깁니다. 원칙: **소유자 비용 0, 비개발자 교사가 가장 덜 헤매는 쪽.**
+
+| 결정 | 고른 것 | 이유 | 출처 |
+| --- | --- | --- | --- |
+| 배포 형태 | **Electron 데스크톱 앱**(Windows .exe·macOS .dmg), Next standalone 서버를 앱 안에 | 기존 스택(Next·Node 서버·ffmpeg.wasm·카메라)을 그대로 씀. Tauri는 Node 서버를 따로 묶어야 하고(sidecar) 맥·윈도 웹뷰 차이(카메라·File System Access)가 커서 제외. `.bat` 사용자는 영향 없음(별도 `desktop/package.json`) | [Next standalone](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) · [electron-builder](https://www.electron.build) |
+| 앱 내부 이름 | 영문 `Imyong Coach`, 화면 이름은 한글(CFBundleDisplayName·바로가기) | **한글 productName이면 Electron 45가 맥에서 시작 즉시 SIGTRAP으로 멈춤**(직접 재현·확인), CFBundleName을 바꾸면 'Unable to find helper app' | 이 브랜치 커밋 db30394 이후 |
+| 코드 서명 | 하지 않음(유료). 처음 열 때 안내(SmartScreen '추가 정보 → 실행', Gatekeeper 'Control+클릭 → 열기') | 소유자 비용 0 | — |
+| 라이선스 | 이 프로젝트 코드 **MIT**. SIWC DevKit 코드는 넣지 않음(비상업 라이선스) → 충돌 없음. ffmpeg.wasm 코어(GPL-2.0+)는 수정 없이 별도 실행 파일로 포함, `THIRD_PARTY_NOTICES.md`에 명시 | 소유자 기본값 지시 | [DevKit](https://github.com/openai/sign-in-with-chatgpt-devkit) |
+| 키 보관 | 화면에서 저장 → `settings.json`(AES-256-GCM), 데스크톱은 암호화 키를 **OS 보안 저장소**(Electron `safeStorage` 비동기 API: macOS 키체인·Windows DPAPI)로 보호 | `.env` 편집 없이 쓰기 | [safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) |
+| SIWC 실행 위치 | 앱이 띄운 **로컬 서버 프로세스**(렌더러 밖)에서. 토큰은 화면으로 가지 않음 | DevKit이 권하는 '로컬 앱 메인 쪽' 취지와 같고, `.bat`·데스크톱이 같은 코드를 씀 | [SIWC 계정·세션](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions) |
+| Claude 연결 | 구독 로그인 대신 **OpenRouter OAuth PKCE 로그인**(키 복사 없음) + Claude API 키 | Anthropic 약관상 구독 OAuth 제3자 사용 금지 | [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth) · [키 정보](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key) |
+| Gemini 키 없는 사용자 | OpenRouter의 **영상 받는 Gemini 모델**로 영상 인식(분석용 압축본을 이 PC에 24시간 보관 후 전송) | OpenRouter 로그인 하나로 분석 끝까지 | [OpenRouter 영상 입력](https://openrouter.ai/docs/guides/overview/multimodal/videos) |
+| 무료 로컬 모델 | Ollama(11434)·LM Studio(1234) 자동 찾기, 2단계 채점, **30B 미만 품질 경고**, 문제지는 글만 | 비용 0 선택지. 영상 인식은 여전히 Gemini 키/OpenRouter 필요(브라우저 Whisper는 v1.1 검토) | [Ollama OpenAI 호환](https://docs.ollama.com/api/openai-compatibility) |
+| 휴대폰 | **같은 Wi-Fi QR 연결**(호스팅 없음): PC가 사설망 주소에만 업로드 전용 서버, 1회용 코드(10분)·세션은 연결한 주소에 묶고 2시간, 4MB 조각 업로드·재시도 | 소유자가 호스팅 비용 원치 않음 | — |
+| 휴대폰 카메라 | **https 대신 `<input capture>`(휴대폰 기본 카메라·녹음 앱)** | 사설 인증서 설치는 비개발자에게 너무 어려움. 대신 평문 Wi-Fi라 '공용 Wi-Fi에서는 쓰지 마세요' 안내 | [HTML capture](https://developer.mozilla.org/docs/Web/HTML/Attributes/capture) |
+| 음성만 녹음한 답변 | 브라우저에서 고정 화면 + 소리 영상으로 변환(ffmpeg.wasm) → 같은 분석 | 파이프라인 재사용 | — |
+| 디자인(v1.0) | 다크 모드: Tailwind 색 변수를 **Radix Colors** 다크 단계로 교체(화면 코드 무수정), 휴대폰 아래 탭, 흐름 안내 | 빠르고 안전한 개선. 라이트 모드는 기존 e2e 접근성 점검(대비 4.5:1)을 그대로 통과 | [Radix Colors](https://www.radix-ui.com/colors) |
+| 디자인(v1.1) | **Meta Astryx**(React 19 + StyleX)로 기본 컴포넌트를 옮김 — 소유자 지정. shadcn/ui는 쓰지 않음(두 키트 경쟁 방지) | v1.0.0 설치 파일을 먼저 내고 화면별로 옮기기 | [Astryx](https://astryx.atmeta.com) |
+| 호스팅 | **v1.0에서는 보류**(PC판만). v1.1에서 Vercel Hobby 웹판: 키·기록은 사용자 브라우저에, AI는 OpenRouter 로그인·본인 키, 서버 DB·운영자 키 없음 | 소유자 비용 0 | — |
+
+### 보안 검토 반영 (v1.0.0에 포함)
+읽기 전용 검토(f62b183..ad2dbc9)에서 critical·high 없음. medium 1건(가져간 휴대폰 파일 용량 회계·정리)과 low(켜기 동시 호출, `??`→`||`, hosted 운영자 정보 노출, 인증 요청 시간 제한, 키 가림 패턴, ChatGPT 저장 경합, 응답 확인, 프롬프트 주입 구분자, 공용 Wi-Fi 경고)를 모두 고침. 데스크톱: 외부 링크는 http/https만 열기, 창은 확인한 주소(127.0.0.1)만, 실행마다 새 표로 서버가 이 앱의 것인지 확인.
+
+### 남은 일 (v1.1 이후)
+1. Astryx 기반 화면 개편(리포트를 중심 화면으로: 발화 기록 하이라이트·근거 인용 → 영상 시각, 내 답변 vs 고친 답변 비교, 루브릭 레이더·진행 그래프, 꼬리 질문 드릴, Motion 미세 동작)
+2. Vercel 웹·모바일판(OpenRouter 로그인·본인 키, IndexedDB, PWA)
+3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
+4. 서명·자동 업데이트(비용이 생기면)

@@ -170,6 +170,24 @@ imyong-coach/
 - **자동 재시도**: Gemini 서버 혼잡(5xx)·분당 한도(429)·연결 끊김이면 잠시(5→15초, 또는 서버가 알려 준 시간) 기다렸다가 최대 2번 다시 요청합니다. 하루 한도·무료 등급 불가·키 오류는 다시 해도 같으므로 바로 안내합니다.
 - **로컬 전용 보호**: 서버는 `127.0.0.1`에만 열리고, API는 이 컴퓨터의 화면(`localhost`)에서 온 요청만 받습니다. 브라우저로 연 다른 웹사이트가 이 주소로 요청을 보내 내 키로 분석을 시키는 경우(크로스 사이트 요청·DNS 리바인딩)를 거부합니다.
 
+## AI 연결 화면 (`/setup`) — .env.local을 고치지 않아도 됨
+
+처음 켜면 AI 연결 화면이 나옵니다(머리글 'AI 연결'로 언제든). ChatGPT 구독 로그인 · OpenRouter 로그인(Claude 등) · API 키 붙여넣기(Gemini·OpenAI·Claude·Grok) · 내 PC 무료 모델(Ollama·LM Studio 자동 찾기) 중 하나를 고르고 '연결 테스트'를 누릅니다. 화면에서 저장한 키는 데이터 폴더의 `settings.json`(AES-256-GCM)에 저장되고 `.env.local`보다 우선합니다. 데스크톱 앱에서는 암호화 키를 OS 보안 저장소(키체인·DPAPI)가 지킵니다.
+
+| 변수(선택) | 설명 |
+| --- | --- |
+| `OPENROUTER_API_KEY` · `OPENROUTER_MODEL` · `OPENROUTER_PERCEPTION_MODEL` | OpenRouter (보통은 화면의 로그인으로 자동 저장). 모델을 비우면 채점은 Claude 계열, 영상 인식은 영상을 받는 Gemini 계열 |
+| `LOCAL_LLM_BASE_URL` · `LOCAL_LLM_MODEL` | 내 PC 모델 (예: `http://127.0.0.1:11434/v1`, `qwen3:32b`) |
+| `IMYONG_DATA_DIR` | 데이터 폴더 (기본 `.data`, 데스크톱 앱은 사용자 폴더) |
+
+## 휴대폰 연결 (`/phone`)
+
+PC 화면의 QR을 휴대폰 카메라로 찍으면, 같은 Wi-Fi의 휴대폰 기본 카메라·녹음 앱으로 찍은 답변 영상·녹음·구상 메모 사진이 PC로 바로 옵니다(`src/lib/server/companion.ts`). 기본은 꺼져 있고, 켜면 사설망 주소(192.168.x 등)에만 업로드 전용 서버를 엽니다. QR 안의 1회용 코드(10분)로 연결하고, 세션은 연결한 휴대폰 주소에서만 2시간 통합니다. 4MB 조각으로 보내 끊기면 그 조각부터 다시 보냅니다. 평문 연결이라 공용 Wi-Fi에서는 쓰지 마세요.
+
+## 데스크톱 앱 (`desktop/`)
+
+Electron으로 이 서버를 앱 안에 넣은 설치 파일(Windows .exe · macOS .dmg)입니다. `cd desktop && npm ci && npm run dist`(맥은 `dist:mac`), 점검은 `node desktop/scripts/smoke.mjs "<앱 실행 파일>"`. `v*` 태그를 올리면 `.github/workflows/release.yml`이 두 설치 파일을 만들어 GitHub Release에 붙입니다(서명 없음).
+
 ## 채점 엔진 · 내 ChatGPT 플랜으로 쓰기
 
 입력 화면 1단계 **채점 엔진**에서 고릅니다. 이번 분석 비용을 누가 내는지(내 Gemini 키 / 내 ChatGPT 플랜 / 운영자)가 항상 함께 보입니다.

@@ -13,6 +13,9 @@ const path = require("node:path");
 
 // 기록(브라우저 저장소)은 주소(포트)마다 따로라서 항상 같은 포트를 씀
 const PORTS = [3210, 3211, 3212, 3213, 3214];
+// 실행마다 새로 만드는 표: 그 포트의 서버가 이 앱이 띄운 서버인지 확인 (다른 프로그램이 먼저 가로챈 경우 방지)
+const LAUNCH_TOKEN = crypto.randomBytes(24).toString("base64url");
+const LAUNCH_HASH = crypto.createHash("sha256").update(LAUNCH_TOKEN).digest("hex");
 let server = null;
 let win = null;
 
@@ -56,9 +59,16 @@ async function secretKey(dir) {
 
 const ready = (port) =>
   new Promise((resolve) => {
-    const req = http.get({ host: "127.0.0.1", port, path: "/api/gemini/config", headers: { Host: `localhost:${port}` }, timeout: 2000 }, (res) => {
-      res.resume();
-      resolve(res.statusCode === 200);
+    const req = http.get({ host: "127.0.0.1", port, path: "/api/session", headers: { Host: `127.0.0.1:${port}` }, timeout: 2000 }, (res) => {
+      let body = "";
+      res.on("data", (c) => (body += c));
+      res.on("end", () => {
+        try {
+          resolve(res.statusCode === 200 && JSON.parse(body).launch === LAUNCH_HASH);
+        } catch {
+          resolve(false);
+        }
+      });
     });
     req.on("error", () => resolve(false));
     req.on("timeout", () => (req.destroy(), resolve(false)));
@@ -85,6 +95,7 @@ async function startServer() {
       IMYONG_DATA_DIR: dataDir,
       IMYONG_SECRET_KEY: await secretKey(userData),
       IMYONG_APP_VERSION: app.getVersion(),
+      IMYONG_LAUNCH_TOKEN: LAUNCH_TOKEN,
     },
     stdio: ["ignore", logFile, logFile],
     windowsHide: true,
@@ -99,12 +110,23 @@ async function startServer() {
   throw new Error("앱 서버가 60초 안에 켜지지 않았어요.");
 }
 
+// 확인한 주소 그대로(127.0.0.1)만 앱 화면으로 봄 — 'localhost'는 IPv6(::1)로 다른 프로그램에 갈 수 있어 쓰지 않음
 function isOwn(url, port) {
   try {
     const u = new URL(url);
-    return (u.hostname === "localhost" || u.hostname === "127.0.0.1") && u.port === String(port) && !u.pathname.startsWith("/api/ai/");
+    return u.protocol === "http:" && u.hostname === "127.0.0.1" && u.port === String(port) && !u.pathname.startsWith("/api/ai/");
   } catch {
     return false;
+  }
+}
+
+/** 앱 밖 주소는 기본 브라우저로 — http·https만 (file:·smb: 등 다른 형식은 열지 않음) */
+function openOutside(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:" || u.protocol === "http:") void shell.openExternal(u.toString());
+  } catch {
+    /* 잘못된 주소는 무시 */
   }
 }
 
@@ -129,13 +151,13 @@ async function createWindow() {
   }
   // 앱 밖 주소(로그인·키 발급·안내)는 기본 브라우저로
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (!isOwn(url, port)) void shell.openExternal(url);
+    if (!isOwn(url, port)) openOutside(url);
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (e, url) => {
     if (!isOwn(url, port)) {
       e.preventDefault();
-      void shell.openExternal(url);
+      openOutside(url);
     }
   });
   // 카메라·마이크(녹화), 클립보드(오류 정보 복사), 폴더 선택(드라이브 동기화)만 허용
@@ -143,7 +165,7 @@ async function createWindow() {
     const ok = ["media", "clipboard-sanitized-write", "fullscreen", "fileSystem"].includes(permission) && isOwn(details.requestingUrl || wc.getURL(), port);
     cb(ok);
   });
-  await win.loadURL(`http://localhost:${port}/`);
+  await win.loadURL(`http://127.0.0.1:${port}/`);
 }
 
 app.whenReady().then(() => {

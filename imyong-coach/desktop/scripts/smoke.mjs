@@ -24,8 +24,14 @@ async function run(label, env, steps) {
   const app = await electron.launch({ executablePath: exe, args: [`--user-data-dir=${userData}`], env: { ...process.env, ...env } });
   try {
     const win = await app.firstWindow();
-    await win.waitForURL(/localhost:\d+\//, { timeout: 90_000 });
-    await steps(win);
+    await win.waitForURL(/127\.0\.0\.1:\d+\//, { timeout: 90_000 });
+    try {
+      await steps(win);
+    } catch (err) {
+      await win.screenshot({ path: path.join(shots, `fail-${label.replace(/\s+/g, "_")}.png`) }).catch(() => {});
+      console.log("url:", win.url(), "\n", (await win.locator("body").innerText().catch(() => "")).slice(0, 400));
+      throw err;
+    }
     console.log(`✓ ${label}`);
   } finally {
     await app.close();
@@ -33,19 +39,32 @@ async function run(label, env, steps) {
   }
 }
 
+// 화면 표시 여부(visible) 대신 문서 내용으로 확인·클릭 — 점검 환경에서는 Electron 창이 그려지지 않을 수 있음
+const hasText = (win, text, timeout = 60_000) => win.waitForFunction((t) => document.body.innerText.includes(t), text, { timeout });
+const clickText = (win, selector, text) =>
+  win.evaluate(
+    ([sel, t]) => {
+      const el = [...document.querySelectorAll(sel)].find((e) => e.textContent.includes(t));
+      if (!el) throw new Error(`없음: ${t}`);
+      el.click();
+    },
+    [selector, text],
+  );
+
 await run("처음 켜면 AI 연결 마법사", { GEMINI_MOCK: "", GEMINI_API_KEY: "" }, async (win) => {
-  await win.getByText("AI를 어떻게 연결할까요?").waitFor({ timeout: 60_000 });
-  await win.screenshot({ path: path.join(shots, "1-wizard.png") });
-  for (const t of ["ChatGPT 구독으로 로그인", "OpenRouter로 로그인 (Claude 등)", "API 키 붙여넣기", "내 PC의 무료 모델"]) await win.getByText(t).first().waitFor();
+  await hasText(win, "AI를 어떻게 연결할까요?");
+  for (const t of ["ChatGPT 구독으로 로그인", "OpenRouter로 로그인 (Claude 등)", "API 키 붙여넣기", "내 PC의 무료 모델"]) await hasText(win, t, 5000);
+  await win.screenshot({ path: path.join(shots, "1-wizard.png") }).catch(() => {});
 });
 
 await run("모의 엔진으로 샘플 연습 → 리포트", { GEMINI_MOCK: "1" }, async (win) => {
-  await win.getByRole("button", { name: "샘플 문항으로 시작" }).click();
+  await hasText(win, "샘플 문항으로 시작");
+  await clickText(win, "button", "샘플 문항으로 시작");
   await win.setInputFiles('input[type=file][accept^="video"]', video);
-  await win.locator("text=test-40s.mp4 >> visible=true").first().waitFor();
-  await win.locator('button:has-text("AI 분석 시작") >> visible=true').click();
+  await hasText(win, "test-40s.mp4");
+  await clickText(win, "button", "AI 분석 시작");
   await win.waitForURL("**/report");
-  await win.getByText("분석 완료").first().waitFor({ timeout: 180_000 });
-  await win.screenshot({ path: path.join(shots, "2-report.png") });
+  await hasText(win, "분석 완료", 240_000);
+  await win.screenshot({ path: path.join(shots, "2-report.png") }).catch(() => {});
 });
 console.log(`스크린샷: ${shots}`);

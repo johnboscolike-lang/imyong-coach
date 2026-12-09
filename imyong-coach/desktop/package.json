@@ -51,8 +51,7 @@
         "NSCameraUsageDescription": "연습 답변을 녹화하려면 카메라가 필요해요.",
         "NSMicrophoneUsageDescription": "연습 답변을 녹음하려면 마이크가 필요해요.",
         "NSLocalNetworkUsageDescription": "같은 Wi-Fi의 휴대폰에서 찍은 답변을 받으려면 로컬 네트워크 접근이 필요해요.",
-        "CFBundleDisplayName": "임용 2차 AI 코치",
-        "CFBundleName": "임용 2차 AI 코치"
+        "CFBundleDisplayName": "임용 2차 AI 코치"
       }
     },
     "dmg": {
