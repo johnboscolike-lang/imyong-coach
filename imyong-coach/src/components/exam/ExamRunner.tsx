@@ -560,9 +560,11 @@ export function ExamRunner() {
         </div>
 
         <ActionBar label="구상 마치기">
-          <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
-          <span className="ml-auto" />
-          <Button label="구상 끝 — 바로 시작" variant="primary" size="lg" icon={<Play className="size-4 fill-current" aria-hidden />} onClick={endPlanning} />
+          {/* 휴대폰은 좁아서 그만두기를 아이콘만(이름은 화면 읽기·툴팁), 주된 동작이 남은 폭을 모두 씀 */}
+          <Button label="그만두기" variant="ghost" isIconOnly={phone} icon={<X className="size-4" aria-hidden />} onClick={quit} />
+          <span className="min-w-0 flex-1 sm:flex-none sm:ml-auto">
+            <Button label="구상 끝 — 바로 시작" variant="primary" size="lg" icon={<Play className="size-4 fill-current" aria-hidden />} onClick={endPlanning} className="w-full" />
+          </span>
         </ActionBar>
       </div>
     );
