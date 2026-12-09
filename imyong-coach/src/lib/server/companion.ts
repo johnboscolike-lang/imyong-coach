@@ -30,6 +30,10 @@ export const MAX_UPLOAD_BYTES = 1.5 * 1024 * 1024 * 1024;
 export const MAX_PENDING_PER_DEVICE = 3;
 export const MAX_TOTAL_BYTES = 6 * 1024 * 1024 * 1024;
 const INBOX_LIMIT = 30;
+/** 기기당 아직 PC에서 가져가지 않은 파일 수 상한 (다른 휴대폰의 파일을 밀어내지 않도록) */
+const MAX_UNTAKEN_PER_DEVICE = 10;
+/** 조각이 10분 동안 안 오면 그 업로드는 버림 */
+const UPLOAD_IDLE_MS = 10 * 60_000;
 
 /** 받는 형식 (정확한 값만 — 매개변수·SVG 등은 거부) */
 export const ALLOWED_MIME: Record<InboxKind, string[]> = {
@@ -71,6 +75,7 @@ interface Upload {
   received: number;
   nextIndex: number;
   file: string;
+  lastChunkAt: number;
 }
 
 interface State {
@@ -172,7 +177,17 @@ const usedBytes = () =>
 /* ── 조각 업로드 (휴대폰 → PC, 이어 올리기·다시 시도) ── */
 
 
-export function startUpload(deviceId: string, meta: { name: unknown; mime: unknown; size: unknown; kind: unknown }): { uploadId: string; chunkSize: number } | { error: string } {
+/** 오래 멈춘 업로드 버리기 */
+export function dropStaleUploads(now = Date.now()) {
+  for (const [id, u] of state.uploads) if (now - u.lastChunkAt > UPLOAD_IDLE_MS) dropUpload(id);
+}
+
+export function startUpload(
+  deviceId: string,
+  meta: { name: unknown; mime: unknown; size: unknown; kind: unknown },
+  now = Date.now(),
+): { uploadId: string; chunkSize: number } | { error: string } {
+  dropStaleUploads(now);
   const kind = meta.kind as InboxKind;
   const mime = String(meta.mime ?? "");
   const size = Number(meta.size);
@@ -182,12 +197,15 @@ export function startUpload(deviceId: string, meta: { name: unknown; mime: unkno
   if ([...state.uploads.values()].filter((u) => u.deviceId === deviceId).length >= MAX_PENDING_PER_DEVICE) {
     return { error: "보내는 중인 파일이 너무 많아요. 끝난 뒤 다시 보내 주세요." };
   }
+  if (state.inbox.filter((i) => i.deviceId === deviceId && !i.taken).length >= MAX_UNTAKEN_PER_DEVICE) {
+    return { error: "PC에서 아직 열지 않은 파일이 많아요. PC 화면에서 먼저 가져간 뒤 보내 주세요." };
+  }
   if (usedBytes() + size > MAX_TOTAL_BYTES) return { error: "PC에 받아 둔 파일이 너무 많아요. PC 화면에서 정리한 뒤 보내 주세요." };
   fs.mkdirSync(inboxDir(), { recursive: true });
   const uploadId = token(12);
   const file = path.join(inboxDir(), `${uploadId}.part`);
   fs.writeFileSync(file, "", { mode: 0o600 });
-  state.uploads.set(uploadId, { deviceId, name: String(meta.name ?? "phone").slice(0, 120), mime, kind, size, received: 0, nextIndex: 0, file });
+  state.uploads.set(uploadId, { deviceId, name: String(meta.name ?? "phone").slice(0, 120), mime, kind, size, received: 0, nextIndex: 0, file, lastChunkAt: now });
   return { uploadId, chunkSize: CHUNK_BYTES };
 }
 
@@ -199,6 +217,7 @@ export function putChunk(deviceId: string, uploadId: string, index: number, data
   if (index > u.nextIndex) return { error: "조각 순서가 맞지 않아요.", next: u.nextIndex, status: 409 };
   if (data.length === 0 || data.length > CHUNK_BYTES || u.received + data.length > u.size) return { error: "조각 크기가 맞지 않아요.", status: 400 };
   fs.appendFileSync(u.file, data);
+  u.lastChunkAt = Date.now();
   u.received += data.length;
   u.nextIndex += 1;
   return { next: u.nextIndex };
@@ -212,9 +231,13 @@ export function finishUpload(deviceId: string, uploadId: string, now = Date.now(
   const item: InboxItem = { id: uploadId, kind: u.kind, name: u.name, mime: u.mime, size: u.size, receivedAt: now, deviceId, taken: false };
   fs.renameSync(u.file, path.join(inboxDir(), `${uploadId}.bin`));
   state.inbox.unshift(item);
-  // 오래된 받은 파일은 지움
-  for (const old of state.inbox.slice(INBOX_LIMIT)) fs.rmSync(path.join(inboxDir(), `${old.id}.bin`), { force: true });
-  state.inbox = state.inbox.slice(0, INBOX_LIMIT);
+  // 너무 많으면 PC에서 이미 가져간 오래된 파일만 지움 (가져가지 않은 파일은 지우지 않음)
+  while (state.inbox.length > INBOX_LIMIT) {
+    const idx = state.inbox.findLastIndex((i) => i.taken);
+    if (idx < 0) break;
+    const [old] = state.inbox.splice(idx, 1);
+    fs.rmSync(path.join(inboxDir(), `${old.id}.bin`), { force: true });
+  }
   log.info("companion.received", { kind: item.kind, size: item.size });
   return { item };
 }

@@ -68,6 +68,9 @@ test("조각 업로드: 종류·크기 검사, 같은 조각 다시 보내기 OK
   const ids = [0, 1, 2].map(() => c.startUpload("d9", { name: "a", mime: "audio/mp4", size: 5, kind: "audio" }).uploadId);
   assert.ok(ids.every(Boolean));
   assert.match(c.startUpload("d9", { name: "a", mime: "audio/mp4", size: 5, kind: "audio" }).error, /너무 많아요/, "기기당 동시 업로드 제한");
+  c.dropStaleUploads(Date.now() + 11 * 60_000);
+  assert.equal([...c.state.uploads.values()].filter((u) => u.deviceId === "d9").length, 0, "10분 멈춘 업로드는 버림");
+  c.startUpload("d9", { name: "a", mime: "audio/mp4", size: 5, kind: "audio" });
   c.revokeDevice("d9");
   assert.equal([...c.state.uploads.values()].filter((u) => u.deviceId === "d9").length, 0, "끊으면 받는 중이던 조각도 지움");
 });
