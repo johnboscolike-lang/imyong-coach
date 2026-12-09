@@ -168,7 +168,7 @@ export default async function run(t) {
   await page.setViewportSize({ width: 390, height: 844 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   t.ok(overflow <= 0, `no page horizontal scroll (overflow ${overflow}px)`);
-  t.ok(await page.locator('header a[href="/exam"] svg').isVisible(), "timer icon in the header on phones");
+  t.ok(await page.locator('nav[aria-label="주요 화면"] a[href="/exam"]').isVisible(), "실전 tab in the bottom tab bar on phones");
 
   t.ok(errors.length === 0, `no page errors ${JSON.stringify(errors)}`);
 }
