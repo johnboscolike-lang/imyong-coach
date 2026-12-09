@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ClipboardPen, FileJson, FolderOpen, History, Info, LoaderCircle, Video, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { motion, useReducedMotion } from "motion/react";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import { AlternativeList } from "@/components/report/AlternativeList";
 import { ConditionChecks } from "@/components/report/ConditionChecks";
@@ -317,15 +318,16 @@ function DashboardShell({
 
         {banner}
 
-        {/* 2단 레이아웃: 왼쪽 영상(고정) · 오른쪽 리포트 */}
+        {/* 2단 레이아웃: 왼쪽 영상(고정) · 오른쪽 리포트. 휴대폰은 리포트(점수·다음 할 일)가 먼저, 영상·문항은 아래 */}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+          <aside className="order-2 space-y-4 lg:order-none lg:sticky lg:top-20 lg:self-start">
             <VideoPanel media={media} />
             {prompt}
           </aside>
 
-          <div className="min-w-0 space-y-4">
-            {status}
+          <div className="order-1 flex min-w-0 flex-col gap-4 lg:order-none">
+            {/* 분석이 끝난 뒤의 진행 카드는 휴대폰에서 리포트 아래로 (첫 화면은 점수) */}
+            {status && <div className={waiting ? undefined : "order-last lg:order-none"}>{status}</div>}
             {waiting ? (
               <WaitingPanel mode={report.mode} self={self} onOpenSelf={() => setSelfFirst(true)} />
             ) : (
@@ -436,6 +438,7 @@ function ReportTabs({
   initialTab?: TabId;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
+  const reduce = useReducedMotion();
 
   // 진행 카드의 "기다리는 동안 자기 채점하기" 등에서 탭 전환
   useEffect(() => {
@@ -483,7 +486,16 @@ function ReportTabs({
   return (
     <div className="min-w-0 space-y-4">
       <Tabs tabs={tabs} value={current} onChange={setTab} label="리포트 항목" idPrefix="report" />
-      <div role="tabpanel" id="report-panel" aria-labelledby={`report-tab-${current}`} className="space-y-6">
+      <motion.div
+        key={current}
+        role="tabpanel"
+        id="report-panel"
+        aria-labelledby={`report-tab-${current}`}
+        className="space-y-6"
+        initial={reduce ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
+      >
         {current === "overview" && (
           <>
             {report.followUp && <FollowUpBanner followUp={report.followUp} onOpen={() => setTab("followUp")} />}
@@ -522,7 +534,7 @@ function ReportTabs({
             aiScores={self.aiAvailable ? report.scores : null}
           />
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

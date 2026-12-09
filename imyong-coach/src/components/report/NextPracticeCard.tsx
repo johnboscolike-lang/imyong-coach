@@ -4,6 +4,9 @@ import { TimestampButton } from "@/components/report/TimestampButton";
 import { pickPriorities } from "@/lib/followUp";
 import type { AnalysisReport } from "@/lib/schema/report";
 
+/** 이 카드의 id (리포트 첫 카드의 '집중할 점 3가지 보기' 버튼이 그리로 내려감) */
+export const NEXT_PRACTICE_ID = "next-practice";
+
 /**
  * 다음 연습에서 집중할 점 (보완이 가장 시급한 3가지)
  * 같은 기준으로 고른 항목을 다음 연습 때 '지난 피드백 반영 확인'에서 다시 점검합니다.
@@ -12,7 +15,7 @@ export function NextPracticeCard({ report }: { report: AnalysisReport }) {
   const items = pickPriorities(report, 3);
   if (items.length === 0) return null;
   return (
-    <Card>
+    <Card id={NEXT_PRACTICE_ID} outerClassName="scroll-mt-20">
       <CardHeader
         icon={Target}
         title="다음 연습에서 집중할 점"
