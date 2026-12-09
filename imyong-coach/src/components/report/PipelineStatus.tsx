@@ -9,7 +9,8 @@ import { copyText } from "@/lib/errorReport";
 import { asciiFileBase, formatBytes, formatSeconds } from "@/lib/format";
 import { downloadHistoryFile, newRecord } from "@/lib/history/files";
 import { useHistoryStore } from "@/lib/history/store";
-import { saveModelChoice } from "@/lib/modelChoice";
+import { saveEngine, saveModelChoice } from "@/lib/modelChoice";
+import { CHATGPT_USAGE_URL, paidByLabel } from "@/lib/ai/types";
 import { COST_NOTE, MODEL_OPTIONS, estimateCostUsd, formatUsd, modelLabel } from "@/lib/models";
 import { cancelAnalysis, startAnalysis } from "@/lib/pipeline";
 import { useSessionStore, type PipelineStep } from "@/lib/store";
@@ -172,6 +173,32 @@ export function PipelineStatus() {
               <RotateCcw className="size-3.5" aria-hidden /> {MODEL_OPTIONS[0].label}(으)로 바꿔 다시 분석
             </button>
           )}
+        {(pipeline.errorCode === "PLAN_LIMIT" || pipeline.errorCode === "PLAN_UNAVAILABLE") && (
+          // OpenAI 지침: 한도 도달 시 '사용량 관리'가 1순위, 다른 결제 경로는 사용자가 고를 때만
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={CHATGPT_USAGE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 rounded-lg bg-black px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              ChatGPT 사용량 관리
+            </a>
+            {hasVideo && (
+              <button
+                type="button"
+                onClick={() => {
+                  useSessionStore.getState().setEngine("gemini");
+                  saveEngine("gemini");
+                  startAnalysis();
+                }}
+                className="flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+              >
+                <RotateCcw className="size-3.5" aria-hidden /> Gemini로 다시 분석 (내 Gemini 키 사용)
+              </button>
+            )}
+          </div>
+        )}
         {pipeline.errorCode === "NO_API_KEY" && (
           <div className="mt-3 rounded-lg bg-white/80 px-3 py-2.5 text-xs text-slate-700 ring-1 ring-rose-100">
             <p className="font-medium">설정 방법</p>
@@ -202,6 +229,7 @@ export function PipelineStatus() {
             <p className="font-semibold">{meta?.mock ? "모의 분석 완료 (실제 AI 분석 아님)" : "AI 분석 완료"}</p>
             <p className="mt-0.5 text-sm text-slate-600">
               {meta && !meta.mock && <>{modelLabel(meta.model)} · </>}
+              {meta?.engine && meta.engine !== "gemini" && <>2단계(영상 인식 {modelLabel(meta.perception?.model)}) · </>}
               {meta?.runs && meta.runs > 1 && <>{meta.runs}회 채점 평균 · </>}
               {total !== null && <>총 {formatSeconds(total)}</>}
               {meta?.usage && (
@@ -228,6 +256,7 @@ export function PipelineStatus() {
                 응답 형식 강제가 거부되어 지시문 방식으로 받았습니다. 결과는 같은 기준으로 검증했습니다.
               </p>
             )}
+            {meta?.paidBy && meta.engine && <p className="mt-1 text-xs text-slate-600">비용: {paidByLabel(meta.paidBy, meta.engine)}</p>}
             <HistorySaveNote />
           </div>
           <div className="flex shrink-0 flex-wrap items-start gap-1.5">

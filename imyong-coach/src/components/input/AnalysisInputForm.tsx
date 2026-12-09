@@ -8,6 +8,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { CompareWithPrevious } from "@/components/input/CompareWithPrevious";
 import { AdvancedSettings } from "@/components/input/AdvancedSettings";
 import { ModeToggle } from "@/components/input/ModeToggle";
+import { EnginePicker } from "@/components/input/EnginePicker";
 import { ModelPicker } from "@/components/input/ModelPicker";
 import { PlanBanner } from "@/components/input/PlanBanner";
 import { ProblemBar } from "@/components/input/ProblemBar";
@@ -38,6 +39,7 @@ export function AnalysisInputForm() {
       sameFiles(s.analyzedInput?.files, s.promptFiles.map((f) => f.file)) &&
       sameLimits(s.analyzedInput?.timeLimits, limitsForMode(s.timeLimits, s.mode)) &&
       s.analyzedInput?.model === s.modelChoice &&
+      (s.analyzedInput?.engine ?? "gemini") === s.engine &&
       s.analyzedInput?.compareWith === s.compareWith &&
       s.analyzedInput?.requests === s.requests[s.mode].trim() &&
       (s.analyzedInput?.repeat ?? 1) === (s.stabilize ? 2 : 1),
@@ -57,6 +59,9 @@ export function AnalysisInputForm() {
           <ModeToggle />
           <div className="border-t border-slate-100 pt-4">
             <ModelPicker />
+          </div>
+          <div className="border-t border-slate-100 pt-4">
+            <EnginePicker />
           </div>
           <div className="border-t border-slate-100 pt-4">
             <AdvancedSettings />

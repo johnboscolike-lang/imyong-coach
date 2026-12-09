@@ -17,6 +17,25 @@ export function saveModelChoice(id: string) {
   }
 }
 
+/** 채점 엔진 선택도 이 컴퓨터에 기억 */
+const ENGINE_KEY = "imyong-coach:engine";
+
+export function loadSavedEngine(): string | null {
+  try {
+    return window.localStorage.getItem(ENGINE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveEngine(id: string) {
+  try {
+    window.localStorage.setItem(ENGINE_KEY, id);
+  } catch {
+    /* 사생활 보호 모드 등 */
+  }
+}
+
 /** 점수 안정화(두 번 채점해 평균) 켜짐 여부도 이 컴퓨터에 기억 */
 const STABILIZE_KEY = "imyong-coach:stabilize";
 

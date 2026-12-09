@@ -1,3 +1,4 @@
+import type { EngineId } from "@/lib/ai/types";
 import { buildErrorInfo, currentEnvironment } from "@/lib/errorReport";
 import { exemplarsForAnalysis, type Exemplar } from "@/lib/exemplars";
 import { HEARTBEAT_MS, clearPending, jobAction, savePending, touchPending } from "@/lib/recovery";
@@ -51,6 +52,7 @@ export function isSameAsLastAnalysis(): boolean {
       sameFiles(last.files, s.promptFiles.map((f) => f.file)) &&
       sameLimits(last.timeLimits, limitsForMode(s.timeLimits, s.mode)) &&
       last.model === s.modelChoice &&
+      (last.engine ?? "gemini") === s.engine &&
       last.compareWith === s.compareWith &&
       last.requests === s.requests[s.mode].trim() &&
       (last.repeat ?? 1) === (s.stabilize ? 2 : 1),
@@ -90,6 +92,7 @@ async function run(video: SelectedVideo, ac: AbortController) {
   const files = snapshot.promptFiles.map((f) => f.file);
   const timeLimits = limitsForMode(snapshot.timeLimits, mode);
   const model = snapshot.modelChoice;
+  const engine = snapshot.engine;
   const compareWith = snapshot.compareWith;
   const requests = snapshot.requests[mode].trim();
   const problemId = snapshot.activeProblem?.mode === mode ? snapshot.activeProblem.id : undefined;
@@ -135,18 +138,18 @@ async function run(video: SelectedVideo, ac: AbortController) {
     heartbeat = setInterval(() => touchPending(job), HEARTBEAT_MS);
     let result;
     try {
-      result = await analyze(uploaded, { mode, promptText, files, timeLimits, model, previous, requests, durationSec, jobId: job, exemplars, repeat }, signal);
+      result = await analyze(uploaded, { mode, promptText, files, timeLimits, model, engine, previous, requests, durationSec, jobId: job, exemplars, repeat }, signal);
     } catch (err) {
       if (!(err instanceof GeminiClientError && err.code === "FILE_EXPIRED")) throw err;
       uploaded = await ensureUploaded(media, signal, true);
-      result = await analyze(uploaded, { mode, promptText, files, timeLimits, model, previous, requests, durationSec, jobId: job, exemplars, repeat }, signal);
+      result = await analyze(uploaded, { mode, promptText, files, timeLimits, model, engine, previous, requests, durationSec, jobId: job, exemplars, repeat }, signal);
     }
     clearInterval(heartbeat);
     clearPending(job);
     void jobAction(job, "forget");
     if (signal.aborted) return;
 
-    const input: AnalyzedInput = { mode, promptText, files, processedFile: media.file, timeLimits, model, compareWith, requests, repeat };
+    const input: AnalyzedInput = { mode, promptText, files, processedFile: media.file, timeLimits, model, engine, compareWith, requests, repeat };
     useSessionStore.getState().setAnalysis({ ...result, input });
     set({ status: "complete", step: null, progress: 1, detail: null, finishedAt: Date.now() });
     void saveToHistory({
@@ -283,6 +286,7 @@ async function analyze(
     files: File[];
     timeLimits: TimeLimits;
     model: string | null;
+    engine: EngineId;
     previous: PreviousFeedback | null;
     requests: string;
     durationSec: number | null;
@@ -300,6 +304,7 @@ async function analyze(
       durationSec: input.durationSec,
       timeLimits: hasLimits(input.timeLimits) ? input.timeLimits : null,
       model: input.model,
+      ...(input.engine !== "gemini" ? { engine: input.engine } : {}),
       previous: input.previous,
       customInstructions: input.requests,
       jobId: input.jobId,

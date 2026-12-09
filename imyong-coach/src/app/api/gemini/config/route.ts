@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import type { GeminiClientConfig } from "@/lib/gemini/events";
 import { getGeminiConfig } from "@/lib/gemini/server/config";
+import { listEngines } from "@/lib/ai/engines";
+import { getEnv } from "@/lib/server/env";
 import { guardFailJson, guardRequest } from "@/lib/server/guard";
 import { MODEL_OPTIONS } from "@/lib/models";
 
@@ -20,6 +22,8 @@ export async function GET(request: Request) {
     mock: config.mock,
     options: MODEL_OPTIONS.map(({ id, label, badge, description }) => ({ id, label, badge, description })),
     ignoredModel: config.ignoredModel,
+    appMode: getEnv().hosted ? "hosted" : "local",
+    engines: await listEngines(getEnv(), { hasKey: Boolean(config.apiKey), mock: config.mock }),
   };
   return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }

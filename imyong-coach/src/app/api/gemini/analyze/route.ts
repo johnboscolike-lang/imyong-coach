@@ -23,6 +23,8 @@ import { PROMPT_VERSION, buildSystemInstruction, buildUserPrompt } from "@/lib/g
 import { lintReport, summarizeIssues } from "@/lib/quality/reportLint";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
 import { NO_KEY_MESSAGE, sleep, withRetry, withTimeout } from "@/lib/gemini/server/util";
+import { resolveJudge } from "@/lib/ai/engines";
+import { judgeSystem, judgeToReport, judgeUserText, perceive } from "@/lib/ai/twoStage";
 import { getEnv } from "@/lib/server/env";
 import { guardFailNdjson, guardRequest, isSpentError, meterAi } from "@/lib/server/guard";
 import { log } from "@/lib/server/log";
@@ -70,10 +72,15 @@ export async function POST(request: Request) {
 
   // 화면에서 고른 모델 (허용 목록에 없으면 기본 모델)
   const model = resolveModel(config, payload?.model);
-  // 작업 번호가 있으면 창이 닫혀(연결이 끊겨)도 분석을 계속하고 결과를 보관. 사용자가 '취소'할 때만 멈춤
-  const metered = payload && !config.mock ? await meterAi(caller, { kind: "analyze", engine: "gemini", paidBy: "server", model }) : null;
+  // 채점 엔진: gemini(영상 직접) 또는 2단계(Gemini 인식 → 고른 엔진 채점)
+  const engine = payload?.engine ?? "gemini";
+  const metered =
+    payload && !config.mock
+      ? await meterAi(caller, { kind: "analyze", engine, paidBy: engine === "chatgpt" ? "user-plan" : "server", model })
+      : null;
   if (metered && !metered.ok) return guardFailNdjson(metered);
   const ticket = metered?.ticket;
+  // 작업 번호가 있으면 창이 닫혀(연결이 끊겨)도 분석을 계속하고 결과를 보관. 사용자가 '취소'할 때만 멈춤
   let jobId = payload?.jobId ?? null;
   const jobSignal = jobId ? startJob(jobId, caller.id) : null;
   if (jobId && !jobSignal) jobId = null; // 다른 사용자의 작업 번호 → 복구 없이 진행
@@ -84,7 +91,8 @@ export async function POST(request: Request) {
     const send = (event: AnalyzeEvent) => {
       sendToClient(event);
       if (jobId) recordJobEvent(jobId, event);
-      if (event.type === "done") ticket?.finish({ ok: true, model: event.meta.model, usage: event.meta.usage });
+      // ponytail: 2단계는 인식(Gemini) 비용만 가격표로 셈. OpenAI·Claude·Grok 서버 키 비용은 가격표에 넣으면 같이 셈
+      if (event.type === "done") ticket?.finish({ ok: true, model: event.meta.perception?.model ?? event.meta.model, usage: event.meta.perception?.usage ?? event.meta.usage });
       if (event.type === "error") ticket?.finish({ ok: false, spent: isSpentError(event.code), model, usage: null });
     };
     const started = Date.now();
@@ -95,26 +103,27 @@ export async function POST(request: Request) {
       if (!config.apiKey) throw new GeminiError("NO_API_KEY", NO_KEY_MESSAGE);
 
       const ai = createGeminiClient({ ...config, apiKey: config.apiKey });
-      const parts: Part[] = [createPartFromUri(payload.file.uri, payload.file.mimeType)];
-      for (const file of files) {
-        const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-        parts.push(createPartFromBase64(data, attachmentMime(file)));
-      }
-      parts.push({
-        text: buildUserPrompt({
-          mode: payload.mode,
-          promptText: payload.promptText,
-          attachments: {
-            images: files.filter((f) => attachmentKind(f) === "image").length,
-            pdfs: files.filter((f) => attachmentKind(f) === "pdf").length,
-          },
-          durationSec: payload.durationSec,
-          timeLimits: payload.timeLimits,
-          previous,
-          requests: payload.customInstructions ?? "",
-          exemplars: payload.exemplars,
-        }),
+      const attachments = await Promise.all(
+        files.map(async (f) => ({ mime: attachmentMime(f), name: f.name, base64: Buffer.from(await f.arrayBuffer()).toString("base64") })),
+      );
+      const userPrompt = buildUserPrompt({
+        mode: payload.mode,
+        promptText: payload.promptText,
+        attachments: {
+          images: files.filter((f) => attachmentKind(f) === "image").length,
+          pdfs: files.filter((f) => attachmentKind(f) === "pdf").length,
+        },
+        durationSec: payload.durationSec,
+        timeLimits: payload.timeLimits,
+        previous,
+        requests: payload.customInstructions ?? "",
+        exemplars: payload.exemplars,
       });
+      const parts: Part[] = [
+        createPartFromUri(payload.file.uri, payload.file.mimeType),
+        ...attachments.map((a) => createPartFromBase64(a.base64, a.mime)),
+        { text: userPrompt },
+      ];
 
       const systemInstruction = buildSystemInstruction(payload.mode, { followUp: previous !== null });
       const jsonSchema = toGeminiJsonSchema(
@@ -134,6 +143,68 @@ export async function POST(request: Request) {
           : {}),
       };
       const baseRequest = { model, contents: [createUserContent(parts)] };
+
+      if (engine !== "gemini") {
+        // 2단계: ① Gemini가 영상에서 발화·비언어 행동만 기록 → ② 고른 엔진이 같은 채점표·지시문으로 채점
+        const target = await resolveJudge(engine, getEnv());
+        const retryStatus = (attempt: number, delayMs: number) =>
+          send({ type: "status", message: `서버가 혼잡해 ${Math.round(delayMs / 1000)}초 뒤 자동으로 다시 요청합니다 (${attempt}/2)` });
+        send({ type: "status", message: "① Gemini가 영상에서 말과 행동을 기록하는 중… (1~3분)" });
+        const { perception, usage: perceptionUsage } = await perceive({
+          ai,
+          model,
+          baseConfig: { mediaResolution: baseConfig.mediaResolution, thinkingConfig: baseConfig.thinkingConfig },
+          file: payload.file,
+          mode: payload.mode,
+          durationSec: payload.durationSec,
+          signal,
+          onRetry: retryStatus,
+        });
+        send({ type: "status", message: `② ${target.label}이(가) 채점표로 리포트를 쓰는 중… (${target.paidBy === "user-plan" ? "ChatGPT 플랜 사용" : "API 키 사용"})` });
+        let lastProgress = 0;
+        const { report, usage } = await judgeToReport({
+          judge: target.judge,
+          system: judgeSystem(systemInstruction, payload.mode, previous?.items.map((p) => p.id) ?? []),
+          userText: judgeUserText(userPrompt, perception),
+          attachments,
+          perception,
+          mode: payload.mode,
+          durationSec: payload.durationSec,
+          previous,
+          signal,
+          onChars: (chars) => {
+            if (Date.now() - lastProgress < 400) return;
+            lastProgress = Date.now();
+            send({ type: "progress", chars });
+          },
+          onRetry: retryStatus,
+        });
+        log.info("analyze.done", {
+          user: caller.id,
+          engine,
+          model: target.model,
+          mode: payload.mode,
+          promptVersion: PROMPT_VERSION,
+          elapsedMs: Date.now() - started,
+          quality: summarizeIssues(lintReport(report, { durationSec: payload.durationSec })),
+        });
+        send({
+          type: "done",
+          report,
+          meta: {
+            model: target.model,
+            engine,
+            paidBy: target.paidBy,
+            perception: { model, usage: perceptionUsage },
+            promptVersion: PROMPT_VERSION,
+            mock: false,
+            elapsedMs: Date.now() - started,
+            usage,
+            schemaFallback: true,
+          },
+        });
+        return;
+      }
 
       const repeat = payload.repeat === 2 ? 2 : 1;
       const pl = payload;
@@ -262,6 +333,8 @@ export async function POST(request: Request) {
         report,
         meta: {
           model,
+          engine: "gemini",
+          paidBy: getEnv().hosted ? "server" : "own-key",
           promptVersion: PROMPT_VERSION,
           mock: false,
           elapsedMs: Date.now() - started,

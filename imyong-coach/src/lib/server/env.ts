@@ -49,8 +49,9 @@ const schema = z.object({
 
   /** ChatGPT 플랜 사용(Sign in with ChatGPT). local 기본 켜짐, hosted는 OpenAI 승인 전까지 꺼짐 */
   CHATGPT_PLAN: opt(z.enum(["0", "1"])),
-  /** 테스트용: OpenAI 인증 서버 주소 바꾸기 */
+  /** 테스트용: OpenAI 인증·API 서버 주소 바꾸기 */
   CHATGPT_AUTH_BASE_URL: opt(z.url()),
+  CHATGPT_API_BASE_URL: opt(z.url()),
 });
 
 export type ServerEnv = z.infer<typeof schema> & { hosted: boolean };

@@ -1,3 +1,4 @@
+import type { EngineId } from "@/lib/ai/types";
 import { create } from "zustand";
 import type { PreprocessResult } from "@/lib/ffmpeg/preprocess";
 import type { AttachmentKind } from "@/lib/attachments";
@@ -59,6 +60,8 @@ export interface AnalyzedInput {
   timeLimits: TimeLimits;
   /** 이번 분석에 쓴 모델 (null = 서버 기본값) */
   model: string | null;
+  /** 이번 분석의 채점 엔진 (없으면 gemini) */
+  engine?: EngineId;
   /** 피드백 반영 여부를 비교한 지난 기록 id (없으면 null) */
   compareWith: string | null;
   /** 이번 분석에 붙인 선생님 요청 사항 */
@@ -136,6 +139,8 @@ interface SessionState {
   modelChoice: string | null;
   /** 점수 안정화: 두 번 채점해 평균 (비용 약 2배) */
   stabilize: boolean;
+  /** 채점 엔진 (gemini = 영상 직접 분석, 그 밖 = 2단계) */
+  engine: EngineId;
   /** 서버 설정 (기본 모델·선택지·API 키 설정 여부) */
   serverConfig: GeminiClientConfig | null;
   /** 피드백 반영 여부를 확인할 지난 기록 id (null = 비교 안 함) */
@@ -172,6 +177,7 @@ interface SessionState {
   setTimeLimits: (patch: Partial<TimeLimits>, options?: { loaded?: boolean }) => void;
   setModelChoice: (model: string | null) => void;
   setStabilize: (on: boolean) => void;
+  setEngine: (engine: EngineId) => void;
   setServerConfig: (config: GeminiClientConfig) => void;
   setCompareWith: (id: string | null, touched: boolean) => void;
   setRequest: (mode: EvalMode, text: string) => void;
@@ -202,6 +208,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   timeLimitsLoaded: false,
   modelChoice: null,
   stabilize: false,
+  engine: "gemini",
   serverConfig: null,
   compareWith: null,
   compareTouched: false,
@@ -226,6 +233,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   setPromptText: (promptText) => set({ promptText }),
   setModelChoice: (modelChoice) => set({ modelChoice }),
   setStabilize: (stabilize) => set({ stabilize }),
+  setEngine: (engine) => set({ engine }),
   setServerConfig: (serverConfig) => set({ serverConfig }),
   setCompareWith: (compareWith, compareTouched) => set({ compareWith, compareTouched }),
   setRequest: (mode, text) => set((s) => ({ requests: { ...s.requests, [mode]: text } })),
