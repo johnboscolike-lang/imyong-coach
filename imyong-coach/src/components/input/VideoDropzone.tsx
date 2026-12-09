@@ -1,5 +1,6 @@
 "use client";
 
+import { audioToVideo, isAudioFile } from "@/lib/ffmpeg/audioToVideo";
 import { useRef, useState } from "react";
 import clsx from "clsx";
 import { Camera, CircleAlert, FileVideo, LoaderCircle, Trash2, Upload } from "lucide-react";
@@ -22,8 +23,20 @@ export function VideoDropzone() {
   async function handleFile(file: File) {
     setError(null);
     setWarning(null);
-    if (!isAcceptedVideo(file)) {
-      setError("mp4, mov, webm 형식의 영상만 업로드할 수 있어요.");
+    if (isAudioFile(file)) {
+      // 목소리만 녹음한 면접 답변: 고정 화면 + 소리 영상으로 바꿔 같은 방식으로 분석
+      setChecking(true);
+      try {
+        file = await audioToVideo(file);
+      } catch (err) {
+        setChecking(false);
+        setError(err instanceof Error ? err.message : String(err));
+        return;
+      }
+      setChecking(false);
+      setWarning("음성 답변이라 자세·시선 같은 비언어 항목은 평가하지 않아요.");
+    } else if (!isAcceptedVideo(file)) {
+      setError("mp4, mov, webm 영상이나 m4a·mp3 녹음 파일을 올릴 수 있어요.");
       return;
     }
     setChecking(true);
@@ -45,7 +58,7 @@ export function VideoDropzone() {
     <input
       ref={inputRef}
       type="file"
-      accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+      accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,audio/*,.m4a,.mp3,.wav"
       aria-label="연습 영상 파일 고르기"
       className="sr-only"
       tabIndex={-1}
