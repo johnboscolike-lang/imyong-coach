@@ -1,0 +1,83 @@
+{
+  "name": "imyong-coach-desktop",
+  "productName": "Imyong Coach",
+  "version": "1.0.0",
+  "description": "임용 2차 심층면접·수업실연 연습 영상을 AI 채점표로 분석하는 데스크톱 앱",
+  "author": "imyong-coach",
+  "license": "MIT",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-server": "node scripts/prepare-server.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "start": "electron .",
+    "dist": "npm run prepare-server && electron-builder --publish never",
+    "dist:mac": "npm run prepare-server && electron-builder --mac --publish never",
+    "dist:win": "npm run prepare-server && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.johnboscolike-lang.imyongcoach",
+    "productName": "Imyong Coach",
+    "artifactName": "imyong-coach-${version}-${os}-${arch}.${ext}",
+    "copyright": "MIT License",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "loading.html",
+      "package.json"
+    ],
+    "asar": true,
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "build/icon.png",
+      "identity": null,
+      "extendInfo": {
+        "NSCameraUsageDescription": "연습 답변을 녹화하려면 카메라가 필요해요.",
+        "NSMicrophoneUsageDescription": "연습 답변을 녹음하려면 마이크가 필요해요.",
+        "NSLocalNetworkUsageDescription": "같은 Wi-Fi의 휴대폰에서 찍은 답변을 받으려면 로컬 네트워크 접근이 필요해요.",
+        "CFBundleDisplayName": "임용 2차 AI 코치",
+        "CFBundleName": "임용 2차 AI 코치"
+      }
+    },
+    "dmg": {
+      "title": "임용 2차 AI 코치 ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "임용 2차 AI 코치",
+      "unicode": true
+    },
+    "afterPack": "scripts/after-pack.cjs"
+  }
+}

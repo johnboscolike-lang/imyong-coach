@@ -50,3 +50,8 @@ next-env.d.ts
 
 # 창이 닫혀도 분석 결과를 되찾기 위해 서버가 잠시 보관하는 파일
 /.data/
+
+# 데스크톱 앱 빌드 산출물 (desktop/README 참고)
+/desktop/node_modules/
+/desktop/server/
+/desktop/dist/

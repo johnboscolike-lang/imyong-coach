@@ -1,12 +1,50 @@
 # 임용 2차 AI 코치
 
-프로그램은 [`imyong-coach/`](imyong-coach/) 폴더에 있어요. 실행·업데이트 방법은 [`imyong-coach/README.md`](imyong-coach/README.md)를 보세요.
+임용 2차 **심층면접(구상형·즉답형)·수업실연** 연습을 찍으면, AI가 교육청 평가 요소(교사로서의 적성·교직관·인격 및 소양)를 반영한 채점표로 **점수와 근거 인용, 장면별 피드백, 더 나은 답변, 예상 꼬리 질문**을 돌려주는 PC 앱입니다. 설치 파일 하나로 바로 씁니다.
 
-- 저장소: https://github.com/dodeh1031/imyong-coach (기본 브랜치 `main`)
+**[⬇️ 설치 파일 받기 (Windows · Mac)](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)** · [문제 알리기](https://github.com/johnboscolike-lang/imyong-coach/issues)
 
-## 예전 주소(`dodeh1031/Munez`)에서 옮겨 온 경우
+<p>
+  <img src="docs/screenshots/desktop-light-setup.png" alt="AI 연결 화면: ChatGPT 구독 로그인, OpenRouter 로그인, API 키, 내 PC 무료 모델" width="49%">
+  <img src="docs/screenshots/desktop-light-report.png" alt="피드백 리포트: 종합 점수, 영역별 점수, 총평" width="49%">
+</p>
 
-2026-12-05에 지난 기록을 그대로 가지고 이 저장소로 옮겼어요. 예전 브랜치는 더 고치지 않아요.
+## 3단계로 시작하기
+1. **받기** — [Releases](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)에서 내 컴퓨터용 파일을 받습니다.
+   Windows: `…-win-x64.exe` · Mac(M1~M4): `…-mac-arm64.dmg` · Mac(인텔): `…-mac-x64.dmg`
+2. **설치·열기** — 무료 배포라 코드 서명이 없어서 처음 한 번만 아래처럼 엽니다.
+   - Windows: "Windows의 PC 보호" 창 → **추가 정보 → 실행**
+   - Mac: 앱을 '응용 프로그램'으로 끌어 놓고 **Control+클릭 → 열기 → 열기** (막히면 시스템 설정 → 개인정보 보호 및 보안 → '그래도 열기')
+3. **AI 연결 → 연습** — 처음 화면에서 하나를 고르고 '연결 테스트' → **샘플 문제로 바로 연습하기**
+   - **ChatGPT 구독으로 로그인** (Plus·Pro 사용량으로, OpenAI 공식 방식)
+   - **OpenRouter로 로그인** (Claude·Gemini·GPT를 내 크레딧으로, 키 복사 없음)
+   - **API 키 붙여넣기** (Gemini 무료 키 추천 · OpenAI · Claude · Grok)
+   - **내 PC의 무료 모델** (Ollama·LM Studio 자동 찾기)
 
-- **ZIP으로 받은 폴더**: `업데이트.bat`을 한 번 실행하면 새 주소를 쓰는 판으로 바뀌어요.
-- **git으로 받은 폴더**: 새 주소에서 새로 받아 주세요(`git clone https://github.com/dodeh1031/imyong-coach.git`). API 키와 분석 기록은 그대로 남아 있어요.
+> Claude Pro·Max 구독 로그인은 Anthropic 약관상 다른 앱에서 쓸 수 없어서, Claude는 OpenRouter 로그인이나 Claude API 키로 연결합니다.
+
+## 비용
+앱은 무료입니다. **AI 요금은 내가 연결한 계정이 냅니다** — 내 ChatGPT 구독 사용량, 내 OpenRouter 크레딧, 내 API 키(Gemini는 무료 등급 가능), 내 PC 모델(무료). 분석할 때마다 어느 계정에서 나가는지 화면에 표시하고, 한도에 걸리면 다른 결제 수단으로 저절로 넘어가지 않습니다.
+
+## 할 수 있는 것
+- **실전 모드**: 구상 타이머 → 자동 녹화 → 자동 종료, 즉답형은 면접관처럼 소리로 읽어 줌
+- **피드백**: 채점표 점수 + 영상 속 발화 인용 근거, 장면별 피드백(관찰 → 이유 → 고칠 점 → 그대로 해 볼 대사), 만능틀 답변 대신 쓸 문장, 두괄식 판정, **예상 꼬리 질문 → 바로 즉답 연습**
+- **휴대폰 연결**: PC 화면의 QR을 찍으면 같은 Wi-Fi의 휴대폰 카메라로 찍은 답변·녹음·구상 메모 사진이 PC로 바로 옴 (인터넷에 올리지 않음)
+- **기록**: 점수 변화 그래프, 세부 기준별 변화, 다음 연습 계획, 지난 피드백 반영 확인, 구간 다시 연습
+- 말 속도·군말·멈춤 지표, 자기 채점 비교, 인쇄·PDF, 다크 모드
+
+| | |
+| --- | --- |
+| <img src="docs/screenshots/desktop-dark-home.png" alt="첫 화면(어두운 화면)"> | <img src="docs/screenshots/desktop-light-phone.png" alt="휴대폰 연결 QR 화면"> |
+| <img src="docs/screenshots/mobile-light-home.png" alt="휴대폰 크기 화면과 아래 탭" width="260"> | <img src="docs/screenshots/phone-companion-light.png" alt="휴대폰에서 답변 찍어 보내기" width="260"> |
+
+화면 사진 전체: [`docs/screenshots/`](docs/screenshots/)
+
+## 개인정보
+분석 기록·문제·설정은 **내 컴퓨터에만** 저장됩니다. 연습 영상은 분석할 때 내가 고른 AI 회사로만 보내지고, 키·토큰은 OS 보안 저장소로 보호한 암호화 파일에 둡니다. 무료 등급 Gemini 키는 Google이 서비스 개선에 쓸 수 있으니 학생 등 다른 사람이 나오는 영상은 올리지 마세요.
+
+## 개발자용
+- 앱 코드·구조·환경변수: [`imyong-coach/README.md`](imyong-coach/README.md) · 설계와 결정: [`docs/PLAN.md`](docs/PLAN.md)
+- 예전 방식(Windows `시작하기.bat`, Node.js 필요)도 그대로 동작합니다.
+- 데스크톱 앱 빌드: `cd imyong-coach && npm ci && cd desktop && npm ci && npm run dist` (`v*` 태그를 올리면 GitHub Actions가 설치 파일을 만들어 Release에 붙임)
+- 라이선스: [MIT](LICENSE) · 제3자 구성 요소: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
