@@ -83,11 +83,19 @@ export function startUsage(
   return Number(r.lastInsertRowid);
 }
 
-export function finishUsage(db: DatabaseSync, id: number, result: { ok: boolean; model: string | null; usage: TokenUsage | null }) {
+/**
+ * 끝난 요청 기록. status: done(성공) · spent(취소·응답 잘림 등 AI가 이미 일했을 수 있음 → 할당량에 셈) ·
+ * error(키 오류·요청 형식 등 AI 호출 전에 실패 → 셈하지 않음)
+ */
+export function finishUsage(
+  db: DatabaseSync,
+  id: number,
+  result: { ok: boolean; spent?: boolean; model: string | null; usage: TokenUsage | null },
+) {
   // ponytail: 가격표(models.ts)에 없는 모델(OpenAI·Claude·Grok 키)은 비용 null → 월 예산에 안 잡힘. 쓰면 가격표에 추가
   const cost = result.ok ? estimateCostUsd(result.model, result.usage) : null;
   db.prepare(`UPDATE usage SET status = ?, model = COALESCE(?, model), prompt_tokens = ?, output_tokens = ?, cost_usd = ? WHERE id = ?`).run(
-    result.ok ? "done" : "error",
+    result.ok ? "done" : result.spent ? "spent" : "error",
     result.model,
     result.usage?.prompt ?? null,
     result.usage ? (result.usage.output ?? 0) + (result.usage.thoughts ?? 0) : null,

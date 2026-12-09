@@ -8,6 +8,7 @@ import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import { AlternativeList } from "@/components/report/AlternativeList";
 import { ConditionChecks } from "@/components/report/ConditionChecks";
 import { ConsistencyNote } from "@/components/report/ConsistencyNote";
+import { QualityNote } from "@/components/report/QualityNote";
 import { DomainSummary } from "@/components/report/DomainSummary";
 import { FlowChecklistCard } from "@/components/report/FlowChecklistCard";
 import { FollowUpBanner, FollowUpCard } from "@/components/report/FollowUpCard";
@@ -488,6 +489,7 @@ function ReportTabs({
             {report.followUp && <FollowUpBanner followUp={report.followUp} onOpen={() => setTab("followUp")} />}
             <ScoreOverview report={report} rubric={rubric} />
             <ConsistencyNote report={report} rubric={rubric} />
+            <QualityNote report={report} durationSec={timing.durationSec} />
             <NextPracticeCard report={report} />
             {report.mode === "interview" && <DomainSummary scores={report.scores} />}
             {report.mode === "demo" && <ConditionChecks checks={report.conditionChecks} />}

@@ -187,7 +187,7 @@ const SAMPLE_DEMO: DemoReport = {
       suggestion: "다른 학생의 수준에 맞춘 촉진(신체·언어·시각)도 한 번 더 보여 주세요.",
       stage: "전개",
       criterion: "special.disability",
-      quote: "하은이는 AAC에서 '안녕하세요'를 눌러 볼까요? 잘했어요, '안녕하세요'라고 했구나!",
+      quote: "지윤아, 친구가 왔어요. 화면에서 안녕하세요를 눌러 볼까요? 와, 정말 잘 눌렀어요.",
       why: "학생의 의사소통 특성에 맞춘 AAC 사용과 교사의 확장 발화가 수업 조건(AAC 활용)을 충족하고, 학생의 표현을 실제 의사소통으로 이어 줍니다.",
       example: "하은이가 '안녕하세요'를 눌렀네요! 그럼 이번에는 '안녕'과 '안녕하세요' 중에 선생님께 할 인사를 골라 볼까요? (두 상징을 가리키고 5초 기다리기)",
     },
@@ -319,6 +319,10 @@ const SAMPLE_INTERVIEW: InterviewReport = {
       keywordsCovered: ["협력교수", "역할 분담", "정기 협의회"],
       keywordsMissed: ["긍정적 행동지원 연계", "통합교육 지원 인력"],
       feedback: "공감 → 방안 제시 흐름이 좋습니다. 도입을 30초 이내로 줄이고, 두 번째 방안에 실행 주기와 주체를 넣으면 구체성이 높아집니다.",
+      opening: { quote: "음, 통합교육은 정말 중요하다고 생각합니다.", conclusionFirst: false, note: "\"담임 선생님의 부담에 공감하며 협력을 이끌어 낼 방안 두 가지를 말씀드리겠습니다\"로 문항이 묻는 결론부터 시작하세요." },
+      tailQuestions: [
+        { question: "협력교수를 제안했는데 담임교사가 계속 거절하면 어떻게 하시겠습니까?", intent: "교직관·인격 및 소양 — 갈등 상황에서의 관계 조정 능력과 끈기", answerGuide: "동료의 부담을 먼저 줄이는 작은 협력부터 시작하겠습니다. 학생 행동 기록을 함께 보는 10분 협의로 신뢰를 쌓고, 성공 사례가 생기면 협력교수를 다시 제안하겠습니다." },
+      ],
     },
     {
       number: 2,
@@ -331,6 +335,10 @@ const SAMPLE_INTERVIEW: InterviewReport = {
       keywordsCovered: ["전문성", "공감 능력"],
       keywordsMissed: ["연수 계획", "전문적 학습공동체"],
       feedback: "역량을 고른 이유는 설득력 있지만, 기르는 방법이 '꾸준히 노력'에 그쳐 실천 계획이 보이지 않습니다.",
+      opening: { quote: "특수교사에게 필요한 역량은 전문성과 공감 능력이라고 생각합니다.", conclusionFirst: true, note: "" },
+      tailQuestions: [
+        { question: "전문성을 기르기 위해 첫해에 구체적으로 무엇을 하시겠습니까?", intent: "교사로서의 적성 — 실천 계획의 구체성(현재 답변의 약한 고리)", answerGuide: "첫해에는 행동지원 연수 30시간 이수와 교내 전문적 학습공동체 참여를 하겠습니다. 매달 한 사례를 기록하고 동료와 나누어 수업에 바로 적용하겠습니다." },
+      ],
     },
     {
       number: 3,
@@ -343,6 +351,10 @@ const SAMPLE_INTERVIEW: InterviewReport = {
       keywordsCovered: ["기능평가", "선행사건 중재", "대체행동"],
       keywordsMissed: ["가정 연계", "데이터 기반 점검"],
       feedback: "기능평가 절차 설명이 정확합니다. 시간이 부족해 중재 후 점검과 가정 연계가 빠졌습니다.",
+      opening: { quote: "자해행동을 보이는 학생에게는 먼저 기능평가를 실시하겠습니다.", conclusionFirst: true, note: "" },
+      tailQuestions: [
+        { question: "중재 후 효과가 없으면 어떻게 판단하고 바꾸시겠습니까?", intent: "교사로서의 적성 — 데이터 기반 점검(답변에서 빠진 부분)", answerGuide: "2주 단위로 행동 발생 빈도를 그래프로 확인하겠습니다. 변화가 없으면 기능 가설을 다시 세우고 가정과 협의해 중재를 조정하겠습니다." },
+      ],
     },
     {
       number: 4,
@@ -355,6 +367,10 @@ const SAMPLE_INTERVIEW: InterviewReport = {
       keywordsCovered: ["공감", "정보 제공"],
       keywordsMissed: ["시범 운영 제안", "후속 상담 일정"],
       feedback: "공감 표현은 자연스럽지만, 학부모가 스스로 결정할 수 있도록 돕는 구체적 대안이 부족합니다.",
+      opening: { quote: "어머님의 마음을 충분히 이해합니다.", conclusionFirst: false, note: "공감 한마디 뒤에 \"제가 드리고 싶은 제안은 두 가지입니다\"로 핵심을 먼저 말하세요." },
+      tailQuestions: [
+        { question: "학부모가 끝까지 거부하면 어떻게 하시겠습니까?", intent: "인격 및 소양 — 보호자의 결정권 존중과 학생 최선의 이익 사이의 균형", answerGuide: "보호자의 결정을 존중하면서 학생에게 필요한 지원은 통합학급에서 이어 가겠습니다. 한 달 뒤 관찰 기록을 함께 보며 다시 상담 일정을 잡겠습니다." },
+      ],
     },
   ],
   checklist: {

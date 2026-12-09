@@ -10,7 +10,8 @@
     "postinstall": "node scripts/copy-ffmpeg-core.mjs",
     "typecheck": "tsc --noEmit",
     "e2e": "node e2e/run.mjs",
-    "test": "node --test \"test/**/*.test.mjs\""
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "eval": "node evals/run.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",

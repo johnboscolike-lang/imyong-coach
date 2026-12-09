@@ -1,4 +1,4 @@
-import { Check, MessagesSquare, Plus } from "lucide-react";
+import { Check, CornerDownRight, MessagesSquare, Plus } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ScorePips } from "@/components/report/ScorePips";
 import { TimestampButton } from "@/components/report/TimestampButton";
@@ -73,6 +73,43 @@ export function QuestionEvalList({ questions }: { questions: QuestionEval[] }) {
               )}
 
               <p className="mt-3 text-sm leading-relaxed text-slate-600">{q.feedback}</p>
+
+              {q.opening?.quote && (
+                <div className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                  <p className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={
+                        q.opening.conclusionFirst
+                          ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                          : "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800"
+                      }
+                    >
+                      {q.opening.conclusionFirst ? "두괄식 ○" : "두괄식 ×"}
+                    </span>
+                    <span className="text-slate-500">첫 문장</span>
+                    <q className="text-slate-700">{q.opening.quote}</q>
+                  </p>
+                  {q.opening.note && <p className="mt-1 text-slate-600">→ {q.opening.note}</p>}
+                </div>
+              )}
+
+              {q.tailQuestions && q.tailQuestions.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-xs font-semibold text-slate-700">예상 꼬리 질문</p>
+                  <ul className="mt-1.5 space-y-2">
+                    {q.tailQuestions.map((t, i) => (
+                      <li key={i} className="rounded-lg bg-indigo-50/60 px-3 py-2 text-sm">
+                        <p className="flex gap-1.5 font-medium text-indigo-950">
+                          <CornerDownRight className="mt-0.5 size-4 shrink-0 text-indigo-500" aria-hidden />
+                          {t.question}
+                        </p>
+                        {t.intent && <p className="mt-1 pl-5.5 text-xs text-slate-600">확인하려는 것: {t.intent}</p>}
+                        {t.answerGuide && <p className="mt-1 pl-5.5 text-slate-700">답변 방향: {t.answerGuide}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           );
         })}

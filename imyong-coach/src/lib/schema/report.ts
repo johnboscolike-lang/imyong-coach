@@ -157,7 +157,32 @@ const questionEvalShape = {
   keywordsMissed: z.array(z.string()).describe("언급했으면 좋았을 핵심 키워드"),
   feedback: z.string().describe("문항 총평과 보완 방법"),
 };
-export const questionEvalSchema = z.object(questionEvalShape);
+/** 두괄식 판정 + 꼬리 질문 (2026-12 추가 — 예전 기록에는 없음) */
+const questionDetailShape = {
+  opening: z
+    .object({
+      quote: z.string().describe("이 문항 답변의 첫 문장 (발화 기록 그대로)"),
+      conclusionFirst: z.boolean().describe("첫 문장에 핵심 주장(결론)이 있으면 true — 두괄식"),
+      note: z.string().describe("두괄식이 아니면 첫 문장을 어떻게 바꿀지 한 문장. 두괄식이면 빈 문자열"),
+    })
+    .describe("답변 시작의 두괄식 여부"),
+  tailQuestions: z
+    .array(
+      z.object({
+        question: z.string().describe("평가위원이 이 답변에 이어서 물을 만한 꼬리 질문"),
+        intent: z.string().describe("이 질문으로 확인하려는 평가 요소와 답변의 약한 고리"),
+        answerGuide: z.string().describe("두괄식 답변 방향: 핵심 한 문장 → 근거 → 실천"),
+      }),
+    )
+    .describe("꼬리 질문 1~2개"),
+};
+export type TailQuestion = z.infer<typeof questionDetailShape.tailQuestions>[number];
+const questionEvalResponseSchema = z.object({ ...questionEvalShape, ...questionDetailShape });
+export const questionEvalSchema = z.object({
+  ...questionEvalShape,
+  opening: questionDetailShape.opening.optional(),
+  tailQuestions: questionDetailShape.tailQuestions.optional(),
+});
 export type QuestionEval = z.infer<typeof questionEvalSchema>;
 
 export const checklistResultSchema = z.object({
@@ -319,7 +344,7 @@ export function buildResponseSchema(rubric: Rubric, followUpIds: string[] = []) 
   return z.object({
     transcript,
     segments,
-    questions: z.array(questionEvalSchema).describe("영상에 나온 문항별 평가 (시간순)"),
+    questions: z.array(questionEvalResponseSchema).describe("영상에 나온 문항별 평가 (시간순)"),
     scores,
     checklist: fixedKeys(CHECKLIST_ITEM_IDS, () => checklistResultSchema).describe("자기점검표"),
     alternatives,

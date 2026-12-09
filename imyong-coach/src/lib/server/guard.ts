@@ -20,13 +20,30 @@ export interface Caller {
 }
 
 export interface UsageTicket {
-  finish(result: { ok: boolean; model: string | null; usage: TokenUsage | null }): void;
+  /** spent: 실패했지만 AI가 이미 일했을 수 있음(취소·응답 잘림·시간 초과 등) → 할당량에 셈 */
+  finish(result: { ok: boolean; spent?: boolean; model: string | null; usage: TokenUsage | null }): void;
 }
 
 export type GuardFail = { ok: false; status: number; code: GeminiErrorCode; message: string };
 export type GuardResult = { ok: true; caller: Caller } | GuardFail;
 
 const NOOP_TICKET: UsageTicket = { finish() {} };
+
+/** AI 호출 전에 끝나는 오류 (할당량에 세지 않음). 나머지 실패는 AI가 일했을 수 있으므로 셈 */
+const PRE_CALL_ERRORS = new Set<GeminiErrorCode>([
+  "NO_API_KEY",
+  "INVALID_KEY",
+  "MODEL_NOT_FOUND",
+  "PAID_ONLY",
+  "FILE_EXPIRED",
+  "UPLOAD_FAILED",
+  "BAD_REQUEST",
+  "RATE_LIMIT",
+  "QUOTA",
+  "AUTH_REQUIRED",
+  "PLAN_UNAVAILABLE",
+]);
+export const isSpentError = (code: GeminiErrorCode) => !PRE_CALL_ERRORS.has(code);
 export const LOCAL_CALLER: Caller = { id: "local", email: null, name: null, hosted: false };
 
 /** hosted: 상태를 바꾸는 요청은 같은 출처(APP_URL)에서 온 것만 */

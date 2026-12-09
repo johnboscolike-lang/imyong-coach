@@ -19,11 +19,12 @@ import {
 import { recordJobEvent, startJob } from "@/lib/gemini/server/jobs";
 import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { parseModelJson, toReport } from "@/lib/gemini/server/normalize";
-import { buildSystemInstruction, buildUserPrompt } from "@/lib/gemini/server/prompt";
+import { PROMPT_VERSION, buildSystemInstruction, buildUserPrompt } from "@/lib/gemini/server/prompt";
+import { lintReport, summarizeIssues } from "@/lib/quality/reportLint";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
 import { NO_KEY_MESSAGE, sleep, withRetry, withTimeout } from "@/lib/gemini/server/util";
 import { getEnv } from "@/lib/server/env";
-import { guardFailNdjson, guardRequest, meterAi } from "@/lib/server/guard";
+import { guardFailNdjson, guardRequest, isSpentError, meterAi } from "@/lib/server/guard";
 import { log } from "@/lib/server/log";
 import {
   MAX_ATTACHMENTS,
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
       sendToClient(event);
       if (jobId) recordJobEvent(jobId, event);
       if (event.type === "done") ticket?.finish({ ok: true, model: event.meta.model, usage: event.meta.usage });
-      if (event.type === "error") ticket?.finish({ ok: false, model, usage: null });
+      if (event.type === "error") ticket?.finish({ ok: false, spent: isSpentError(event.code), model, usage: null });
     };
     const started = Date.now();
     try {
@@ -248,11 +249,20 @@ export async function POST(request: Request) {
         runs = ok.length;
       }
 
+      log.info("analyze.done", {
+        user: caller.id,
+        model,
+        mode: pl.mode,
+        promptVersion: PROMPT_VERSION,
+        elapsedMs: Date.now() - started,
+        quality: summarizeIssues(lintReport(report, { durationSec: pl.durationSec })),
+      });
       send({
         type: "done",
         report,
         meta: {
           model,
+          promptVersion: PROMPT_VERSION,
           mock: false,
           elapsedMs: Date.now() - started,
           usage,
@@ -266,7 +276,7 @@ export async function POST(request: Request) {
         return;
       }
       if (signal.aborted) {
-        ticket?.finish({ ok: false, model, usage: null });
+        ticket?.finish({ ok: false, spent: true, model, usage: null });
         return;
       }
       const e = toGeminiError(err, model, "analyze");
@@ -343,6 +353,6 @@ async function runMock(payload: AnalyzePayload, send: (e: AnalyzeEvent) => void,
   send({
     type: "done",
     report,
-    meta: { model: "mock", mock: true, elapsedMs: Date.now() - started, usage: null, schemaFallback: false },
+    meta: { model: "mock", mock: true, elapsedMs: Date.now() - started, usage: null, schemaFallback: false, promptVersion: PROMPT_VERSION },
   });
 }

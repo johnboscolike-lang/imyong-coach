@@ -72,10 +72,11 @@ test("quota: 일일 할당량·실패는 빼 줌·월 예산·내 구독은 제�
   const row = { userId: "u1", kind: "analyze", engine: "gemini", paidBy: "server", model: "gemini-4-hydrogen" };
   const a = quota.startUsage(db, row, now);
   quota.finishUsage(db, a, { ok: false, model: null, usage: null });
-  assert.equal(quota.checkQuota(db, env, "u1", "analyze", "server", now), null, "실패한 요청은 셈하지 않음");
+  assert.equal(quota.checkQuota(db, env, "u1", "analyze", "server", now), null, "AI 호출 전 실패는 셈하지 않음");
+  const c = quota.startUsage(db, row, now);
+  quota.finishUsage(db, c, { ok: false, spent: true, model: null, usage: null });
   quota.startUsage(db, row, now);
-  quota.startUsage(db, row, now);
-  assert.match(quota.checkQuota(db, env, "u1", "analyze", "server", now), /2회/);
+  assert.match(quota.checkQuota(db, env, "u1", "analyze", "server", now), /2회/, "취소(spent)도 셈");
   assert.equal(quota.checkQuota(db, env, "u1", "analyze", "server", now + 86_400_000), null, "다음 날은 다시 허용");
   assert.equal(quota.checkQuota(db, env, "u1", "analyze", "user-plan", now), null, "내 구독은 할당량 대상 아님");
 

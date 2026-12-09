@@ -38,8 +38,9 @@ export function authOptions(env: ServerEnv, database: BetterAuthOptions["databas
     secret: env.APP_SECRET,
     database,
     socialProviders,
-    // 같은 이메일의 다른 제공자 로그인은 같은 계정으로 (세 제공자 모두 이메일을 확인해 줌)
-    account: { accountLinking: { enabled: true, trustedProviders: ["google", "kakao", "naver"] } },
+    // 같은 이메일의 다른 제공자 로그인 연결: 이메일 확인을 보장하는 Google만 무조건 신뢰.
+    // 카카오·네이버는 제공자가 '확인된 이메일'이라고 알려 줄 때만 better-auth가 연결함(계정 탈취 방지)
+    account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     telemetry: { enabled: false },
   };

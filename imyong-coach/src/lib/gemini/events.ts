@@ -74,6 +74,8 @@ export interface AnalysisMeta {
   schemaFallback: boolean;
   /** 점수 안정화로 채점한 횟수 (켜지 않았으면 없음) */
   runs?: number;
+  /** 지시문 버전 (src/lib/gemini/server/prompt.ts의 PROMPT_VERSION, 예전 기록에는 없음) */
+  promptVersion?: string;
 }
 
 export type ErrorEvent = {

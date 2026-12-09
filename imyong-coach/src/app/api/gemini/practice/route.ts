@@ -5,7 +5,7 @@ import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { parseModelJson } from "@/lib/gemini/server/normalize";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
 import { NO_KEY_MESSAGE, sleep, withRetry } from "@/lib/gemini/server/util";
-import { guardFailNdjson, guardRequest, meterAi } from "@/lib/server/guard";
+import { guardFailNdjson, guardRequest, isSpentError, meterAi } from "@/lib/server/guard";
 import { buildPracticeSystem, buildPracticeUser } from "@/lib/practice/prompt";
 import {
   practicePayloadSchema,
@@ -123,9 +123,9 @@ export async function POST(request: Request) {
         meta: { model, mock: false, elapsedMs: Date.now() - started, usage },
       });
     } catch (err) {
-      ticket?.finish({ ok: false, model, usage: null });
-      if (signal.aborted) return;
       const e = toGeminiError(err, model, "analyze");
+      ticket?.finish({ ok: false, spent: signal.aborted || isSpentError(e.code), model, usage: null });
+      if (signal.aborted) return;
       console.error("[api/gemini/practice]", e.code, err);
       send({ type: "error", code: e.code, message: e.message, detail: e.detail });
     }

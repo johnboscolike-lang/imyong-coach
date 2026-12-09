@@ -148,6 +148,13 @@ function normalize(raw: unknown, durationSec: number | null, followUpIds: string
     if (scores) for (const k of Object.keys(scores)) scores[k] = clampScore(scores[k]);
     o.keywordsCovered = asArr(o.keywordsCovered);
     o.keywordsMissed = asArr(o.keywordsMissed);
+    // 두괄식·꼬리 질문: 빠져도 리포트 전체를 버리지 않음 (빈 값은 화면에서 숨기고 품질 점검이 알려 줌)
+    const op = asObj(o.opening);
+    o.opening = { quote: str(op?.quote), conclusionFirst: op?.conclusionFirst === true, note: str(op?.note) };
+    o.tailQuestions = asArr(o.tailQuestions).flatMap((t) => {
+      const x = asObj(t);
+      return x && str(x.question).trim() ? [{ question: str(x.question), intent: str(x.intent), answerGuide: str(x.answerGuide) }] : [];
+    }).slice(0, 3);
   }
   if (Array.isArray(root.questions)) root.questions.sort(bySeconds);
 
