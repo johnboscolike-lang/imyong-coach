@@ -295,7 +295,7 @@ test("2단계: 채점 엔진에는 발화 기록 없는 응답 형식, 결과에
 
   const perception = { transcript: [{ start: "00:01", end: "00:05", text: "인식 단계 발화" }], observations: [{ start: "00:01", end: "00:05", kind: "시선", note: "평가위원을 봄" }], setting: "정면" };
   const userText = twoStage.judgeUserText("문제 블록", perception);
-  assert.match(userText, /\[발화 기록\]\n00:01–00:05 인식 단계 발화/);
+  assert.match(userText, /<<<기록 시작>>>\n00:01–00:05 인식 단계 발화\n<<<기록 끝>>>/);
   assert.match(userText, /\[시선\] 평가위원을 봄/);
 
   const raw = structuredClone(SAMPLE_REPORTS.interview);
@@ -321,4 +321,11 @@ test("hosted + 월 예산: 비용을 셀 수 없는 서버 키 채점 엔진은 
   assert.match(unmeteredReason({ hosted: true, BUDGET_USD_PER_MONTH: 50 }), /Gemini/);
   assert.equal(unmeteredReason({ hosted: true }), null);
   assert.equal(unmeteredReason({ hosted: false, BUDGET_USD_PER_MONTH: 50 }), null);
+});
+
+test("오류 문구 속 OpenAI·OpenRouter·Anthropic·xAI 키 가림", async () => {
+  const { redactSecrets } = await importApp("src/lib/redact.ts");
+  const text = "bad sk-or-v1-abcdef0123456789abcd and sk-ant-api03-ABCDEFGHIJKLMNOPQRST xai-0123456789abcdefABCD sk-proj-0123456789ABCDEFGHIJ";
+  const out = redactSecrets(text);
+  assert.ok(!/sk-or|sk-ant|xai-0|sk-proj/.test(out), out);
 });

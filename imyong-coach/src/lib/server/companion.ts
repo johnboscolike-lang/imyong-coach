@@ -16,7 +16,7 @@ import { phonePage } from "@/lib/server/companionPage";
  * 보안
  *  - 기본은 꺼짐. 켜면 PC의 사설 네트워크 주소(192.168.x 등)에만 열고, 앱 본체 서버(127.0.0.1)와는 따로 동작
  *    (휴대폰은 AI 키·기록·설정에 접근할 수 없음 — 이 서버에는 업로드 기능만 있음)
- *  - QR 안의 1회용 연결 코드(10분 만료, 한 번 쓰면 새 코드) → 휴대폰에 세션 쿠키(12시간, HttpOnly·SameSite=Strict)
+ *  - QR 안의 1회용 연결 코드(10분 만료, 한 번 쓰면 새 코드) → 휴대폰에 세션 쿠키(2시간, HttpOnly·SameSite=Strict, 연결한 주소에서만)
  *  - 연결 시도는 IP마다 분당 10회까지. PC 화면에서 연결된 휴대폰을 보고 끊을 수 있음
  * 카메라: 휴대폰 브라우저는 https가 아니면 화면 안 녹화(getUserMedia)를 막으므로, 인증서 설치 대신
  *   <input type="file" capture>로 휴대폰 기본 카메라·녹음 앱을 엽니다(가장 쉬움, https 불필요).
@@ -171,8 +171,17 @@ function dropUpload(id: string) {
   if (u) fs.rmSync(u.file, { force: true });
 }
 
+/** 받는 중 + 아직 가져가지 않은 파일 용량 (가져간 파일은 바로 지우므로 셈하지 않음) */
 const usedBytes = () =>
-  [...state.uploads.values()].reduce((n, u) => n + u.size, 0) + state.inbox.reduce((n, i) => n + i.size, 0);
+  [...state.uploads.values()].reduce((n, u) => n + u.size, 0) + state.inbox.filter((i) => !i.taken).reduce((n, i) => n + i.size, 0);
+
+/** PC가 파일을 가져감 → 디스크에서 지우고 목록에는 '가져감'으로만 남김 */
+export function markTaken(id: string) {
+  const item = state.inbox.find((i) => i.id === id);
+  if (!item) return;
+  item.taken = true;
+  fs.rmSync(path.join(inboxDir(), `${id}.bin`), { force: true });
+}
 
 /* ── 조각 업로드 (휴대폰 → PC, 이어 올리기·다시 시도) ── */
 
@@ -326,12 +335,23 @@ export async function handleLan(req: http.IncomingMessage, res: http.ServerRespo
   return send(res, 404, { error: "없는 주소예요." });
 }
 
-/** 휴대폰 연결 켜기: 사설 네트워크 주소에만 열기 */
-export async function enableCompanion(): Promise<{ ok: true } | { ok: false; error: string }> {
+let starting: Promise<{ ok: true } | { ok: false; error: string }> | null = null;
+
+/** 휴대폰 연결 켜기: 사설 네트워크 주소에만 열기 (동시에 눌러도 서버는 하나만) */
+export function enableCompanion(): Promise<{ ok: true } | { ok: false; error: string }> {
+  starting ??= startCompanion().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function startCompanion(): Promise<{ ok: true } | { ok: false; error: string }> {
   if (state.server) {
     if (!state.pairing || Date.now() > state.pairing.expiresAt) newPairing();
     return { ok: true };
   }
+  // 지난 실행에서 남은 파일 정리 (받은 목록은 메모리에만 있으므로 이전 파일은 아무도 쓰지 않음)
+  if (state.inbox.length === 0 && state.uploads.size === 0) fs.rmSync(inboxDir(), { recursive: true, force: true });
   const host = lanAddress();
   if (!host) return { ok: false, error: "Wi-Fi(사설 네트워크) 주소를 찾지 못했어요. PC가 와이파이나 공유기에 연결되어 있는지 확인하세요." };
   const server = http.createServer((req, res) => {

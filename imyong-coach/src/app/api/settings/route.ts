@@ -44,13 +44,16 @@ export async function GET(request: Request) {
     desktop: isDesktop(),
     onboarded: Boolean(s.onboarded),
     editable: !env.hosted,
-    keys: {
-      gemini: maskKey(env.hosted ? undefined : (s.geminiApiKey ?? process.env.GEMINI_API_KEY)),
-      openai: maskKey(env.OPENAI_API_KEY),
-      anthropic: maskKey(env.ANTHROPIC_API_KEY),
-      xai: maskKey(env.XAI_API_KEY),
-      openrouter: maskKey(env.OPENROUTER_API_KEY),
-    },
+    // 서버 모드에서는 운영자 키 정보를 보여 주지 않음
+    keys: env.hosted
+      ? {}
+      : {
+          gemini: maskKey(s.geminiApiKey ?? process.env.GEMINI_API_KEY),
+          openai: maskKey(env.OPENAI_API_KEY),
+          anthropic: maskKey(env.ANTHROPIC_API_KEY),
+          xai: maskKey(env.XAI_API_KEY),
+          openrouter: maskKey(env.OPENROUTER_API_KEY),
+        },
     models: {
       openai: env.OPENAI_MODEL,
       anthropic: env.ANTHROPIC_MODEL,

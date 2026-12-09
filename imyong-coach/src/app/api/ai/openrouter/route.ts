@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (!guard.ok) return guardFailJson(guard);
   const env = getEnv();
   const models = await openRouterModels({ base: openRouterApi(env) });
-  const credits = env.OPENROUTER_API_KEY ? await openRouterKeyInfo(env.OPENROUTER_API_KEY, { base: openRouterApi(env) }).catch(() => null) : null;
+  const credits = env.OPENROUTER_API_KEY && !env.hosted ? await openRouterKeyInfo(env.OPENROUTER_API_KEY, { base: openRouterApi(env) }).catch(() => null) : null;
   return Response.json(
     {
       connected: Boolean(env.OPENROUTER_API_KEY),

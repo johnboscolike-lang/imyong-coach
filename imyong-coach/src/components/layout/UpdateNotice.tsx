@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 
 interface VersionInfo {
-  install: "git" | "zip";
+  install: "git" | "zip" | "desktop";
   latest: { date: string; sha: string } | null;
   updateAvailable: boolean;
 }
@@ -45,7 +45,19 @@ export function UpdateNotice() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-emerald-900 sm:px-6">
         <Download className="size-4 shrink-0 text-emerald-600" aria-hidden />
         <span className="min-w-0 flex-1">
-          <b>새 버전이 있어요</b> ({when} 업데이트). 프로그램 검은 창을 닫고 <b>업데이트.bat</b>을 실행하면 받아져요. 기록·API 키·보관함은 그대로예요.
+          {info.install === "desktop" ? (
+            <>
+              <b>새 버전 {info.latest.sha}이 나왔어요</b> ({when}).{" "}
+              <a className="font-semibold underline" href="https://github.com/johnboscolike-lang/imyong-coach/releases/latest" target="_blank" rel="noreferrer">
+                설치 파일 받기
+              </a>{" "}
+              — 새로 설치해도 기록·연결은 그대로예요.
+            </>
+          ) : (
+            <>
+              <b>새 버전이 있어요</b> ({when} 업데이트). 프로그램 검은 창을 닫고 <b>업데이트.bat</b>을 실행하면 받아져요. 기록·API 키·보관함은 그대로예요.
+            </>
+          )}
         </span>
         <button
           type="button"

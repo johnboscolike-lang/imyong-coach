@@ -69,6 +69,7 @@ export function createChatgpt(deps: ChatgptDeps) {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams(form).toString(),
+      signal: AbortSignal.timeout(15_000),
     });
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     return { ok: res.ok, status: res.status, body };
@@ -76,7 +77,7 @@ export function createChatgpt(deps: ChatgptDeps) {
 
   async function verifyIdToken(idToken: string, clientId: string, nonce: string | null) {
     if (!jwks) {
-      const disc = (await (await deps.fetch(`${deps.authBase}/.well-known/openid-configuration`)).json()) as { jwks_uri: string };
+      const disc = (await (await deps.fetch(`${deps.authBase}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(15_000) })).json()) as { jwks_uri: string };
       jwks = createRemoteJWKSet(new URL(disc.jwks_uri));
     }
     const { payload } = await jwtVerify(idToken, jwks, { issuer: deps.authBase, audience: clientId });
@@ -201,15 +202,18 @@ export function createChatgpt(deps: ChatgptDeps) {
           if (!r.ok || typeof r.body.access_token !== "string") {
             const code = String(r.body.error ?? "");
             if (DEAD_REFRESH.has(code)) {
-              delete cur.tokens; // 쓸 수 없는 토큰은 지우고 등록(client_id)은 남김
-              save(cur);
+              const latest = load();
+              delete latest.tokens; // 쓸 수 없는 토큰은 지우고 등록(client_id)은 남김
+              save(latest);
               throw new GeminiError("PLAN_UNAVAILABLE", "ChatGPT 연결이 끊어졌어요(로그아웃·연결 해제). 다시 연결해 주세요.", code);
             }
             throw new GeminiError("SERVER_BUSY", "ChatGPT 연결을 갱신하지 못했어요. 잠시 뒤 다시 시도하세요.", `HTTP ${r.status} ${code}`.trim());
           }
-          storeTokens(cur, r.body);
-          save(cur);
-          return cur.tokens!.accessToken;
+          // 네트워크를 기다리는 사이 바뀐 다른 값(고른 모델 등)을 덮어쓰지 않게 다시 읽고 토큰만 바꿔 저장
+          const latest = load();
+          storeTokens(latest, r.body);
+          save(latest);
+          return latest.tokens!.accessToken;
         } finally {
           refreshing = null;
         }
@@ -219,7 +223,7 @@ export function createChatgpt(deps: ChatgptDeps) {
 
     async models(token: string): Promise<{ slug: string; name: string }[]> {
       if (modelCache && modelCache.token === token && deps.now() - modelCache.at < 10 * 60_000) return modelCache.list;
-      const res = await deps.fetch(`${deps.apiBase}/models`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await deps.fetch(`${deps.apiBase}/models`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
       if (!res.ok) return [];
       const body = (await res.json().catch(() => ({}))) as { models?: { slug?: string; display_name?: string; visibility?: string }[] };
       const list = (body.models ?? [])
@@ -273,7 +277,7 @@ export function createChatgpt(deps: ChatgptDeps) {
       let revoked = false;
       if (s.tokens?.refreshToken && s.registration) {
         try {
-          const disc = (await (await deps.fetch(`${deps.authBase}/.well-known/openid-configuration`)).json()) as { revocation_endpoint?: string };
+          const disc = (await (await deps.fetch(`${deps.authBase}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(15_000) })).json()) as { revocation_endpoint?: string };
           if (disc.revocation_endpoint) {
             const r = await postForm(disc.revocation_endpoint, {
               token: s.tokens.refreshToken,

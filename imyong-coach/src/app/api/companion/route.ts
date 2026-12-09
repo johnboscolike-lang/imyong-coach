@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { companionStatus, disableCompanion, enableCompanion, newPairing, revokeDevice, state } from "@/lib/server/companion";
+import { companionStatus, disableCompanion, enableCompanion, markTaken, newPairing, revokeDevice } from "@/lib/server/companion";
 import { getEnv } from "@/lib/server/env";
 import { guardFailJson, guardRequest } from "@/lib/server/guard";
 
@@ -37,11 +37,10 @@ export async function POST(request: Request) {
     case "revoke":
       if (typeof body.deviceId === "string") revokeDevice(body.deviceId);
       return Response.json({ ok: true }, { headers: noStore });
-    case "taken": {
-      const item = state.inbox.find((i) => i.id === body.id);
-      if (item) item.taken = true;
+    case "taken":
+      // PC가 가져간 파일은 바로 지움 (용량 한도에서도 빠짐)
+      if (typeof body.id === "string") markTaken(body.id);
       return Response.json({ ok: true }, { headers: noStore });
-    }
     default:
       return Response.json({ error: "요청 형식이 올바르지 않습니다." }, { status: 400, headers: noStore });
   }

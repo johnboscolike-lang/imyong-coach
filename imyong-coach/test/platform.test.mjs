@@ -99,3 +99,11 @@ test("jobs: 다른 사용자의 작업은 보이지 않고 취소할 수 없음"
   await jobs.cancelJob(id, "alice");
   assert.equal(signal.aborted, true);
 });
+
+test("데스크톱 새 버전 비교", async () => {
+  const { newerVersion } = await importApp("src/lib/server/updateCheck.ts");
+  assert.ok(newerVersion("v1.1.0", "1.0.0"));
+  assert.ok(newerVersion("v1.0.10", "1.0.9"));
+  assert.ok(!newerVersion("v1.0.0", "1.0.0"));
+  assert.ok(!newerVersion("v0.9.9", "1.0.0"));
+});

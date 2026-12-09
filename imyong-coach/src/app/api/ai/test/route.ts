@@ -13,5 +13,9 @@ export async function POST(request: Request) {
   if (!CONNECTION_TARGETS.includes(body.target as ConnectionTarget)) {
     return Response.json({ ok: false, message: "무엇을 테스트할지 알 수 없어요." }, { status: 400 });
   }
-  return Response.json(await testConnection(body.target as ConnectionTarget, getEnv()), { headers: { "Cache-Control": "no-store" } });
+  const env = getEnv();
+  const result = await testConnection(body.target as ConnectionTarget, env);
+  // 서버 모드에서는 운영자 계정 정보(크레딧 등)를 돌려주지 않음
+  if (env.hosted) delete result.info;
+  return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

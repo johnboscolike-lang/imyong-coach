@@ -14,8 +14,11 @@ const CACHE_MS = 6 * 60 * 60 * 1000;
 /** 빌드와 같은 커밋인데 시계 차이로 '새 버전'이라고 하지 않도록 */
 const MARGIN_MS = 10 * 60 * 1000;
 
+/** 데스크톱 앱이 새 버전을 확인하는 저장소 (GitHub Releases) */
+export const RELEASE_REPO = process.env.IMYONG_RELEASE_REPO?.trim() || "johnboscolike-lang/imyong-coach";
+
 export interface VersionInfo {
-  install: "git" | "zip";
+  install: "git" | "zip" | "desktop";
   builtAt: string | null;
   latest: { date: string; sha: string } | null;
   updateAvailable: boolean;
@@ -53,8 +56,41 @@ async function fetchLatest(fresh: boolean): Promise<{ latest: VersionInfo["lates
   return cache;
 }
 
+/** '1.2.0' > '1.1.9' (v 접두어 무시, 숫자만 비교) */
+export function newerVersion(latest: string, current: string): boolean {
+  const n = (v: string) => v.replace(/^v/, "").split(/[.-]/).slice(0, 3).map((x) => Number.parseInt(x, 10) || 0);
+  const [a, b] = [n(latest), n(current)];
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+}
+
+let releaseCache: { at: number; tag: string | null; date: string | null } | null = null;
+
+/** 데스크톱 앱: GitHub Releases의 최신 판과 비교 */
+async function desktopInfo(fresh: boolean): Promise<VersionInfo> {
+  const builtAt = process.env.APP_BUILT_AT ?? null;
+  const current = process.env.IMYONG_APP_VERSION ?? "0.0.0";
+  if (fresh || !releaseCache || Date.now() - releaseCache.at > CACHE_MS) {
+    try {
+      const base = process.env.UPDATE_CHECK_URL?.trim() || "https://api.github.com";
+      const res = await fetch(`${base}/repos/${RELEASE_REPO}/releases/latest`, {
+        headers: { Accept: "application/vnd.github+json", "User-Agent": "imyong-coach" },
+        signal: AbortSignal.timeout(8000),
+      });
+      const body = res.ok ? ((await res.json()) as { tag_name?: string; published_at?: string }) : {};
+      releaseCache = { at: Date.now(), tag: body.tag_name ?? null, date: body.published_at ?? null };
+    } catch {
+      releaseCache = { at: Date.now() - CACHE_MS + 30 * 60 * 1000, tag: null, date: null };
+    }
+  }
+  const { tag, date } = releaseCache;
+  const updateAvailable = Boolean(tag && newerVersion(tag, current));
+  return { install: "desktop", builtAt, latest: tag && date ? { date, sha: tag } : null, updateAvailable };
+}
+
 /** fresh: 기억해 둔 결과 대신 지금 다시 확인 */
 export async function getVersionInfo({ fresh = false }: { fresh?: boolean } = {}): Promise<VersionInfo> {
+  if (process.env.IMYONG_DESKTOP === "1") return desktopInfo(fresh);
   const install = installKind();
   const builtAt = process.env.APP_BUILT_AT ?? null;
   if (install === "git") return { install, builtAt, latest: null, updateAvailable: false };

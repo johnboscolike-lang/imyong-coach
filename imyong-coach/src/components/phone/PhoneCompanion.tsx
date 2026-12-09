@@ -41,7 +41,9 @@ const post = async (body: unknown) => {
 
 /** 받은 파일 하나를 입력 화면으로 (영상·녹음 → 분석할 영상, 사진 → 문제지) */
 export async function takeInboxItem(item: Pick<Item, "id" | "kind" | "name" | "mime">): Promise<void> {
-  const blob = await (await fetch(`/api/companion/file?id=${encodeURIComponent(item.id)}`)).blob();
+  const res = await fetch(`/api/companion/file?id=${encodeURIComponent(item.id)}`);
+  if (!res.ok) throw new Error("휴대폰에서 받은 파일을 찾지 못했어요. 휴대폰에서 다시 보내 주세요.");
+  const blob = await res.blob();
   let file = new File([blob], item.name || `phone-${item.kind}`, { type: item.mime });
   const s = useSessionStore.getState();
   if (item.kind === "photo") {
@@ -58,14 +60,18 @@ export function PhoneCompanion() {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  // 미리 렌더링 중에는 현재 시각을 읽지 않음 (남은 시간은 3초마다 갱신)
+  const [now, setNow] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/companion", { cache: "no-store" });
     if (r.ok) setStatus((await r.json()) as Status);
   }, []);
   useEffect(() => {
-    queueMicrotask(() => void load());
+    queueMicrotask(() => {
+      setNow(Date.now());
+      void load();
+    });
     const t = setInterval(() => {
       setNow(Date.now());
       void load();
@@ -87,7 +93,7 @@ export function PhoneCompanion() {
   };
 
   if (status?.unavailable) return <p className="p-6 text-sm text-slate-600">휴대폰 연결은 PC에서 실행할 때만 쓸 수 있어요.</p>;
-  const left = status?.expiresAt ? Math.max(0, Math.round((status.expiresAt - now) / 1000)) : 0;
+  const left = status?.expiresAt && now ? Math.max(0, Math.round((status.expiresAt - now) / 1000)) : 0;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
@@ -103,6 +109,7 @@ export function PhoneCompanion() {
       {!status?.enabled ? (
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-slate-700">켜면 이 PC가 같은 Wi-Fi 안에서만 휴대폰 연결을 받아요. 다 쓰면 꺼 두세요. (처음 켤 때 방화벽 허용 창이 뜨면 &lsquo;허용&rsquo;을 누르세요.)</p>
+          <p className="text-sm text-amber-800">집처럼 믿을 수 있는 Wi-Fi에서만 켜세요. 카페·학교 공용 Wi-Fi에서는 같은 망의 다른 사람이 보내는 영상을 엿볼 수 있어요(암호화하지 않은 연결).</p>
           <button
             type="button"
             disabled={busy !== null}

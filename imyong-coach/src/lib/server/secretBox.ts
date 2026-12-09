@@ -45,7 +45,7 @@ export function open<T>(sealed: string, key: Buffer): T {
 export function sealedFile<T>(name: string, opts: { dir?: string; secret?: string } = {}) {
   const dir = opts.dir ?? dataDir();
   const file = path.join(/*turbopackIgnore: true*/ dir, name);
-  const key = () => keyFrom(opts.secret ?? process.env.APP_SECRET?.trim() ?? process.env.IMYONG_SECRET_KEY?.trim() ?? undefined, dir);
+  const key = () => keyFrom(opts.secret || process.env.APP_SECRET?.trim() || process.env.IMYONG_SECRET_KEY?.trim() || undefined, dir);
   return {
     read(): T | null {
       try {

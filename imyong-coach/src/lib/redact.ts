@@ -5,6 +5,8 @@
 export function redactSecrets(text: string): string {
   return text
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[API 키 숨김]")
+    // OpenAI·OpenRouter·Anthropic·xAI 키 형식
+    .replace(/\b(?:sk-(?:or-v1-|ant-|proj-)?|xai-)[A-Za-z0-9_-]{16,}/g, "[API 키 숨김]")
     .replace(/([?&](?:key|api_key|apikey|access_token|token)=)[^&\s"']+/gi, "$1[숨김]")
     .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, "$1[숨김]")
     .replace(/(x-goog-api-key["']?\s*[:=]\s*["']?)[^"'\s,}]+/gi, "$1[숨김]");

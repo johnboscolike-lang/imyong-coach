@@ -14,7 +14,13 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // postinstall로 복사되는 ffmpeg.wasm 빌드 산출물
     "public/ffmpeg/**",
+    // 데스크톱 앱 빌드 산출물
+    "desktop/server/**",
+    "desktop/dist/**",
+    "desktop/node_modules/**",
   ]),
+  // Electron 메인 프로세스 스크립트는 CommonJS
+  { files: ["desktop/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
 ]);
 
 export default eslintConfig;

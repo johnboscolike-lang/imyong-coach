@@ -54,6 +54,7 @@ export async function completeOpenRouterLogin(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code, code_verifier: p.verifier, code_challenge_method: "S256" }),
+    signal: AbortSignal.timeout(15_000),
   });
   const body = (await res.json().catch(() => ({}))) as { key?: string };
   if (!res.ok || !body.key) return { error: "OpenRouter 인증 코드를 키로 바꾸지 못했어요(만료되었을 수 있어요). 다시 시도해 주세요." };
@@ -71,7 +72,7 @@ export interface OpenRouterKeyInfo {
 
 /** GET /api/v1/key — 남은 크레딧 한도 (https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key) */
 export async function openRouterKeyInfo(key: string, opts: { fetch?: typeof fetch; base?: string } = {}): Promise<OpenRouterKeyInfo> {
-  const res = await (opts.fetch ?? fetch)(`${opts.base ?? `${OPENROUTER_SITE}/api/v1`}/key`, { headers: { Authorization: `Bearer ${key}` } });
+  const res = await (opts.fetch ?? fetch)(`${opts.base ?? `${OPENROUTER_SITE}/api/v1`}/key`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw chatError(res.status, await res.json().catch(() => null), "OpenRouter");
   const d = ((await res.json()) as { data?: Record<string, unknown> }).data ?? {};
   const num = (v: unknown) => (typeof v === "number" ? v : null);
@@ -90,7 +91,7 @@ let modelCache: { at: number; list: OpenRouterModel[] } | null = null;
 export async function openRouterModels(opts: { fetch?: typeof fetch; base?: string; now?: number } = {}): Promise<OpenRouterModel[]> {
   const now = opts.now ?? Date.now();
   if (modelCache && now - modelCache.at < 3_600_000) return modelCache.list;
-  const res = await (opts.fetch ?? fetch)(`${opts.base ?? `${OPENROUTER_SITE}/api/v1`}/models`);
+  const res = await (opts.fetch ?? fetch)(`${opts.base ?? `${OPENROUTER_SITE}/api/v1`}/models`, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) return modelCache?.list ?? [];
   const data = ((await res.json()) as { data?: { id?: string; name?: string; architecture?: { input_modalities?: string[] } }[] }).data ?? [];
   const list = data

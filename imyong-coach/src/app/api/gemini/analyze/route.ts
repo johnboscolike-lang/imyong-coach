@@ -154,7 +154,7 @@ export async function POST(request: Request) {
         const target = await resolveJudge(engine, getEnv());
         const retryStatus = (attempt: number, delayMs: number) =>
           send({ type: "status", message: `서버가 혼잡해 ${Math.round(delayMs / 1000)}초 뒤 자동으로 다시 요청합니다 (${attempt}/2)` });
-        send({ type: "status", message: "① Gemini가 영상에서 말과 행동을 기록하는 중… (1~3분)" });
+        send({ type: "status", message: `① ${ai && !localFile ? "Gemini" : "OpenRouter의 영상 모델"}이(가) 영상에서 말과 행동을 기록하는 중… (1~3분)` });
         const env = getEnv();
         let perceptionModel = model;
         const { perception, usage: perceptionUsage } =
