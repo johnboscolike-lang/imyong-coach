@@ -20,7 +20,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="주요 화면"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_8px_rgb(15_23_42_/0.06)] sm:hidden print:hidden"
     >
       <ul className="grid h-16 grid-cols-5">
         {TABS.map(({ href, label, icon: Icon }) => {

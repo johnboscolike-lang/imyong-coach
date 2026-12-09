@@ -152,10 +152,10 @@ li {
   }
 }
 
-/* 휴대폰: 아래 탭 막대(64px + 홈 표시줄)만큼 본문 아래 여백 */
+/* 휴대폰: 아래 탭 막대(64px + 홈 표시줄) + 24px만큼 본문 아래 여백 — 마지막 카드가 막대 위로 다 올라옴 */
 @media (max-width: 639px) {
   body {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
   /* 휴대폰 글자 크기: 제목은 한 단계 작게, 본문은 읽기 쉬운 16px 바탕 유지 */
   main h1 {
