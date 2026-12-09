@@ -1,4 +1,8 @@
+/* 겹(cascade layer) 순서: Tailwind 기본(preflight) < Astryx(리셋·컴포넌트·테마) < Tailwind 유틸리티.
+   Astryx를 Tailwind보다 먼저 불러오면 Astryx 겹이 가장 약해져 제목 크기·테두리가 preflight에 지워짐 */
+@layer theme, base, reset, astryx-base, astryx-theme, components, utilities;
 @import "tailwindcss";
+@import "@astryxdesign/core/astryx.css";
 /* 어두운 화면: Radix Colors 다크 단계로 색 변수만 바꿈 (scripts/gen-dark-theme.mjs) */
 @import "./theme-dark.css";
 
@@ -7,6 +11,19 @@
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic",
     "Noto Sans KR", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* 강조색 = 남색 (임용 테마, src/themes/imyong). 화면 코드의 indigo-* 이름은 그대로 두고 값만 남색으로.
+     600 이상은 흰 글자 대비 7:1 이상. 어두운 화면 값은 theme-dark.css */
+  --color-indigo-50: #eef2fa;
+  --color-indigo-100: #dce4f5;
+  --color-indigo-200: #bccaeb;
+  --color-indigo-300: #8ea6db;
+  --color-indigo-400: #5c7cc6;
+  --color-indigo-500: #3a5cae;
+  --color-indigo-600: #284795;
+  --color-indigo-700: #1f3a7d;
+  --color-indigo-800: #1b3066;
+  --color-indigo-900: #182a54;
+  --color-indigo-950: #0f1a36;
 }
 
 html {
