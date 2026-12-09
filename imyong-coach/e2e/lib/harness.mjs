@@ -42,6 +42,9 @@ export function createT({ name, base, base127, fakeUrl, browser, chromium, asset
     async open({ viewport = { width: 1440, height: 900 }, deviceScaleFactor = 1, dialogs = "accept", contextOptions = {}, using } = {}) {
       const context = await (using ?? browser).newContext({ viewport, deviceScaleFactor, ...contextOptions });
       contexts.push(context);
+      // 맥의 헤드리스 Chromium은 가짜 카메라 플래그가 있어도 getUserMedia가 끝나지 않음 → 캔버스 영상 + 사인파 소리로 대신
+      // (리눅스 CI는 진짜 가짜 장치를 씀. 맥에서도 장치를 쓰려면 E2E_REAL_CAMERA=1)
+      if (process.platform === "darwin" && !process.env.E2E_REAL_CAMERA) await context.addInitScript(macCameraStub);
       const page = await context.newPage();
       return { context, ...t.wrap(page, { dialogs }) };
     },
@@ -73,4 +76,37 @@ export function createT({ name, base, base127, fakeUrl, browser, chromium, asset
     },
   };
   return t;
+}
+
+/** 브라우저 안에서 실행: 캔버스(움직이는 막대) 영상 + 440Hz 소리 스트림을 돌려주는 getUserMedia */
+function macCameraStub() {
+  if (!navigator.mediaDevices) return;
+  navigator.mediaDevices.getUserMedia = async (c = {}) => {
+    const v = typeof c.video === "object" ? c.video : {};
+    const num = (x, d) => (typeof x === "number" ? x : typeof x?.ideal === "number" ? x.ideal : d);
+    const w = num(v.width, 640);
+    const h = num(v.height, 480);
+    const tracks = [];
+    if (c.video) {
+      const cv = Object.assign(document.createElement("canvas"), { width: w, height: h });
+      const g = cv.getContext("2d");
+      let x = 0;
+      setInterval(() => {
+        g.fillStyle = "#334155";
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = "#94a3b8";
+        g.fillRect((x = (x + 8) % w), 0, 20, h);
+      }, 66);
+      tracks.push(...cv.captureStream(15).getVideoTracks());
+    }
+    if (c.audio) {
+      const ac = new AudioContext();
+      const osc = ac.createOscillator();
+      const dest = ac.createMediaStreamDestination();
+      osc.connect(dest);
+      osc.start();
+      tracks.push(...dest.stream.getAudioTracks());
+    }
+    return new MediaStream(tracks);
+  };
 }

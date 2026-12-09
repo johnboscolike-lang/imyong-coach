@@ -1,5 +1,5 @@
 // 지난 피드백 반영 확인 · 저장 공간 정리
-import { analyze, localRecords, printText, selectVideo } from "../lib/app.mjs";
+import { analyze, localRecords, printText, selectVideo, confirmAction } from "../lib/app.mjs";
 
 export const title = "지난 피드백 반영 확인 · 영상 저장 공간 정리";
 
@@ -70,6 +70,7 @@ export default async function run(t) {
 
   t.step("8. 한 기록의 영상만 지우기");
   await visible('button[aria-label="1회 기록 영상만 지우기"]').click();
+  await confirmAction(page, "영상 지우기");
   await page.waitForSelector("text=영상을 지웠어요");
   await storage.locator("text=분석용 영상 1개").waitFor();
   t.ok((await visible('li:has-text("영상 저장됨")').count()) === 1, "video removed for round 1, report kept");

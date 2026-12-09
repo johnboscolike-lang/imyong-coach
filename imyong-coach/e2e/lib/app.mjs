@@ -69,3 +69,10 @@ export async function chooseCard(page, name) {
 export function chosenValue(page, group) {
   return page.getByRole("radiogroup", { name: group }).getByRole("radio", { checked: true }).getAttribute("value");
 }
+
+/** 확인 창(큰 화면 Astryx AlertDialog · 휴대폰 아래 시트)에서 동작 버튼 누르기 */
+export async function confirmAction(page, name) {
+  const box = page.locator('[role=alertdialog], [role=dialog]').filter({ visible: true }).last();
+  await box.waitFor();
+  await box.getByRole("button", { name, exact: true }).click();
+}

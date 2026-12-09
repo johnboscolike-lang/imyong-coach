@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { importHistory, localRecords } from "../lib/app.mjs";
+import { importHistory, localRecords, confirmAction } from "../lib/app.mjs";
 
 export const title = "드라이브 폴더 동기화 · 불러오기 합치기";
 
@@ -95,6 +95,7 @@ export default async function run(t) {
     t.step("5. 기록 삭제 → 자동 동기화");
     await page.click('[role=tab]:has-text("수업실연")');
     await page.click('button[aria-label="2회 기록 삭제"]');
+    await confirmAction(page, "삭제");
     await page.waitForTimeout(3000);
     f = await readSync();
     t.ok(f.records.length === 2 && f.deleted.some((x) => x.id === B), "file: B removed, tombstone added");
@@ -160,6 +161,7 @@ export default async function run(t) {
     await waitCard("허용하고 동기화");
     await page.click('[role=tab]:has-text("심층면접")');
     await page.click('button[aria-label="1회 기록 삭제"]');
+    await confirmAction(page, "삭제");
     await waitCard("아직 폴더에 저장하지 못한 변경이 있어요");
     await page.locator("header >> text=동기화 허용").click();
     await page.locator("header >> text=동기화됨").waitFor({ timeout: 15000 });
