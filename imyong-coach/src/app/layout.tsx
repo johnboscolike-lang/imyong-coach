@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AuthGate } from "@/components/layout/AuthGate";
+import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { THEME_BOOT } from "@/components/layout/ThemeToggle";
 import { RecoveryWatcher } from "@/components/layout/RecoveryWatcher";
 import { UnloadGuard } from "@/components/layout/UnloadGuard";
 import { UpdateNotice } from "@/components/layout/UpdateNotice";
@@ -13,9 +15,22 @@ export const metadata: Metadata = {
   description: "심층면접·수업실연 연습 영상을 AI로 분석하고 피드백을 받는 로컬 웹 도구",
 };
 
+/** 휴대폰: 노치·홈 표시줄까지 화면을 쓰고(safe-area로 여백), 주소창 색을 앱 색으로 */
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#4f46e5" },
+    { media: "(prefers-color-scheme: dark)", color: "#111113" },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* 저장된 화면 밝기를 첫 그림 전에 (깜빡임 방지) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {/* 키보드로 쓸 때: 첫 Tab에 나타나, 머리글 링크를 모두 지나지 않고 바로 본문으로 */}
         <a
@@ -31,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           <AuthGate>{children}</AuthGate>
         </main>
+        <MobileTabBar />
       </body>
     </html>
   );

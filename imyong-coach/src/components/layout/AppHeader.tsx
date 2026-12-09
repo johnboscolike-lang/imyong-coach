@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { CircleHelp, GraduationCap, Plug, Smartphone, Timer } from "lucide-react";
+import { CircleHelp, GraduationCap, Smartphone, Timer } from "lucide-react";
 import { AccountMenu } from "@/components/layout/AuthGate";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { FolderSyncBadge } from "@/components/layout/FolderSyncBadge";
 import { NavLink } from "@/components/layout/NavLink";
 
@@ -20,25 +21,28 @@ export function AppHeader() {
         </Link>
         <nav className="flex shrink-0 items-center gap-1 text-sm">
           <FolderSyncBadge />
-          <NavLink href="/">새 분석</NavLink>
-          <NavLink href="/exam">
-            <Timer className="size-4 sm:hidden" aria-hidden />
-            <span className="sr-only sm:not-sr-only">실전 모드</span>
-          </NavLink>
-          <NavLink href="/report">리포트</NavLink>
-          <NavLink href="/history">기록</NavLink>
+          {/* 휴대폰에서는 아래 탭 막대가 주요 화면을 맡음 */}
+          <span className="hidden sm:contents">
+            <NavLink href="/">새 분석</NavLink>
+            <NavLink href="/exam">
+              <Timer className="size-4 sm:hidden" aria-hidden />
+              <span className="sr-only sm:not-sr-only">실전 모드</span>
+            </NavLink>
+            <NavLink href="/report">리포트</NavLink>
+            <NavLink href="/history">기록</NavLink>
+          </span>
           <NavLink href="/phone">
             <Smartphone className="size-4 sm:hidden" aria-hidden />
             <span className="sr-only sm:not-sr-only">휴대폰</span>
           </NavLink>
-          <NavLink href="/setup">
-            <Plug className="size-4 sm:hidden" aria-hidden />
-            <span className="sr-only sm:not-sr-only">AI 연결</span>
-          </NavLink>
+          <span className="hidden sm:contents">
+            <NavLink href="/setup">AI 연결</NavLink>
+          </span>
           <NavLink href="/guide">
             <CircleHelp className="size-4 sm:hidden" aria-hidden />
             <span className="sr-only sm:not-sr-only">사용 안내</span>
           </NavLink>
+          <ThemeToggle />
           <AccountMenu />
         </nav>
       </div>

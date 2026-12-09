@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* 어두운 화면: Radix Colors 다크 단계로 색 변수만 바꿈 (scripts/gen-dark-theme.mjs) */
+@import "./theme-dark.css";
 
 @theme {
   /* Pretendard는 layout.tsx에서 프로그램 안 파일로 불러옴 (외부 다운로드 없음). 나머지는 혹시 못 불러올 때의 OS 기본 글꼴 */
@@ -15,9 +17,17 @@ html {
 
 body {
   @apply bg-slate-50 text-slate-900;
-  /* 한글 단어 단위 줄바꿈 */
+  /* 한글 단어 단위 줄바꿈 · 읽기 편한 줄 간격 */
   word-break: keep-all;
   overflow-wrap: break-word;
+  line-height: 1.6;
+}
+
+/* 휴대폰: 아래 탭 막대(64px + 홈 표시줄)만큼 본문 아래 여백 */
+@media (max-width: 639px) {
+  body {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* ───────── 인쇄 · PDF ───────── */

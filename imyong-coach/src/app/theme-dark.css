@@ -1,0 +1,181 @@
+/* 자동 생성: node scripts/gen-dark-theme.mjs — 직접 고치지 마세요 (Radix Colors 3.0.0, MIT) */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #18191b;
+    --color-slate-50: #111113;
+    --color-slate-100: #212225;
+    --color-slate-200: #363a3f;
+    --color-slate-300: #43484e;
+    --color-slate-400: #777b84;
+    --color-slate-500: #b0b4ba;
+    --color-slate-600: #b0b4ba;
+    --color-slate-700: #edeef0;
+    --color-slate-800: #edeef0;
+    --color-slate-900: #edeef0;
+    --color-slate-950: #edeef0;
+    --color-indigo-50: #182449;
+    --color-indigo-100: #1d2e62;
+    --color-indigo-200: #304384;
+    --color-indigo-300: #3a4f97;
+    --color-indigo-400: #435db1;
+    --color-indigo-500: #3e63dd;
+    --color-indigo-600: #3e63dd;
+    --color-indigo-700: #9eb1ff;
+    --color-indigo-800: #9eb1ff;
+    --color-indigo-900: #d6e1ff;
+    --color-indigo-950: #d6e1ff;
+    --color-emerald-50: #0f2e22;
+    --color-emerald-100: #0b3b2c;
+    --color-emerald-200: #1b5745;
+    --color-emerald-300: #246854;
+    --color-emerald-400: #2a7e68;
+    --color-emerald-500: #29a383;
+    --color-emerald-600: #29a383;
+    --color-emerald-700: #1fd8a4;
+    --color-emerald-800: #1fd8a4;
+    --color-emerald-900: #adf0d4;
+    --color-emerald-950: #adf0d4;
+    --color-rose-50: #3a141e;
+    --color-rose-100: #4e1325;
+    --color-rose-200: #6f2539;
+    --color-rose-300: #883447;
+    --color-rose-400: #b3445a;
+    --color-rose-500: #e54666;
+    --color-rose-600: #e54666;
+    --color-rose-700: #ff949d;
+    --color-rose-800: #ff949d;
+    --color-rose-900: #fed2e1;
+    --color-rose-950: #fed2e1;
+    --color-amber-50: #302008;
+    --color-amber-100: #3f2700;
+    --color-amber-200: #5c3d05;
+    --color-amber-300: #714f19;
+    --color-amber-400: #8f6424;
+    --color-amber-500: #ffc53d;
+    --color-amber-600: #ffc53d;
+    --color-amber-700: #ffca16;
+    --color-amber-800: #ffca16;
+    --color-amber-900: #ffe7b3;
+    --color-amber-950: #ffe7b3;
+    --color-sky-50: #112840;
+    --color-sky-100: #113555;
+    --color-sky-200: #1b537b;
+    --color-sky-300: #1f6692;
+    --color-sky-400: #197cae;
+    --color-sky-500: #7ce2fe;
+    --color-sky-600: #7ce2fe;
+    --color-sky-700: #75c7f0;
+    --color-sky-800: #75c7f0;
+    --color-sky-900: #c2f3ff;
+    --color-sky-950: #c2f3ff;
+  }
+  :root[data-theme="dark"] .bg-white { background-color: color-mix(in oklab, var(--surface) 100%, transparent); }
+  :root[data-theme="dark"] .bg-white\/80 { background-color: color-mix(in oklab, var(--surface) 80%, transparent); }
+  :root[data-theme="dark"] .bg-white\/85 { background-color: color-mix(in oklab, var(--surface) 85%, transparent); }
+  :root[data-theme="dark"] .bg-white\/90 { background-color: color-mix(in oklab, var(--surface) 90%, transparent); }
+  :root[data-theme="dark"] .bg-white\/95 { background-color: color-mix(in oklab, var(--surface) 95%, transparent); }
+  :root[data-theme="dark"] .hover\:bg-white:hover { background-color: color-mix(in oklab, var(--surface) 100%, transparent); }
+  :root[data-theme="dark"] .focus\:bg-white:focus { background-color: color-mix(in oklab, var(--surface) 100%, transparent); }
+  :root[data-theme="dark"] .hover\:bg-indigo-700:hover { background-color: #5472e4; }
+  :root[data-theme="dark"] .bg-slate-900 { background-color: #2e3135; }
+  :root[data-theme="dark"] .bg-slate-800 { background-color: #2e3135; }
+  :root[data-theme="dark"] .hover\:bg-slate-800:hover { background-color: #363a3f; }
+  :root[data-theme="dark"] .bg-slate-700 { background-color: #363a3f; }
+  :root[data-theme="dark"] .hover\:bg-slate-700:hover { background-color: #43484e; }
+  :root[data-theme="dark"] .hover\:bg-rose-700:hover { background-color: #ec5a72; }
+  :root[data-theme="dark"] .bg-amber-700 { background-color: #ab6400; }
+  :root[data-theme="dark"] .hover\:bg-amber-800:hover { background-color: #4f3422; }
+  :root[data-theme="dark"] .hover\:bg-amber-600:hover { background-color: #ab6400; }
+  :root[data-theme="dark"] .bg-sky-600 { background-color: #00749e; }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #18191b;
+    --color-slate-50: #111113;
+    --color-slate-100: #212225;
+    --color-slate-200: #363a3f;
+    --color-slate-300: #43484e;
+    --color-slate-400: #777b84;
+    --color-slate-500: #b0b4ba;
+    --color-slate-600: #b0b4ba;
+    --color-slate-700: #edeef0;
+    --color-slate-800: #edeef0;
+    --color-slate-900: #edeef0;
+    --color-slate-950: #edeef0;
+    --color-indigo-50: #182449;
+    --color-indigo-100: #1d2e62;
+    --color-indigo-200: #304384;
+    --color-indigo-300: #3a4f97;
+    --color-indigo-400: #435db1;
+    --color-indigo-500: #3e63dd;
+    --color-indigo-600: #3e63dd;
+    --color-indigo-700: #9eb1ff;
+    --color-indigo-800: #9eb1ff;
+    --color-indigo-900: #d6e1ff;
+    --color-indigo-950: #d6e1ff;
+    --color-emerald-50: #0f2e22;
+    --color-emerald-100: #0b3b2c;
+    --color-emerald-200: #1b5745;
+    --color-emerald-300: #246854;
+    --color-emerald-400: #2a7e68;
+    --color-emerald-500: #29a383;
+    --color-emerald-600: #29a383;
+    --color-emerald-700: #1fd8a4;
+    --color-emerald-800: #1fd8a4;
+    --color-emerald-900: #adf0d4;
+    --color-emerald-950: #adf0d4;
+    --color-rose-50: #3a141e;
+    --color-rose-100: #4e1325;
+    --color-rose-200: #6f2539;
+    --color-rose-300: #883447;
+    --color-rose-400: #b3445a;
+    --color-rose-500: #e54666;
+    --color-rose-600: #e54666;
+    --color-rose-700: #ff949d;
+    --color-rose-800: #ff949d;
+    --color-rose-900: #fed2e1;
+    --color-rose-950: #fed2e1;
+    --color-amber-50: #302008;
+    --color-amber-100: #3f2700;
+    --color-amber-200: #5c3d05;
+    --color-amber-300: #714f19;
+    --color-amber-400: #8f6424;
+    --color-amber-500: #ffc53d;
+    --color-amber-600: #ffc53d;
+    --color-amber-700: #ffca16;
+    --color-amber-800: #ffca16;
+    --color-amber-900: #ffe7b3;
+    --color-amber-950: #ffe7b3;
+    --color-sky-50: #112840;
+    --color-sky-100: #113555;
+    --color-sky-200: #1b537b;
+    --color-sky-300: #1f6692;
+    --color-sky-400: #197cae;
+    --color-sky-500: #7ce2fe;
+    --color-sky-600: #7ce2fe;
+    --color-sky-700: #75c7f0;
+    --color-sky-800: #75c7f0;
+    --color-sky-900: #c2f3ff;
+    --color-sky-950: #c2f3ff;
+  }
+  :root:not([data-theme="light"]) .bg-white { background-color: color-mix(in oklab, var(--surface) 100%, transparent); }
+  :root:not([data-theme="light"]) .bg-white\/80 { background-color: color-mix(in oklab, var(--surface) 80%, transparent); }
+  :root:not([data-theme="light"]) .bg-white\/85 { background-color: color-mix(in oklab, var(--surface) 85%, transparent); }
+  :root:not([data-theme="light"]) .bg-white\/90 { background-color: color-mix(in oklab, var(--surface) 90%, transparent); }
+  :root:not([data-theme="light"]) .bg-white\/95 { background-color: color-mix(in oklab, var(--surface) 95%, transparent); }
+  :root:not([data-theme="light"]) .hover\:bg-white:hover { background-color: color-mix(in oklab, var(--surface) 100%, transparent); }
+  :root:not([data-theme="light"]) .focus\:bg-white:focus { background-color: color-mix(in oklab, var(--surface) 100%, transparent); }
+  :root:not([data-theme="light"]) .hover\:bg-indigo-700:hover { background-color: #5472e4; }
+  :root:not([data-theme="light"]) .bg-slate-900 { background-color: #2e3135; }
+  :root:not([data-theme="light"]) .bg-slate-800 { background-color: #2e3135; }
+  :root:not([data-theme="light"]) .hover\:bg-slate-800:hover { background-color: #363a3f; }
+  :root:not([data-theme="light"]) .bg-slate-700 { background-color: #363a3f; }
+  :root:not([data-theme="light"]) .hover\:bg-slate-700:hover { background-color: #43484e; }
+  :root:not([data-theme="light"]) .hover\:bg-rose-700:hover { background-color: #ec5a72; }
+  :root:not([data-theme="light"]) .bg-amber-700 { background-color: #ab6400; }
+  :root:not([data-theme="light"]) .hover\:bg-amber-800:hover { background-color: #4f3422; }
+  :root:not([data-theme="light"]) .hover\:bg-amber-600:hover { background-color: #ab6400; }
+  :root:not([data-theme="light"]) .bg-sky-600 { background-color: #00749e; }
+}
