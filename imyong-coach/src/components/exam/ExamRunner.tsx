@@ -1,5 +1,6 @@
 "use client";
 
+import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import { LoadingBlock } from "@/components/ui/Loading";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -522,8 +523,8 @@ export function ExamRunner() {
         <section
           ref={heroRef}
           aria-label="구상 타이머"
-          className="flex flex-col items-center gap-4 rounded-3xl border border-slate-200 bg-white px-5 py-6 shadow-sm sm:flex-row sm:gap-8 sm:px-8"
         >
+          <AstryxCard elevation="low" padding={0} className="flex flex-col items-center gap-4 px-5 py-6 sm:flex-row sm:gap-8 sm:px-8">
           <TimerRing remaining={left / total} tone={tone} size={208} stroke={12} className="sm:hidden">
             <p className={clsx("font-mono text-5xl font-bold tabular-nums tracking-tight", TONE_TEXT[tone])} role="timer" aria-label="남은 구상 시간">
               {clock(left)}
@@ -552,6 +553,7 @@ export function ExamRunner() {
                   : "구상 마무리 — 곧 녹화가 시작돼요."}
             </p>
           </div>
+          </AstryxCard>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
@@ -793,7 +795,8 @@ function DarkOnPhone({ phone, children }: { phone: boolean; children: React.Reac
 
 function ProblemView({ run }: { run: Run }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="문제">
+    <section aria-label="문제">
+      <AstryxCard elevation="low" padding={0}>
       {/* 타이머 바로 아래에서 접고 펼 수 있게 (처음엔 펼침) */}
       <details open className="group">
         <summary className="press flex min-h-12 cursor-pointer list-none items-center gap-1.5 px-5 py-3 font-semibold">
@@ -835,13 +838,15 @@ function ProblemView({ run }: { run: Run }) {
           )}
         </div>
       </details>
+      </AstryxCard>
     </section>
   );
 }
 
 function MemoBox({ memo, onChange }: { memo: string; onChange: (v: string) => void }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section>
+      <AstryxCard elevation="low" padding={5}>
       <label htmlFor="exam-memo" className="flex items-center gap-1.5 font-semibold">
         <NotebookPen className="size-4 text-indigo-600" aria-hidden /> 구상 메모
       </label>
@@ -854,6 +859,7 @@ function MemoBox({ memo, onChange }: { memo: string; onChange: (v: string) => vo
         className="mt-2 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm leading-relaxed focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
         placeholder={"도입: 인사 · 전시 학습 상기 · 동기 유발…\n전개: 활동 1 …\n정리: …"}
       />
+      </AstryxCard>
     </section>
   );
 }

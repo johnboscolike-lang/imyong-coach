@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useRef, useState } from "react";
 import clsx from "clsx";
 import { Check, Circle, CircleAlert, CircleCheck, CircleMinus, CircleX, ClipboardCopy, Loader2, PlugZap } from "lucide-react";
@@ -96,15 +97,7 @@ export function ConnectionCheck() {
   return (
     <section aria-label="연결 점검" className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <button
-          type="button"
-          onClick={run}
-          disabled={running}
-          className="flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60"
-        >
-          {running ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <PlugZap className="size-4" aria-hidden />}
-          {running ? "점검 중…" : "연결 점검"}
-        </button>
+        <Button label={running ? "점검 중…" : "연결 점검"} isLoading={running} icon={<PlugZap className="size-4" aria-hidden />} onClick={run} />
         <span className="text-xs text-slate-500">
           키·모델·영상 처리가 되는지 몇 초 만에 확인해요 (비용 1원 남짓). 처음 켰거나 분석이 안 될 때 눌러 보세요.
         </span>
@@ -169,14 +162,9 @@ export function ConnectionCheck() {
       )}
 
       {failed && !running && (
-        <button
-          type="button"
-          onClick={copyReport}
-          className="mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          <ClipboardCopy className="size-3.5" aria-hidden />
-          {copied ? "복사했어요" : "점검 결과 복사"}
-        </button>
+        <div className="mt-2">
+          <Button label={copied ? "복사했어요" : "점검 결과 복사"} size="sm" icon={<ClipboardCopy className="size-3.5" aria-hidden />} onClick={copyReport} />
+        </div>
       )}
     </section>
   );

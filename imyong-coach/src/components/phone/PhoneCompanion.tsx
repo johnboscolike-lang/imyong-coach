@@ -1,8 +1,10 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileAudio, FileVideo, Image as ImageIcon, LoaderCircle, RefreshCw, Smartphone, Unplug } from "lucide-react";
+import { FileAudio, FileVideo, Image as ImageIcon, RefreshCw, Smartphone, Unplug } from "lucide-react";
+import { Card } from "@/components/ui/Card";
 import { formatBytes } from "@/lib/format";
 import { audioToVideo } from "@/lib/ffmpeg/audioToVideo";
 import { useSessionStore } from "@/lib/store";
@@ -107,20 +109,20 @@ export function PhoneCompanion() {
       </header>
 
       {!status?.enabled ? (
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <Card className="space-y-3 p-5">
           <p className="text-sm text-slate-700">켜면 이 PC가 같은 Wi-Fi 안에서만 휴대폰 연결을 받아요. 다 쓰면 꺼 두세요. (처음 켤 때 방화벽 허용 창이 뜨면 &lsquo;허용&rsquo;을 누르세요.)</p>
           <p className="text-sm text-amber-800">집처럼 믿을 수 있는 Wi-Fi에서만 켜세요. 카페·학교 공용 Wi-Fi에서는 같은 망의 다른 사람이 보내는 영상을 엿볼 수 있어요(암호화하지 않은 연결).</p>
-          <button
-            type="button"
-            disabled={busy !== null}
+          <Button
+            label="휴대폰 연결 켜기"
+            variant="primary"
+            size="lg"
+            isLoading={busy === "enable"}
+            isDisabled={busy !== null && busy !== "enable"}
             onClick={() => void act("enable", () => post({ action: "enable" }))}
-            className="inline-flex h-12 items-center gap-2 rounded-xl bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {busy === "enable" && <LoaderCircle className="size-4 animate-spin" aria-hidden />} 휴대폰 연결 켜기
-          </button>
-        </section>
+          />
+        </Card>
       ) : (
-        <section className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-[14rem_1fr]">
+        <Card className="grid gap-5 p-5 sm:grid-cols-[14rem_1fr]">
           <div className="space-y-2">
             {status.qrSvg && (
               // eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 QR SVG를 데이터 주소로 (HTML 삽입 없음)
@@ -143,12 +145,8 @@ export function PhoneCompanion() {
               휴대폰 브라우저는 보안 연결(https)이 아니면 화면 안 녹화를 막아서, 대신 휴대폰 기본 카메라·녹음 앱을 열어 찍어요. 인증서를 설치할 필요가 없어요.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => void act("code", () => post({ action: "newCode" }))} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 ring-1 ring-slate-300 hover:bg-slate-50">
-                <RefreshCw className="size-4" aria-hidden /> 새 QR
-              </button>
-              <button type="button" onClick={() => void act("disable", () => post({ action: "disable" }))} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
-                <Unplug className="size-4" aria-hidden /> 휴대폰 연결 끄기
-              </button>
+              <Button label="새 QR" icon={<RefreshCw className="size-4" aria-hidden />} onClick={() => void act("code", () => post({ action: "newCode" }))} />
+              <Button label="휴대폰 연결 끄기" variant="destructive" icon={<Unplug className="size-4" aria-hidden />} onClick={() => void act("disable", () => post({ action: "disable" }))} />
             </div>
             {status.devices.length > 0 && (
               <div>
@@ -159,16 +157,14 @@ export function PhoneCompanion() {
                       <span>
                         {d.name} <span className="font-mono text-xs text-slate-500">{d.ip}</span> <span className="text-xs text-slate-500">· {new Date(d.pairedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 연결</span>
                       </span>
-                      <button type="button" onClick={() => void act("revoke", () => post({ action: "revoke", deviceId: d.id }))} className="min-h-9 rounded-md px-2 text-xs text-rose-700 hover:bg-rose-50">
-                        연결 끊기
-                      </button>
+                      <Button label="연결 끊기" size="sm" variant="ghost" onClick={() => void act("revoke", () => post({ action: "revoke", deviceId: d.id }))} />
                     </li>
                   ))}
                 </ul>
               </div>
             )}
           </div>
-        </section>
+        </Card>
       )}
 
       {error && (
@@ -193,20 +189,18 @@ export function PhoneCompanion() {
                       {i.taken && " · 가져감"}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    disabled={busy !== null}
+                  <Button
+                    label={i.kind === "photo" ? "문제지로 첨부" : i.kind === "audio" ? "음성 답변 분석 준비" : "분석 준비"}
+                    variant="primary"
+                    isLoading={busy === i.id}
+                    isDisabled={busy !== null && busy !== i.id}
                     onClick={() =>
                       void act(i.id, async () => {
                         await takeInboxItem(i);
                         router.push("/");
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-                  >
-                    {busy === i.id && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-                    {i.kind === "photo" ? "문제지로 첨부" : i.kind === "audio" ? "음성 답변 분석 준비" : "분석 준비"}
-                  </button>
+                  />
                 </li>
               );
             })}

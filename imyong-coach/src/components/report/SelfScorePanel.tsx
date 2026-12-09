@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useState } from "react";
 import clsx from "clsx";
 import { ArrowDown, ArrowUp, Info, PenLine, Scale } from "lucide-react";
@@ -49,9 +50,7 @@ export function SelfScorePanel({
             내 종합 점수 <b className="text-lg">{selfOverall(rubric, current)}</b>점
           </p>
           <p className="text-slate-500">AI 분석이 끝나면 항목별로 비교해 드려요.</p>
-          <button type="button" onClick={() => setEditing(true)} className="text-sm font-medium text-indigo-600 hover:underline">
-            다시 채점하기
-          </button>
+          <Button label="다시 채점하기" size="sm" onClick={() => setEditing(true)} />
         </div>
       </Card>
     );
@@ -167,19 +166,16 @@ function SelfScoreForm({
         </label>
         {error && <p className="text-sm text-rose-600">저장하지 못했어요: {error}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
+          <Button
+            label={aiReady ? "저장하고 AI와 비교하기" : "자기 채점 저장"}
+            variant="primary"
+            isDisabled={done < total}
+            isLoading={saving}
             onClick={() => void submit()}
-            disabled={done < total || saving}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            {saving ? "저장 중…" : aiReady ? "저장하고 AI와 비교하기" : "자기 채점 저장"}
-          </button>
+          />
           {done < total && <span className="text-xs text-slate-500">{total - done}개 항목이 남았어요</span>}
           {initial && (
-            <button type="button" onClick={onDone} className="text-sm text-slate-500 hover:underline">
-              취소
-            </button>
+            <Button label="취소" variant="ghost" onClick={onDone} />
           )}
         </div>
       </div>
@@ -209,9 +205,9 @@ function SelfScoreComparison({
         title="자기 채점 vs AI"
         description="같은 채점표로 매긴 점수 비교"
         action={
-          <button type="button" onClick={onEdit} className="shrink-0 text-xs font-medium text-indigo-600 hover:underline print:hidden">
-            다시 채점
-          </button>
+          <span className="shrink-0 print:hidden">
+            <Button label="다시 채점" size="sm" variant="ghost" onClick={onEdit} />
+          </span>
         }
       />
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-5 pt-4 text-sm">

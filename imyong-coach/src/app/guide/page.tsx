@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import Link from "next/link";
 import {
   Archive,
@@ -21,7 +22,8 @@ export const metadata: Metadata = { title: "사용 안내 · 임용 2차 AI 코�
 
 function Section({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section>
+      <AstryxCard elevation="low" padding={0} className="p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
         <span className="grid size-8 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
           <Icon className="size-4" aria-hidden />
@@ -29,6 +31,7 @@ function Section({ icon: Icon, title, children }: { icon: LucideIcon; title: str
         {title}
       </h2>
       <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-700">{children}</div>
+      </AstryxCard>
     </section>
   );
 }

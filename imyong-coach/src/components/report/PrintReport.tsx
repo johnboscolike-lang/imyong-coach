@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Popover } from "@astryxdesign/core/Popover";
 import { Printer } from "lucide-react";
 import { AlternativeList } from "@/components/report/AlternativeList";
 import { ConditionChecks } from "@/components/report/ConditionChecks";
@@ -91,54 +94,45 @@ export function PrintButton({
   hasTranscript: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // 휴대폰은 아래 시트, 큰 화면은 버튼 아래 작은 창 (Astryx Popover adaptive)
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-      >
-        <Printer className="size-4" aria-hidden /> 인쇄 · PDF
-      </button>
-      {open && (
-        <div className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-lg">
+    <Popover
+      label="리포트 인쇄 · PDF 저장"
+      isOpen={open}
+      onOpenChange={setOpen}
+      placement="below"
+      alignment="end"
+      presentation="adaptive"
+      width={288}
+      padding={4}
+      content={
+        <div className="text-sm">
           <p className="font-semibold">리포트 인쇄 · PDF 저장</p>
           <p className="mt-1 text-xs leading-relaxed text-slate-500">
             모든 탭 내용을 한 문서로 정리합니다. 인쇄 창의 &lsquo;대상&rsquo;에서 <b>PDF로 저장</b>을 고르면 PDF 파일이 됩니다.
           </p>
           {hasTranscript && (
-            <label className="mt-3 flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={includeTranscript}
-                onChange={(e) => onIncludeTranscriptChange(e.target.checked)}
-                className="mt-0.5 size-4 accent-indigo-600"
-              />
-              <span>
-                발화 기록 포함 <span className="block text-xs text-slate-500">영상이 길면 페이지가 많이 늘어나요</span>
-              </span>
-            </label>
+            <div className="mt-3">
+              <CheckboxInput label="발화 기록 포함" description="영상이 길면 페이지가 많이 늘어나요" value={includeTranscript} onChange={onIncludeTranscriptChange} />
+            </div>
           )}
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-1.5 text-slate-500 hover:bg-slate-50">
-              닫기
-            </button>
-            <button
-              type="button"
+            <Button label="닫기" variant="ghost" onClick={() => setOpen(false)} />
+            <Button
+              label="인쇄하기"
+              variant="primary"
               onClick={() => {
                 setOpen(false);
                 // 메뉴가 닫힌 뒤 인쇄 창 열기
                 requestAnimationFrame(() => window.print());
               }}
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700"
-            >
-              인쇄하기
-            </button>
+            />
           </div>
         </div>
-      )}
-    </div>
+      }
+    >
+      <Button label="인쇄 · PDF" icon={<Printer className="size-4" aria-hidden />} />
+    </Popover>
   );
 }
 

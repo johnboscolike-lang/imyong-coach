@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import clsx from "clsx";
 import { ArrowDown, ArrowUp, FolderOpen, History } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -49,13 +50,9 @@ export function FollowUpCard({ followUp, currentOverall }: { followUp: FollowUp;
         description={`${fmtDate(followUp.base.createdAt)} 연습에서 받은 피드백 ${followUp.items.length}개가 이번 영상에서 고쳐졌는지 확인했어요.`}
         action={
           baseExists ? (
-            <button
-              type="button"
-              onClick={() => void openRecord(followUp.base.recordId)}
-              className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 print:hidden"
-            >
-              <FolderOpen className="size-3.5" aria-hidden /> 지난 기록 열기
-            </button>
+            <span className="shrink-0 print:hidden">
+              <Button label="지난 기록 열기" size="sm" icon={<FolderOpen className="size-3.5" aria-hidden />} onClick={() => void openRecord(followUp.base.recordId)} />
+            </span>
           ) : undefined
         }
       />

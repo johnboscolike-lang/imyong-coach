@@ -1,5 +1,6 @@
 "use client";
 
+import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import Image from "next/image";
 import { FileText, MessageSquarePlus, Timer } from "lucide-react";
 import { MODE_META } from "@/lib/constants";
@@ -32,7 +33,8 @@ export function PromptSummary({
       ].filter(Boolean)
     : [];
   return (
-    <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm" open={!empty}>
+    <AstryxCard elevation="low" padding={0}>
+    <details className="group" open={!empty}>
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
         <FileText className="size-4 text-indigo-600" aria-hidden />
         {mode === "demo" ? "입력한 수업 조건" : "입력한 면접 문항"}
@@ -95,5 +97,6 @@ export function PromptSummary({
         )}
       </div>
     </details>
+    </AstryxCard>
   );
 }

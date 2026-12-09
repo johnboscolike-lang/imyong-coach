@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect } from "react";
 import { Star, X } from "lucide-react";
 import { MODE_META } from "@/lib/constants";
@@ -38,14 +39,15 @@ export function ExemplarManager() {
                     {e.kind === "segment" ? "구간 피드백" : MODE_META[mode].alternativeLabel}
                   </span>
                   <span className="min-w-0 flex-1 text-xs leading-relaxed text-slate-700">{exemplarTitle(e)}</span>
-                  <button
-                    type="button"
+                  <Button
+                    label={`예시 빼기: ${exemplarTitle(e)}`}
+                    tooltip="예시 빼기"
+                    size="sm"
+                    variant="ghost"
+                    isIconOnly
+                    icon={<X className="size-3.5" aria-hidden />}
                     onClick={() => useExemplarStore.getState().remove(mode, e.id)}
-                    aria-label={`예시 빼기: ${exemplarTitle(e)}`}
-                    className="shrink-0 rounded p-0.5 text-slate-500 hover:text-rose-600"
-                  >
-                    <X className="size-3.5" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>

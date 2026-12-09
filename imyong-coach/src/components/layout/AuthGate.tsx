@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState, type ReactNode } from "react";
 import { GraduationCap } from "lucide-react";
 import { PROVIDER_LABEL, loadSession, signIn, signOut, type LoginProvider, type SessionInfo } from "@/lib/session";
@@ -89,13 +90,8 @@ export function AccountMenu() {
   if (session?.mode !== "hosted" || !session.user) return null;
   const who = session.user.name || session.user.email || "로그인됨";
   return (
-    <button
-      type="button"
-      onClick={() => void signOut()}
-      title={`${who} — 로그아웃`}
-      className="min-h-8 rounded-lg px-2 text-xs text-slate-600 hover:bg-slate-100"
-    >
+    <Button label="로그아웃" size="sm" variant="ghost" tooltip={`${who} — 로그아웃`} onClick={() => void signOut()}>
       <span className="hidden max-w-32 truncate align-middle sm:inline-block">{who}</span> 로그아웃
-    </button>
+    </Button>
   );
 }

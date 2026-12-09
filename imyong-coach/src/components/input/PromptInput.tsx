@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import clsx from "clsx";
@@ -135,14 +136,17 @@ export function PromptInput() {
                 <p className="truncate border-t border-slate-200 bg-white px-1.5 py-1 text-xs text-slate-600" title={att.file.name}>
                   {i + 1}. {att.file.name}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => removePromptFile(att.id)}
-                  aria-label={`문제지 ${i + 1} 삭제`}
-                  className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-slate-500 shadow-sm hover:text-rose-600"
-                >
-                  <X className="size-3.5" />
-                </button>
+                <span className="absolute right-1 top-1">
+                  <Button
+                    label={`문제지 ${i + 1} 삭제`}
+                    tooltip="빼기"
+                    size="sm"
+                    isIconOnly
+                    elevation="low"
+                    icon={<X className="size-3.5" aria-hidden />}
+                    onClick={() => removePromptFile(att.id)}
+                  />
+                </span>
               </li>
             ))}
           </ul>

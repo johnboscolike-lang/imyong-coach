@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleCheck, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
+import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import { SaveRecordingButton } from "@/components/input/SaveRecordingButton";
 import { MODE_META } from "@/lib/constants";
 import { clock } from "@/lib/exam";
@@ -72,7 +73,8 @@ export function ExamDone({ result, onAgain }: { result: ExamResult; onAgain: () 
         )}
         <SaveRecordingButton />
       </div>
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="실전 결과">
+      <section aria-label="실전 결과">
+      <AstryxCard elevation="low" padding={5} className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <CircleCheck className="size-5 text-emerald-600" aria-hidden /> 녹화를 마쳤어요
         </h2>
@@ -92,6 +94,7 @@ export function ExamDone({ result, onAgain }: { result: ExamResult; onAgain: () 
           <Button label="새 분석 화면에서 확인하고 분석" width="100%" href="/" as={Link} />
           <Button label="다른 문제로 다시 하기" variant="ghost" width="100%" icon={<RotateCcw className="size-4" aria-hidden />} onClick={onAgain} />
         </div>
+      </AstryxCard>
       </section>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import clsx from "clsx";
+import { Button } from "@astryxdesign/core/Button";
 import { CloudAlert, CloudCheck, CloudOff, LoaderCircle } from "lucide-react";
 import { fmtSyncTime, initFolderSync, syncFolder, syncSummary, useFolderSync } from "@/lib/history/folderSync";
 
@@ -23,16 +24,16 @@ export function FolderSyncBadge() {
   switch (status) {
     case "ready":
       return (
-        <button
-          type="button"
+        <Button
+          label="폴더 동기화됨. 누르면 지금 동기화"
+          tooltip={`'${folderName}' 폴더와 동기화됨${last ? ` · ${fmtSyncTime(last.at)} · ${syncSummary(last)}` : ""} · 누르면 지금 동기화`}
+          size="sm"
+          variant="ghost"
+          icon={<CloudCheck className="size-4 text-emerald-600" aria-hidden />}
           onClick={() => void syncFolder({ interactive: true })}
-          title={`'${folderName}' 폴더와 동기화됨${last ? ` · ${fmtSyncTime(last.at)} · ${syncSummary(last)}` : ""}\n누르면 지금 동기화`}
-          aria-label="폴더 동기화됨. 누르면 지금 동기화"
-          className={clsx(base, "text-emerald-700 hover:bg-emerald-50")}
         >
-          <CloudCheck className="size-4" aria-hidden />
           {label("동기화됨")}
-        </button>
+        </Button>
       );
     case "syncing":
       return (
@@ -44,16 +45,15 @@ export function FolderSyncBadge() {
       );
     case "needs-permission":
       return (
-        <button
-          type="button"
+        <Button
+          label="폴더 동기화 허용하기"
+          tooltip={`'${folderName}' 폴더 사용을 허용하면 동기화해요${pending ? " (저장 안 된 변경 있음)" : ""}`}
+          size="sm"
+          icon={<CloudAlert className="size-4 text-amber-600" aria-hidden />}
           onClick={() => void syncFolder({ interactive: true })}
-          title={`'${folderName}' 폴더 사용을 허용하면 동기화해요${pending ? " (저장 안 된 변경 있음)" : ""}`}
-          aria-label="폴더 동기화 허용하기"
-          className={clsx(base, "bg-amber-50 text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100")}
         >
-          <CloudAlert className="size-4" aria-hidden />
           {label("동기화 허용")}
-        </button>
+        </Button>
       );
     case "error":
       return (

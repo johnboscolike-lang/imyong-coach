@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { IS_WEB } from "@/lib/web/mode";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -98,22 +99,22 @@ export function RecoveryWatcher() {
           aria-hidden
         />
         <p className="flex-1 text-slate-700">{notice.text}</p>
-        <button type="button" onClick={() => setNotice(null)} aria-label="알림 닫기" className="rounded p-0.5 text-slate-500 hover:text-slate-600">
-          <X className="size-4" />
-        </button>
+        <Button label="알림 닫기" size="sm" variant="ghost" isIconOnly icon={<X className="size-4" aria-hidden />} onClick={() => setNotice(null)} />
       </div>
       {notice.recordId && (
-        <button
-          type="button"
-          onClick={async () => {
-            const id = notice.recordId!;
-            setNotice(null);
-            if (await openRecord(id)) router.push("/report");
-          }}
-          className="ml-6 mt-2 flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-        >
-          <FolderOpen className="size-3.5" aria-hidden /> 기록 열기
-        </button>
+        <div className="ml-6 mt-2">
+          <Button
+            label="기록 열기"
+            size="sm"
+            variant="primary"
+            icon={<FolderOpen className="size-3.5" aria-hidden />}
+            onClick={async () => {
+              const id = notice.recordId!;
+              setNotice(null);
+              if (await openRecord(id)) router.push("/report");
+            }}
+          />
+        </div>
       )}
     </div>
   );

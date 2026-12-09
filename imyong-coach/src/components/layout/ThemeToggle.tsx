@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 
@@ -33,8 +34,12 @@ export function ThemeToggle() {
   }, []);
   const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
   return (
-    <button
-      type="button"
+    <Button
+      label={LABEL[theme]}
+      tooltip={LABEL[theme]}
+      variant="ghost"
+      isIconOnly
+      icon={<Icon className="size-4" aria-hidden />}
       onClick={() => {
         const next = NEXT[theme];
         setTheme(next);
@@ -48,12 +53,7 @@ export function ThemeToggle() {
           /* 무시 */
         }
       }}
-      title={LABEL[theme]}
-      aria-label={LABEL[theme]}
-      className="press grid size-10 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
-    >
-      <Icon className="size-4" aria-hidden />
-    </button>
+    />
   );
 }
 

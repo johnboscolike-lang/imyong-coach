@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 
@@ -59,8 +60,11 @@ export function UpdateNotice() {
             </>
           )}
         </span>
-        <button
-          type="button"
+        <Button
+          label="나중에"
+          size="sm"
+          variant="ghost"
+          icon={<X className="size-3.5" aria-hidden />}
           onClick={() => {
             try {
               localStorage.setItem(DISMISS_KEY, info.latest!.sha);
@@ -69,10 +73,7 @@ export function UpdateNotice() {
             }
             setHidden(true);
           }}
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-emerald-800 hover:bg-emerald-100"
-        >
-          <X className="size-3.5" aria-hidden /> 나중에
-        </button>
+        />
       </div>
     </div>
   );

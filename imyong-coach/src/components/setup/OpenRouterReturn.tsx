@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
@@ -20,9 +21,9 @@ export function OpenRouterReturn() {
       {error ? (
         <>
           <p role="alert" className="text-rose-700">{error}</p>
-          <button type="button" onClick={() => router.replace("/setup")} className="mt-4 h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white">
-            AI 연결로 돌아가기
-          </button>
+          <div className="mt-4">
+            <Button label="AI 연결로 돌아가기" variant="primary" size="lg" onClick={() => router.replace("/setup")} />
+          </div>
         </>
       ) : (
         <p className="flex items-center justify-center gap-2 text-slate-700">

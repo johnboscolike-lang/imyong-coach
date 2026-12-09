@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import clsx from "clsx";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Clock, Lightbulb, MessageSquareQuote } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ExemplarButton } from "@/components/report/ExemplarButton";
@@ -35,12 +35,6 @@ export function SegmentFeedbackList({ segments, rubric }: { segments: SegmentFee
   const stages = [...new Set(segments.map((s) => s.stage).filter((v): v is string => Boolean(v)))];
   const shown = segments.filter((s) => (!sentiment || s.sentiment === sentiment) && (!stage || s.stage === stage));
 
-  const chip = (active: boolean) =>
-    clsx(
-      "rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-colors",
-      active ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
-    );
-
   return (
     <Card>
       <CardHeader
@@ -50,36 +44,25 @@ export function SegmentFeedbackList({ segments, rubric }: { segments: SegmentFee
       />
 
       <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-5 py-3 print:hidden">
-        <button type="button" aria-pressed={!sentiment} onClick={() => setSentiment(null)} className={chip(!sentiment)}>
-          전체 {segments.length}
-        </button>
+        <ToggleButton label={`전체 ${segments.length}`} size="sm" className="toggle-strong" isPressed={!sentiment} onPressedChange={() => setSentiment(null)} />
         {SENTIMENTS.map((s) => {
           const n = segments.filter((x) => x.sentiment === s).length;
           return n ? (
-            <button
+            <ToggleButton
               key={s}
-              type="button"
-              aria-pressed={sentiment === s}
-              onClick={() => setSentiment(sentiment === s ? null : s)}
-              className={chip(sentiment === s)}
-            >
-              {SENTIMENT_META[s].label} {n}
-            </button>
+              label={`${SENTIMENT_META[s].label} ${n}`}
+              size="sm"
+              className="toggle-strong"
+              isPressed={sentiment === s}
+              onPressedChange={(on) => setSentiment(on ? s : null)}
+            />
           ) : null;
         })}
         {stages.length > 1 && (
           <>
             <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden />
             {stages.map((st) => (
-              <button
-                key={st}
-                type="button"
-                aria-pressed={stage === st}
-                onClick={() => setStage(stage === st ? null : st)}
-                className={chip(stage === st)}
-              >
-                {st}
-              </button>
+              <ToggleButton key={st} label={st} size="sm" className="toggle-strong" isPressed={stage === st} onPressedChange={(on) => setStage(on ? st : null)} />
             ))}
           </>
         )}
