@@ -19,6 +19,10 @@ const eslintConfig = defineConfig([
     "desktop/server/**",
     "desktop/dist/**",
     "desktop/node_modules/**",
+    // Astryx CLI가 만드는 테마 산출물·설명 파일
+    "src/themes/*/*.d.ts",
+    "src/themes/*/*.js",
+    "src/themes/*/*.doc.mjs",
   ]),
   // Electron 메인 프로세스 스크립트는 CommonJS
   { files: ["desktop/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },

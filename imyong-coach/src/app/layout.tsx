@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { AstryxTheme } from "@/components/layout/AstryxTheme";
 import { AuthGate } from "@/components/layout/AuthGate";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { ServiceWorker } from "@/components/layout/ServiceWorker";
@@ -9,6 +10,8 @@ import { UnloadGuard } from "@/components/layout/UnloadGuard";
 import { UpdateNotice } from "@/components/layout/UpdateNotice";
 // Pretendard 글꼴을 프로그램 안에 포함 (인터넷 없이 동작, 화면에 나온 글자 조각만 불러옴 · SIL OFL 1.1)
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+// Astryx(Meta 오픈소스 디자인 시스템) 컴포넌트 스타일 — 기존 Tailwind 화면과 함께 (reset.css는 Tailwind preflight와 겹쳐 쓰지 않음)
+import "@astryxdesign/core/astryx.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -47,7 +50,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <UnloadGuard />
         <RecoveryWatcher />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
-          <AuthGate>{children}</AuthGate>
+          <AstryxTheme>
+            <AuthGate>{children}</AuthGate>
+          </AstryxTheme>
         </main>
         <MobileTabBar />
         <ServiceWorker />
