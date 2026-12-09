@@ -256,6 +256,7 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 | 기록 화면 | 동작 버튼은 모두 Button(아이콘만 있는 버튼은 `isIconOnly` + 이름은 `label`). **세부 기준 변화표의 칸 버튼은 그대로**(점수 색이 칸 배경인 표 칸이라 버튼 모양이 아님) | — | — |
 | e2e 선택자 | 옛 `label:has-text()`·`input[name=…]` 대신 **역할과 이름**(`radiogroup "평가 모드 선택"` → `radio`). 도우미 `chooseCard`(숨은 라디오를 감싼 카드를 누름)·`chosenValue` (`e2e/lib/app.mjs`) | 화면 구조가 바뀌어도 사람에게 보이는 이름으로 찾음 | — |
 | 설치본 실행 점검 | `launch-check.yml`(직접 실행 또는 릴리스에서 호출): **Windows** 조용히 설치(`/S`) → 제거 목록(레지스트리)에서 설치 폴더 찾기 → `--user-data-dir` 임시 폴더로 실행 → `server.log`에서 포트 읽기(3210~3214) → `GET /`가 200 + `<title>임용 2차 AI 코치</title>` → 화면 사진 → 종료(프로세스 트리) → 조용히 제거·흔적 확인. **macOS**는 dmg 열기 → 복사 → 같은 확인. 스크립트 `desktop/scripts/launch-check.{ps1,sh}` | 설치 파일이 '만들어지는지'가 아니라 '설치해서 켜지는지'를 확인. electron-builder NSIS는 `InstallLocation`을 비워 두므로 제거 프로그램 위치로 찾음 | [NSIS 조용히 설치](https://www.electron.build/nsis) |
+| 점검 결과(v1.2.0) | 릴리스 실행 48362379460에서 Windows 설치·실행·제거 통과(1분), 그때 찍힌 설치본 창: `docs/screenshots/windows-installed-v1.2.0.png`. 맥 빌드는 실행기 용량 부족으로 배정 실패 → 아래 대체 경로로 로컬 빌드·실행 점검 후 올림 | — | — |
 | 릴리스 문 | 릴리스 작업은 **실행 점검 통과 후에만**. 맥 실행기를 못 받아 맥 빌드가 실패하면 Windows만 점검하고 **초안(draft)** 으로 만듦 | 맥 파일 없는 '최신 릴리스'가 잠깐이라도 공개되지 않게 | — |
 | 맥 실행기 부족 대비 | GitHub macOS arm64 실행기가 용량 부족으로 배정되지 않을 때(v1.1.0에서 실제로 겪음): 맥에서 `cd imyong-coach/desktop && npm ci && npm run dist:mac` → `bash scripts/launch-check.sh dist/imyong-coach-<버전>-mac-arm64.dmg` → `gh release upload v<버전> dist/*.dmg` → `gh release edit v<버전> --draft=false` | 비용 0인 대체 경로 | — |
 
