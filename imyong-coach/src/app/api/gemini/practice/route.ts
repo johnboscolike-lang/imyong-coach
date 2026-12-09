@@ -5,7 +5,11 @@ import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { parseModelJson } from "@/lib/gemini/server/normalize";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
 import { NO_KEY_MESSAGE, sleep, withRetry } from "@/lib/gemini/server/util";
+import { openRouterApi } from "@/lib/ai/engines";
+import { openRouterModels, openRouterVideoJson, pickPerceptionModel } from "@/lib/ai/openrouter";
+import { getEnv } from "@/lib/server/env";
 import { guardFailNdjson, guardRequest, isSpentError, meterAi } from "@/lib/server/guard";
+import { isLocalUpload, readLocalUpload } from "@/lib/server/localUploads";
 import { buildPracticeSystem, buildPracticeUser } from "@/lib/practice/prompt";
 import {
   practicePayloadSchema,
@@ -77,6 +81,30 @@ export async function POST(request: Request) {
           },
           meta: { model: "mock", mock: true, elapsedMs: Date.now() - started, usage: null },
         });
+        return;
+      }
+      if (isLocalUpload(payload.file.uri)) {
+        // Gemini 키 없이 OpenRouter로 연결: 영상을 받는 OpenRouter 모델로 확인
+        const env = getEnv();
+        const video = await readLocalUpload(payload.file.uri);
+        if (!video) throw new GeminiError("FILE_EXPIRED", "연습 영상이 만료되었어요. 다시 올려 주세요.");
+        if (!env.OPENROUTER_API_KEY) throw new GeminiError("NO_API_KEY", NO_KEY_MESSAGE);
+        const orModel = env.OPENROUTER_PERCEPTION_MODEL ?? pickPerceptionModel(await openRouterModels({ base: openRouterApi(env) }));
+        if (!orModel) throw new GeminiError("SERVER_BUSY", "OpenRouter에서 영상을 읽을 모델을 찾지 못했어요.");
+        send({ type: "status", message: "AI가 연습 영상을 보는 중… (OpenRouter · 30초~1분)" });
+        const r = await openRouterVideoJson({
+          key: env.OPENROUTER_API_KEY,
+          model: orModel,
+          system: buildPracticeSystem(payload.mode),
+          text: buildPracticeUser(payload),
+          video: { mime: payload.file.mimeType, base64: video.toString("base64") },
+          schema: practiceResultSchema,
+          signal,
+          base: openRouterApi(env),
+        });
+        const result = toResult(r.value);
+        ticket?.finish({ ok: true, model: orModel, usage: r.usage });
+        send({ type: "done", result, meta: { model: orModel, mock: false, elapsedMs: Date.now() - started, usage: r.usage } });
         return;
       }
       if (!config.apiKey) throw new GeminiError("NO_API_KEY", NO_KEY_MESSAGE);

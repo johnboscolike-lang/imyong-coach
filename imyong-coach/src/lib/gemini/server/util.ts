@@ -1,7 +1,7 @@
 import "server-only";
 
 export const NO_KEY_MESSAGE =
-  "GEMINI_API_KEY가 설정되지 않았습니다. imyong-coach/.env.local 파일에 키를 넣고 프로그램을 다시 켜세요(시작하기.bat로 켰다면 검은 창을 닫고 다시 실행). 키 없이 화면만 보려면 GEMINI_MOCK=1";
+  "AI가 아직 연결되지 않았어요. 위쪽 'AI 연결'에서 Gemini 키를 붙여 넣거나 OpenRouter로 로그인하세요(.env.local을 고칠 필요 없음).";
 
 /**
  * 이 컴퓨터의 화면(localhost)에서 온 요청만 받기.

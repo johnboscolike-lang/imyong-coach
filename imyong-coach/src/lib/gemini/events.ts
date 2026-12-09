@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ENGINE_IDS, type EngineId, type EngineInfo, type PaidBy } from "@/lib/ai/types";
+import { ENGINE_IDS, type EngineId, type EngineInfo, type PaidBy, type PerceptionBy } from "@/lib/ai/types";
 import { evalModeSchema, type AnalysisReport } from "@/lib/schema/report";
 import { exemplarSchema } from "@/lib/exemplars";
 import { timeLimitsSchema } from "@/lib/timeLimits";
@@ -82,7 +82,7 @@ export interface AnalysisMeta {
   /** 이번 분석 비용을 낸 곳 */
   paidBy?: PaidBy;
   /** 2단계 분석: 영상 인식(Gemini) 모델·토큰 */
-  perception?: { model: string; usage: TokenUsage | null };
+  perception?: { model: string; usage: TokenUsage | null; by?: PerceptionBy };
 }
 
 export type ErrorEvent = {
@@ -143,4 +143,6 @@ export interface GeminiClientConfig {
   /** 배포 모드와 고를 수 있는 채점 엔진 (예전 서버 응답에는 없음) */
   appMode?: "local" | "hosted";
   engines?: EngineInfo[];
+  /** 쓸 수 있는 엔진이 하나도 없고 처음 연결을 마치지 않음 → 첫 화면에서 'AI 연결'로 안내 */
+  needsSetup?: boolean;
 }

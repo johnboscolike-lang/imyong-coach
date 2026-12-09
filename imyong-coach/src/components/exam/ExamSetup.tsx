@@ -9,6 +9,7 @@ import { PLAN_PRESETS, initialTimes, loadExamPrefs, recordLimitSec, type ExamTim
 import { useProblemsStore } from "@/lib/problems/store";
 import type { Problem } from "@/lib/problems/types";
 import type { EvalMode } from "@/lib/schema/report";
+import { takePreferInput } from "@/lib/sample";
 import { useSessionStore } from "@/lib/store";
 import { koreanDuration, limitsForMode } from "@/lib/timeLimits";
 
@@ -90,7 +91,7 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
   const status = useProblemsStore((s) => s.status);
   const [prefs] = useState(loadExamPrefs);
   const [mode, setMode] = useState<EvalMode>(sessionMode);
-  const [pick, setPick] = useState<string>(RANDOM);
+  const [pick, setPick] = useState<string>(() => (takePreferInput() ? INPUT : RANDOM));
   const [times, setTimes] = useState<ExamTimes>(() => initialTimes(sessionMode, null, prefs.planMin[sessionMode] ?? null));
   const [autoStop, setAutoStop] = useState(prefs.autoStop);
   const [readAloud, setReadAloud] = useState(prefs.readAloud);

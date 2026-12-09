@@ -5,7 +5,9 @@ import { createGeminiClient, getGeminiConfig } from "@/lib/gemini/server/config"
 import { GeminiError, toGeminiError, transientRetryDelay } from "@/lib/gemini/server/errors";
 import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { NO_KEY_MESSAGE, sleep, withRetry } from "@/lib/gemini/server/util";
+import { getEnv } from "@/lib/server/env";
 import { guardFailNdjson, guardRequest, rateLimitOnly } from "@/lib/server/guard";
+import { saveLocalUpload } from "@/lib/server/localUploads";
 
 /**
  * POST /api/gemini/upload  (multipart: file)
@@ -49,7 +51,15 @@ export async function POST(request: Request) {
         });
         return;
       }
-      if (!config.apiKey) throw new GeminiError("NO_API_KEY", NO_KEY_MESSAGE);
+      if (!config.apiKey) {
+        // Gemini 키 없이 OpenRouter로 연결한 경우: 영상 인식은 OpenRouter의 영상 모델이 하므로 이 서버에 잠시 보관
+        if (getEnv().OPENROUTER_API_KEY && !getEnv().hosted) {
+          send({ type: "status", message: "분석용 영상을 준비하는 중", progress: 0.5 });
+          send({ type: "done", file: await saveLocalUpload(file) });
+          return;
+        }
+        throw new GeminiError("NO_API_KEY", NO_KEY_MESSAGE);
+      }
 
       const ai = createGeminiClient({ ...config, apiKey: config.apiKey });
       const uploadMessage = `Gemini로 업로드하는 중 (${formatBytes(file.size)})`;

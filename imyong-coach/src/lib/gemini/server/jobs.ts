@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { AnalysisMeta, AnalyzeEvent, GeminiErrorCode } from "@/lib/gemini/events";
 import type { AnalysisReport } from "@/lib/schema/report";
+import { dataDir } from "@/lib/server/paths";
 
 /**
  * 분석 작업 보관 (결과 복구용)
@@ -31,14 +32,14 @@ interface Job extends JobSnapshot {
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DIR = path.join(process.cwd(), ".data", "analysis-jobs");
+const dir = () => path.join(/*turbopackIgnore: true*/ dataDir(), "analysis-jobs");
 
 // 개발 모드에서 파일을 고쳐 모듈이 다시 읽혀도 진행 중인 작업을 잃지 않도록 전역에 둠
 const globalJobs = globalThis as unknown as { __imyongJobs?: Map<string, Job> };
 const jobs = (globalJobs.__imyongJobs ??= new Map<string, Job>());
 
 export const isJobId = (id: unknown): id is string => typeof id === "string" && ID_RE.test(id);
-const fileOf = (id: string) => path.join(DIR, `${id}.json`);
+const fileOf = (id: string) => path.join(dir(), `${id}.json`);
 
 function snapshot(job: Job): JobSnapshot {
   const { controller: _c, ...rest } = job;
@@ -48,7 +49,7 @@ function snapshot(job: Job): JobSnapshot {
 
 async function persist(job: Job) {
   try {
-    await fs.mkdir(DIR, { recursive: true });
+    await fs.mkdir(dir(), { recursive: true });
     await fs.writeFile(fileOf(job.id), JSON.stringify(snapshot(job)));
   } catch (err) {
     console.warn("[jobs] 결과를 파일로 보관하지 못했습니다 (메모리에는 남음)", err);
@@ -63,8 +64,8 @@ function cleanup() {
   for (const [id, job] of jobs) if (now - job.startedAt > TTL_MS) jobs.delete(id);
   void (async () => {
     try {
-      for (const name of await fs.readdir(DIR)) {
-        const file = path.join(DIR, name);
+      for (const name of await fs.readdir(dir())) {
+        const file = path.join(dir(), name);
         const stat = await fs.stat(file);
         if (now - stat.mtimeMs > TTL_MS) await fs.unlink(file);
       }

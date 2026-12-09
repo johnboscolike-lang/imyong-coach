@@ -178,7 +178,7 @@ interface SessionState {
   setModelChoice: (model: string | null) => void;
   setStabilize: (on: boolean) => void;
   setEngine: (engine: EngineId) => void;
-  setServerConfig: (config: GeminiClientConfig) => void;
+  setServerConfig: (config: GeminiClientConfig | null) => void;
   setCompareWith: (id: string | null, touched: boolean) => void;
   setRequest: (mode: EvalMode, text: string) => void;
   loadRequests: (all: Record<EvalMode, string>) => void;

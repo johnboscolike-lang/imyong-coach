@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { settingsEnv } from "@/lib/server/settings";
 
 /**
  * 서버 설정 (.env.local / 배포 환경변수) — 한 곳에서 읽고 검증합니다.
@@ -47,6 +48,17 @@ const schema = z.object({
   XAI_MODEL: opt(z.string()),
   XAI_BASE_URL: opt(z.url()),
 
+  /** OpenRouter (로그인으로 받은 키 또는 직접 넣은 키) — Claude·Gemini·GPT 등을 OpenRouter 크레딧으로 */
+  OPENROUTER_API_KEY: opt(z.string()),
+  /** 채점 모델 (비우면 목록에서 Claude 계열을 고름) */
+  OPENROUTER_MODEL: opt(z.string()),
+  /** 영상 인식 모델 (Gemini 키가 없을 때, 비우면 영상을 받는 Gemini 계열) */
+  OPENROUTER_PERCEPTION_MODEL: opt(z.string()),
+  OPENROUTER_BASE_URL: opt(z.url()),
+  /** 내 PC의 무료 모델 (Ollama http://localhost:11434/v1 · LM Studio http://localhost:1234/v1) */
+  LOCAL_LLM_BASE_URL: opt(z.url()),
+  LOCAL_LLM_MODEL: opt(z.string()),
+
   /** ChatGPT 플랜 사용(Sign in with ChatGPT). local 기본 켜짐, hosted는 OpenAI 승인 전까지 꺼짐 */
   CHATGPT_PLAN: opt(z.enum(["0", "1"])),
   /** 테스트용: OpenAI 인증·API 서버 주소 바꾸기 */
@@ -74,7 +86,7 @@ export function hostedProblems(env: z.infer<typeof schema>): string[] {
  * 설정 읽기. hosted에서 필수 값이 빠졌거나 형식이 틀리면 예외(서버가 잘못된 설정으로 열리지 않게).
  * local에서는 틀린 값만 무시하고 기본값으로 동작합니다.
  */
-export function getEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
+export function getEnv(source: Record<string, string | undefined> = settingsEnv()): ServerEnv {
   const parsed = schema.safeParse(source);
   if (parsed.success) {
     const problems = hostedProblems(parsed.data);

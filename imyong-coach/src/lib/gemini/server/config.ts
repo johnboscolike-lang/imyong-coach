@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI, MediaResolution, ThinkingLevel } from "@google/genai";
 import { MODEL_OPTIONS } from "@/lib/models";
+import { settingsEnv } from "@/lib/server/settings";
 
 const RESOLUTIONS: Record<string, MediaResolution> = {
   low: MediaResolution.MEDIA_RESOLUTION_LOW,
@@ -29,7 +30,8 @@ export function getGeminiConfig() {
   // GEMINI_MODEL은 목록에 있는 모델일 때만 기본값으로 씀 (예전 .env.local의 gemini-4-argon 등은 무시)
   const envModel = process.env.GEMINI_MODEL?.trim() || null;
   return {
-    apiKey: process.env.GEMINI_API_KEY?.trim() || null,
+    // 화면(처음 연결·설정)에서 저장한 키가 .env.local보다 우선
+    apiKey: settingsEnv().GEMINI_API_KEY?.trim() || null,
     model: envModel && isListed(envModel) ? envModel : DEFAULT_MODEL,
     /** .env.local에 적혀 있지만 목록에 없어 쓰지 않는 모델 (화면 안내용) */
     ignoredModel: envModel && !isListed(envModel) ? envModel : null,

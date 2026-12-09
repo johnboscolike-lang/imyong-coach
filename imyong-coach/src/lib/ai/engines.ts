@@ -1,7 +1,9 @@
 import "server-only";
 import { createChatgpt, type ChatgptClient } from "@/lib/ai/chatgpt";
-import { anthropicJudge, responsesJudge, type Judge } from "@/lib/ai/judges";
-import { ENGINE_LABEL, type EngineId, type EngineInfo, type PaidBy } from "@/lib/ai/types";
+import { anthropicJudge, chatCompletionsJudge, responsesJudge, type Judge } from "@/lib/ai/judges";
+import { localQualityWarning } from "@/lib/ai/local";
+import { OPENROUTER_HEADERS, openRouterModels, pickJudgeModel } from "@/lib/ai/openrouter";
+import { ENGINE_LABEL, type EngineId, type EngineInfo, type PaidBy, type PerceptionBy } from "@/lib/ai/types";
 import { GeminiError } from "@/lib/gemini/server/errors";
 import { getEnv, type ServerEnv } from "@/lib/server/env";
 import { sealedFile } from "@/lib/server/secretBox";
@@ -44,19 +46,38 @@ export function unmeteredReason(env: Pick<ServerEnv, "hosted" | "BUDGET_USD_PER_
 
 const paidByFor = (env: ServerEnv, engine: EngineId): PaidBy => (engine === "chatgpt" ? "user-plan" : env.hosted ? "server" : "own-key");
 
+/** 2단계 분석의 영상 인식 수단: Gemini 키가 있으면 Gemini, 없으면 OpenRouter(영상 받는 Gemini 모델), 둘 다 없으면 null */
+export function perceptionBy(env: ServerEnv, gemini: { hasKey: boolean; mock: boolean }): PerceptionBy | null {
+  if (gemini.hasKey || gemini.mock) return "gemini";
+  return env.OPENROUTER_API_KEY ? "openrouter" : null;
+}
+
+const NEED_PERCEPTION = "영상에서 말·행동을 읽을 Gemini 키(무료) 또는 OpenRouter 로그인이 필요해요.";
+const CONNECT_HINT = "'AI 연결'에서 키를 넣으면 쓸 수 있어요.";
+
 export async function listEngines(env: ServerEnv, gemini: { hasKey: boolean; mock: boolean }): Promise<EngineInfo[]> {
-  const needGemini = gemini.hasKey || gemini.mock ? null : "영상 인식에 쓸 GEMINI_API_KEY가 필요해요.";
-  const keyed = (id: "openai" | "anthropic" | "xai", key?: string, model?: string): EngineInfo => {
-    const prefix = id.toUpperCase();
-    const reason = !key || !model ? `.env.local에 ${prefix}_API_KEY와 ${prefix}_MODEL을 넣으면 쓸 수 있어요.` : (unmeteredReason(env) ?? needGemini);
-    return { id, label: ENGINE_LABEL[id], available: !reason, ...(reason ? { reason } : {}), paidBy: paidByFor(env, id), model: model ?? null, twoStage: true };
-  };
+  const perception = perceptionBy(env, gemini);
+  const needPerception = perception ? null : NEED_PERCEPTION;
+  const twoStage = (id: EngineId, reason: string | null, model: string | null, extra: Partial<EngineInfo> = {}): EngineInfo => ({
+    id,
+    label: ENGINE_LABEL[id],
+    available: !reason,
+    ...(reason ? { reason } : {}),
+    paidBy: paidByFor(env, id),
+    model,
+    twoStage: true,
+    perception,
+    ...extra,
+  });
+  const keyed = (id: "openai" | "anthropic" | "xai", key?: string, model?: string) =>
+    twoStage(id, !key || !model ? CONNECT_HINT : (unmeteredReason(env) ?? needPerception), model ?? null);
+
   const list: EngineInfo[] = [
     {
       id: "gemini",
       label: ENGINE_LABEL.gemini,
       available: gemini.hasKey || gemini.mock,
-      ...(gemini.hasKey || gemini.mock ? {} : { reason: "GEMINI_API_KEY가 필요해요." }),
+      ...(gemini.hasKey || gemini.mock ? {} : { reason: "Gemini API 키가 필요해요(무료 발급)." }),
       paidBy: paidByFor(env, "gemini"),
       twoStage: false,
     },
@@ -64,14 +85,28 @@ export async function listEngines(env: ServerEnv, gemini: { hasKey: boolean; moc
   const cg = chatgptAvailability(env);
   if (cg.enabled) {
     const st = await getChatgpt().status();
-    const reason = !st.connected ? "아래 'ChatGPT로 계속하기'로 연결하세요." : !st.planEnabled ? "ChatGPT 플랜 사용이 허용되지 않았어요. 다시 연결해 주세요." : needGemini;
-    list.push({ id: "chatgpt", label: ENGINE_LABEL.chatgpt, available: !reason, ...(reason ? { reason } : {}), paidBy: "user-plan", model: st.model, twoStage: true });
+    const reason = !st.connected ? "'ChatGPT 구독으로 로그인'으로 연결하세요." : !st.planEnabled ? "ChatGPT 플랜 사용이 허용되지 않았어요. 다시 연결해 주세요." : needPerception;
+    list.push({ ...twoStage("chatgpt", reason, st.model), paidBy: "user-plan" });
   } else {
-    list.push({ id: "chatgpt", label: ENGINE_LABEL.chatgpt, available: false, reason: cg.reason, paidBy: "user-plan", model: null, twoStage: true });
+    list.push({ ...twoStage("chatgpt", cg.reason ?? "쓸 수 없어요.", null), paidBy: "user-plan" });
+  }
+  if (env.OPENROUTER_API_KEY) {
+    const model = env.OPENROUTER_MODEL ?? pickJudgeModel(await openRouterModels({ base: openRouterApi(env) }));
+    list.push(twoStage("openrouter", model ? unmeteredReason(env) : "OpenRouter 모델 목록을 불러오지 못했어요. 인터넷 연결을 확인하세요.", model));
+  } else {
+    list.push(twoStage("openrouter", "'OpenRouter로 로그인'으로 연결하세요.", null));
   }
   list.push(keyed("openai", env.OPENAI_API_KEY, env.OPENAI_MODEL), keyed("anthropic", env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL), keyed("xai", env.XAI_API_KEY, env.XAI_MODEL));
+  const localModel = env.LOCAL_LLM_BASE_URL && env.LOCAL_LLM_MODEL ? env.LOCAL_LLM_MODEL : null;
+  list.push(
+    twoStage("local", localModel ? (env.hosted ? "서버에서는 쓸 수 없어요." : needPerception) : "'내 PC의 무료 모델'에서 Ollama·LM Studio를 연결하세요.", localModel, {
+      ...(localModel ? { warning: localQualityWarning(localModel) } : {}),
+    }),
+  );
   return list;
 }
+
+export const openRouterApi = (env: ServerEnv) => env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
 
 /** 채점기 만들기 (쓸 수 없으면 안내 오류) */
 export async function resolveJudge(engine: Exclude<EngineId, "gemini">, env: ServerEnv): Promise<{ judge: Judge; model: string; label: string; paidBy: PaidBy }> {
@@ -79,7 +114,7 @@ export async function resolveJudge(engine: Exclude<EngineId, "gemini">, env: Ser
   const paidBy = paidByFor(env, engine);
   const unmetered = engine !== "chatgpt" ? unmeteredReason(env) : null;
   if (unmetered) throw new GeminiError("BAD_REQUEST", unmetered);
-  const missing = (prefix: string) => new GeminiError("NO_API_KEY", `${label}로 채점하려면 .env.local에 ${prefix}_API_KEY와 ${prefix}_MODEL이 필요해요.`);
+  const missing = () => new GeminiError("NO_API_KEY", `${label}로 채점하려면 'AI 연결'에서 키와 모델을 넣어 주세요.`);
   switch (engine) {
     case "chatgpt": {
       const cg = chatgptAvailability(env);
@@ -95,19 +130,43 @@ export async function resolveJudge(engine: Exclude<EngineId, "gemini">, env: Ser
         paidBy,
       };
     }
+    case "openrouter": {
+      const key = env.OPENROUTER_API_KEY;
+      if (!key) throw new GeminiError("NO_API_KEY", "'OpenRouter로 로그인'으로 먼저 연결해 주세요.");
+      const model = env.OPENROUTER_MODEL ?? pickJudgeModel(await openRouterModels({ base: openRouterApi(env) }));
+      if (!model) throw new GeminiError("SERVER_BUSY", "OpenRouter 모델 목록을 불러오지 못했어요. 잠시 뒤 다시 시도하세요.");
+      return {
+        judge: chatCompletionsJudge({ baseUrl: openRouterApi(env), token: async () => key, model, label: "OpenRouter", attachments: "all", headers: OPENROUTER_HEADERS }),
+        model,
+        label,
+        paidBy,
+      };
+    }
+    case "local": {
+      const { LOCAL_LLM_BASE_URL: baseUrl, LOCAL_LLM_MODEL: model } = env;
+      if (env.hosted) throw new GeminiError("BAD_REQUEST", "서버에서는 내 PC 모델을 쓸 수 없어요.");
+      if (!baseUrl || !model) throw missing();
+      // 작은 무료 모델은 이미지·PDF를 못 읽는 경우가 많아 문제지는 글만 보냄
+      return {
+        judge: chatCompletionsJudge({ baseUrl: baseUrl.replace(/\/$/, ""), token: async () => "local", model, label: "내 PC 모델", attachments: "none" }),
+        model,
+        label,
+        paidBy,
+      };
+    }
     case "openai": {
       const { OPENAI_API_KEY: key, OPENAI_MODEL: model } = env;
-      if (!key || !model) throw missing("OPENAI");
+      if (!key || !model) throw missing();
       return { judge: responsesJudge({ baseUrl: env.OPENAI_BASE_URL ?? "https://api.openai.com/v1", token: async () => key, model, plan: false, label }), model, label, paidBy };
     }
     case "xai": {
       const { XAI_API_KEY: key, XAI_MODEL: model } = env;
-      if (!key || !model) throw missing("XAI");
+      if (!key || !model) throw missing();
       return { judge: responsesJudge({ baseUrl: env.XAI_BASE_URL ?? "https://api.x.ai/v1", token: async () => key, model, plan: false, label }), model, label, paidBy };
     }
     case "anthropic": {
       const { ANTHROPIC_API_KEY: key, ANTHROPIC_MODEL: model } = env;
-      if (!key || !model) throw missing("ANTHROPIC");
+      if (!key || !model) throw missing();
       return { judge: anthropicJudge({ baseUrl: env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com", apiKey: key, model }), model, label, paidBy };
     }
   }

@@ -1,5 +1,6 @@
 import { Check, CornerDownRight, MessagesSquare, Plus } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { TailPracticeButton } from "@/components/report/TailPracticeButton";
 import { ScorePips } from "@/components/report/ScorePips";
 import { TimestampButton } from "@/components/report/TimestampButton";
 import {
@@ -105,6 +106,7 @@ export function QuestionEvalList({ questions }: { questions: QuestionEval[] }) {
                         </p>
                         {t.intent && <p className="mt-1 pl-5.5 text-xs text-slate-600">확인하려는 것: {t.intent}</p>}
                         {t.answerGuide && <p className="mt-1 pl-5.5 text-slate-700">답변 방향: {t.answerGuide}</p>}
+                        <TailPracticeButton question={t.question} base={q.question} />
                       </li>
                     ))}
                   </ul>

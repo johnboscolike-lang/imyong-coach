@@ -3,6 +3,7 @@ import type { GeminiClientConfig } from "@/lib/gemini/events";
 import { getGeminiConfig } from "@/lib/gemini/server/config";
 import { listEngines } from "@/lib/ai/engines";
 import { getEnv } from "@/lib/server/env";
+import { readSettings } from "@/lib/server/settings";
 import { guardFailJson, guardRequest } from "@/lib/server/guard";
 import { MODEL_OPTIONS } from "@/lib/models";
 
@@ -25,5 +26,6 @@ export async function GET(request: Request) {
     appMode: getEnv().hosted ? "hosted" : "local",
     engines: await listEngines(getEnv(), { hasKey: Boolean(config.apiKey), mock: config.mock }),
   };
+  body.needsSetup = !getEnv().hosted && !readSettings().onboarded && !body.engines?.some((e) => e.available);
   return Response.json(body, { headers: { "Cache-Control": "no-store" } });
 }

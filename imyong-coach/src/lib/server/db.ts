@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { getEnv } from "@/lib/server/env";
+import { dataDir } from "@/lib/server/paths";
 
 /**
  * hosted 모드 전용 SQLite (Node 내장 node:sqlite — 새 네이티브 의존성 없음).
@@ -16,7 +17,7 @@ const g = globalThis as unknown as { __imyongDb?: DatabaseSync };
 export async function getDb(): Promise<DatabaseSync> {
   if (g.__imyongDb) return g.__imyongDb;
   const { DatabaseSync } = await import("node:sqlite");
-  const file = path.resolve(/*turbopackIgnore: true*/ process.cwd(), getEnv().DATABASE_PATH ?? ".data/app.db");
+  const file = path.resolve(/*turbopackIgnore: true*/ dataDir(), getEnv().DATABASE_PATH ?? "app.db");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;`);

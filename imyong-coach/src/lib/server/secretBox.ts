@@ -2,15 +2,16 @@ import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { dataDir } from "@/lib/server/paths";
 
 /**
  * 자격 증명(OAuth 토큰) 파일 암호화 저장: AES-256-GCM.
- * 키: APP_SECRET이 있으면 그것에서 만들고, 없으면(local) .data/secret.key를 한 번 만들어 씀(권한 0600).
+ * 키: APP_SECRET이 있으면 그것에서 만들고, 데스크톱 앱이면 IMYONG_SECRET_KEY(Electron이 OS 보안 저장소 safeStorage로
+ * 보호하는 키)를 쓰고, 그 밖(local)은 데이터 폴더의 secret.key를 한 번 만들어 씀(권한 0600).
  * 같은 폴더에 키가 있으므로 '컴퓨터를 가진 사람'으로부터 지키는 것은 아니고, 토큰 파일만 따로 복사·동기화·백업돼
  * 새는 경우를 막습니다. 파일은 항상 원자적으로(임시 파일 → 이름 바꾸기) 0600으로 씁니다.
  */
 
-const DATA_DIR = path.join(/*turbopackIgnore: true*/ process.cwd(), ".data");
 
 function keyFrom(secret: string | undefined, dir: string): Buffer {
   if (secret) return crypto.createHash("sha256").update(`imyong-coach:secretbox:${secret}`).digest();
@@ -42,9 +43,9 @@ export function open<T>(sealed: string, key: Buffer): T {
 
 /** 암호화된 JSON 파일 하나 (없거나 읽지 못하면 null) */
 export function sealedFile<T>(name: string, opts: { dir?: string; secret?: string } = {}) {
-  const dir = opts.dir ?? DATA_DIR;
+  const dir = opts.dir ?? dataDir();
   const file = path.join(/*turbopackIgnore: true*/ dir, name);
-  const key = () => keyFrom(opts.secret ?? process.env.APP_SECRET?.trim() ?? undefined, dir);
+  const key = () => keyFrom(opts.secret ?? process.env.APP_SECRET?.trim() ?? process.env.IMYONG_SECRET_KEY?.trim() ?? undefined, dir);
   return {
     read(): T | null {
       try {

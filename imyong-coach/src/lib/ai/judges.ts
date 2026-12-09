@@ -219,3 +219,80 @@ export function judgeRetryDelay(err: unknown, attempt: number): number | null {
   if (err.code === "RATE_LIMIT") return 15000;
   return null;
 }
+
+/* ── Chat Completions (OpenRouter · 내 PC의 Ollama·LM Studio 등 OpenAI 호환 서버) ── */
+
+/** OpenRouter 크레딧 부족(402) 등 Chat Completions 전용 상태 */
+export function chatError(status: number, body: unknown, label: string): GeminiError {
+  if (status === 402) {
+    return new GeminiError("QUOTA", `${label} 크레딧이 부족해요. 충전하거나 다른 연결로 분석하세요.`, detailOf(status, body));
+  }
+  return responsesError(status, body, false, label);
+}
+
+export function chatCompletionsJudge(opts: {
+  baseUrl: string;
+  token: () => Promise<string>;
+  model: string;
+  label: string;
+  /** 문제지 첨부 보내기: all(이미지·PDF) · images(이미지만) · none(내 PC 작은 모델 등) */
+  attachments: "all" | "images" | "none";
+  /** 추가 헤더 (OpenRouter 앱 표시: HTTP-Referer·X-Title) */
+  headers?: Record<string, string>;
+  fetch?: typeof fetch;
+}): Judge {
+  const doFetch = opts.fetch ?? fetch;
+  return async (req) => {
+    const content: unknown[] = [{ type: "text", text: req.text }];
+    for (const a of req.attachments) {
+      const url = `data:${a.mime};base64,${a.base64}`;
+      if (a.mime === "application/pdf") {
+        if (opts.attachments === "all") content.push({ type: "file", file: { filename: a.name || "problem.pdf", file_data: url } });
+      } else if (opts.attachments !== "none") content.push({ type: "image_url", image_url: { url } });
+    }
+    const res = await doFetch(`${opts.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${await opts.token()}`, "Content-Type": "application/json", Accept: "text/event-stream", ...opts.headers },
+      body: JSON.stringify({
+        model: opts.model,
+        messages: [
+          { role: "system", content: req.system },
+          { role: "user", content: opts.attachments === "none" ? req.text : content },
+        ],
+        stream: true,
+        stream_options: { include_usage: true },
+      }),
+      signal: req.signal,
+    });
+    if (!res.ok || !res.body) throw chatError(res.status, await res.json().catch(() => null), opts.label);
+
+    let text = "";
+    let usage: TokenUsage | null = null;
+    let finish: string | null = null;
+    for await (const { data } of readSse(res.body)) {
+      const e = data as {
+        choices?: { delta?: { content?: string }; finish_reason?: string | null }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+        error?: { code?: number | string; message?: string };
+      };
+      if (e.error) throw chatError(typeof e.error.code === "number" ? e.error.code : 500, e, opts.label);
+      const piece = e.choices?.[0]?.delta?.content;
+      if (piece) {
+        text += piece;
+        req.onChars?.(text.length);
+      }
+      finish = e.choices?.[0]?.finish_reason ?? finish;
+      if (e.usage) {
+        const thoughts = e.usage.completion_tokens_details?.reasoning_tokens ?? 0;
+        usage = {
+          prompt: e.usage.prompt_tokens ?? null,
+          output: (e.usage.completion_tokens ?? 0) - thoughts,
+          thoughts,
+          total: (e.usage.prompt_tokens ?? 0) + (e.usage.completion_tokens ?? 0),
+        };
+      }
+    }
+    if (finish === "length") throw new GeminiError("TRUNCATED", `${opts.label} 응답이 너무 길어 중간에 잘렸어요. 더 큰 모델을 고르거나 다시 시도해 주세요.`);
+    return { text, usage };
+  };
+}
