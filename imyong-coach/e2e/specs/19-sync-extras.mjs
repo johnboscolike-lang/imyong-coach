@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { analyze, importHistory, openAdvanced, selectVideo } from "../lib/app.mjs";
+import { analyze, importHistory, loadProblem, openAdvanced, selectVideo } from "../lib/app.mjs";
 
 export const title = "요청 사항·모범 예시 동기화 · 전체 백업에 보관함 포함";
 
@@ -46,8 +46,8 @@ export default async function run(t) {
     await page.fill("#prompt-text", "학교에서 보관한 문제");
     await page.setInputFiles('input[type=file][accept*="application/pdf"]', [t.assets.png]);
     await page.waitForFunction(() => document.querySelectorAll("section ul > li").length >= 1);
-    await visible('button:has-text("이 문제 보관하기")').click();
-    await visible('form button[type=submit]:has-text("보관하기")').click();
+    await page.getByRole("button", { name: "이 문제 보관하기", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "보관하기", exact: true }).filter({ visible: true }).click();
     await visible("text=을(를) 저장했어요.").waitFor();
     await selectVideo(page, t.assets.video);
     await analyze(page, { waitSaved: true });
@@ -100,9 +100,8 @@ export default async function run(t) {
     const text = await notice.innerText();
     t.ok(text.includes("새 기록 1개") && text.includes("문제 보관함 1개") && text.includes("AI 요청 사항·모범 예시"), `import notice: ${text}`);
     await page.click("header >> text=새 분석");
-    await visible('button:has-text("보관함에서 불러오기 (1)")').click();
-    await visible('li:has-text("학교에서 보관한 문제") button:has-text("불러오기")').click();
-    await visible("text=을(를) 불러왔어요").waitFor();
+    await page.getByRole("button", { name: "보관함에서 불러오기 (1)", exact: true }).filter({ visible: true }).click();
+    await loadProblem(page, "학교에서 보관한 문제");
     t.ok((await page.locator('section:has(h2:text("수업 조건 입력")) ul > li').count()) === 1, "problem sheet restored from the backup");
     await openAdvanced(page);
     t.ok((await requestBox().inputValue()).includes("학교에서 쓴 요청"), "request restored from the backup");

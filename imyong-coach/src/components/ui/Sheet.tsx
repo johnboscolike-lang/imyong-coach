@@ -10,8 +10,10 @@ const MARK = "imyongSheet";
 
 /**
  * 휴대폰 '뒤로'(안드로이드 뒤로 버튼·스와이프)로 시트 닫기: 열 때 같은 주소의 기록을 하나 쌓고,
- * 뒤로 가면 닫음. 다른 방법(Esc·바깥 누르기·버튼)으로 닫으면 쌓았던 기록을 되돌림.
+ * 뒤로 가서 그 기록을 벗어나면 닫음. 다른 방법(Esc·바깥 누르기·버튼)으로 닫으면 쌓았던 기록을 되돌림.
+ * 기록마다 번호를 달아, 시트 위에 시트(목록 → 삭제 확인)가 열려도 위 시트를 닫을 때 아래 시트는 그대로.
  */
+let sheetSeq = 0;
 function useBackToClose(isOpen: boolean, close: () => void) {
   const closeRef = useRef(close);
   useEffect(() => {
@@ -19,16 +21,20 @@ function useBackToClose(isOpen: boolean, close: () => void) {
   });
   useEffect(() => {
     if (!isOpen) return;
-    window.history.pushState({ ...window.history.state, [MARK]: true }, "");
+    const id = ++sheetSeq;
+    const prev = window.history.state;
+    window.history.pushState({ ...prev, [MARK]: id }, "");
     let popped = false;
-    const onPop = () => {
+    const onPop = (e: PopStateEvent) => {
+      // 위에 열린 시트가 자기 기록을 되돌린 것(내 기록으로 돌아옴)이면 그대로
+      if (e.state?.[MARK] === id) return;
       popped = true;
       closeRef.current();
     };
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
-      if (!popped && window.history.state?.[MARK]) window.history.back();
+      if (!popped && window.history.state?.[MARK] === id) window.history.back();
     };
   }, [isOpen]);
 }

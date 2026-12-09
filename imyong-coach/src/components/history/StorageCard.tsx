@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { HardDrive, VideoOff } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@/components/ui/Card";
+import { useConfirm } from "@/components/ui/Sheet";
 import { formatBytes } from "@/lib/format";
 import { storageUsage, videoSizes } from "@/lib/history/db";
 import type { HistoryRecord } from "@/lib/history/types";
@@ -40,6 +41,7 @@ export function StorageCard({ records, sizes }: { records: HistoryRecord[]; size
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
+  const [confirm, confirmUi] = useConfirm();
 
   useEffect(() => {
     let alive = true;
@@ -63,13 +65,13 @@ export function StorageCard({ records, sizes }: { records: HistoryRecord[]; size
 
   async function cleanUp() {
     const keepText = keep === 0 ? "모든 기록의 영상을" : `최근 ${keep}개를 뺀 나머지 기록의 영상을`;
-    if (
-      !window.confirm(
-        `${keepText} 지울까요? (영상 ${targets.length}개 · 약 ${formatBytes(targetBytes)})\n리포트·점수·자기 채점은 그대로 남아요. 지운 영상은 되돌릴 수 없어요.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: `${keepText} 지울까요?`,
+      description: `영상 ${targets.length}개 · 약 ${formatBytes(targetBytes)}. 리포트·점수·자기 채점은 그대로 남아요. 지운 영상은 되돌릴 수 없어요.`,
+      actionLabel: "영상 지우기",
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -137,6 +139,7 @@ export function StorageCard({ records, sizes }: { records: HistoryRecord[]; size
           />
         </div>
       </div>
+      {confirmUi}
     </Card>
   );
 }

@@ -80,3 +80,17 @@ export async function confirmAction(page, name) {
   await box.waitFor();
   await box.getByRole("button", { name, exact: true }).click();
 }
+
+/** 문제 보관함 목록에서 문제 불러오기 — 입력한 내용과 다르면 뜨는 '바꿀까요?' 확인도 눌러 줌 */
+export async function loadProblem(page, title) {
+  await page
+    .locator("li", { hasText: title })
+    .filter({ visible: true })
+    .getByRole("button", { name: /^(다시 )?불러오기$/ })
+    .click();
+  const ask = page.locator("[role=alertdialog], [role=dialog]").filter({ hasText: "입력한 문제를 바꿀까요?" }).filter({ visible: true });
+  const done = page.locator("text=을(를) 불러왔어요").filter({ visible: true });
+  await Promise.race([ask.waitFor().catch(() => {}), done.waitFor().catch(() => {})]);
+  if (await ask.count()) await ask.getByRole("button", { name: "바꾸기", exact: true }).click();
+  await done.waitFor();
+}

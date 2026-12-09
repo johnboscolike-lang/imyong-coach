@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import { Archive, BookMarked, Check, Pencil, Save, Search, Trash2, Unlink, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Archive, BookMarked, Check, Pencil, Save, Trash2, Unlink, X } from "lucide-react";
+import { Sheet, useConfirm, type ConfirmOptions } from "@/components/ui/Sheet";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { MODE_META } from "@/lib/constants";
 import { useHistoryStore } from "@/lib/history/store";
 import type { HistoryRecord } from "@/lib/history/types";
@@ -68,6 +73,8 @@ export function ProblemBar() {
   const [saveAsNew, setSaveAsNew] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
+  const [confirm, confirmUi] = useConfirm();
+  const phone = useIsPhone();
 
   useEffect(() => {
     void useProblemsStore.getState().load();
@@ -95,7 +102,12 @@ export function ProblemBar() {
 
   async function handleLoad(problem: Problem) {
     if (!inputIsEmpty() && inputDiffersFrom(problem) && active?.id !== problem.id) {
-      if (!window.confirm(`지금 입력한 문제 내용을 '${problem.title}'(으)로 바꿀까요?`)) return;
+      const ok = await confirm({
+        title: "입력한 문제를 바꿀까요?",
+        description: `지금 입력한 문제 내용을 '${problem.title}'(으)로 바꿔요.`,
+        actionLabel: "바꾸기",
+      });
+      if (!ok) return;
     }
     setBusy(true);
     try {
@@ -143,46 +155,39 @@ export function ProblemBar() {
               <span className="ml-2 text-xs text-slate-500">{statsText(stats.get(activeProblem.id), activeProblem.mode)}</span>
             </p>
             <div className="flex shrink-0 gap-1.5">
-              <button
-                type="button"
+              <Button
+                label="다른 문제"
+                size="sm"
+                aria-expanded={panel === "list"}
+                aria-haspopup={phone ? "dialog" : undefined}
                 onClick={() => setPanel(panel === "list" ? "none" : "list")}
-                className="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
-              >
-                다른 문제
-              </button>
-              <button
-                type="button"
+              />
+              <Button
+                label="연결 끊기"
+                size="sm"
+                variant="ghost"
+                icon={<Unlink className="size-3.5" aria-hidden />}
                 onClick={() => {
                   useSessionStore.getState().setActiveProblem(null);
                   setNotice({ tone: "ok", text: "보관함 문제와 연결을 끊었어요. 입력한 내용은 그대로예요." });
                 }}
-                className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50"
-              >
-                <Unlink className="size-3.5" aria-hidden /> 연결 끊기
-              </button>
+              />
             </div>
           </div>
           {changed && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
               <span className="flex-1">보관함에 저장된 내용과 달라졌어요. 이대로 분석해도 이 문제의 기록으로 남아요.</span>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleUpdateActive()}
-                className="rounded-md bg-white px-2 py-1 font-medium text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100"
-              >
-                보관함에 반영
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSaveAsNew(true);
-                  setPanel("save");
-                }}
-                className="rounded-md bg-white px-2 py-1 font-medium text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100"
-              >
-                새 문제로 보관
-              </button>
+              <span className="flex gap-1.5">
+                <Button label="보관함에 반영" size="sm" isLoading={busy} onClick={() => void handleUpdateActive()} />
+                <Button
+                  label="새 문제로 보관"
+                  size="sm"
+                  onClick={() => {
+                    setSaveAsNew(true);
+                    setPanel("save");
+                  }}
+                />
+              </span>
             </div>
           )}
         </div>
@@ -195,57 +200,75 @@ export function ProblemBar() {
               <span className="block text-xs text-slate-500">같은 문제를 다시 연습할 때 문제지까지 한 번에 불러오고, 기록을 문제별로 모아 봐요.</span>
             </span>
           </p>
-          <div className="flex shrink-0 gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPanel(panel === "list" ? "none" : "list")}
+          <div className="flex shrink-0 flex-wrap gap-1.5">
+            <Button
+              label={`보관함에서 불러오기 (${modeProblems.length})`}
+              size="sm"
               aria-expanded={panel === "list"}
-              className="rounded-lg bg-white px-2.5 py-2.5 text-xs font-medium text-slate-700 sm:py-1.5 ring-1 ring-slate-200 hover:bg-slate-50"
-            >
-              보관함에서 불러오기 ({modeProblems.length})
-            </button>
-            <button
-              type="button"
-              disabled={!hasInput}
+              aria-haspopup={phone ? "dialog" : undefined}
+              onClick={() => setPanel(panel === "list" ? "none" : "list")}
+            />
+            <Button
+              label="이 문제 보관하기"
+              size="sm"
+              variant="primary"
+              isDisabled={!hasInput}
+              tooltip={hasInput ? undefined : "문제 글을 적거나 문제지를 첨부하면 보관할 수 있어요"}
+              icon={<Save className="size-3.5" aria-hidden />}
               onClick={() => {
                 setSaveAsNew(false);
                 setPanel(panel === "save" ? "none" : "save");
               }}
-              title={hasInput ? undefined : "문제 글을 적거나 문제지를 첨부하면 보관할 수 있어요"}
-              className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-2.5 text-xs sm:py-1.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-            >
-              <Save className="size-3.5" aria-hidden /> 이 문제 보관하기
-            </button>
+            />
           </div>
         </div>
       )}
 
-      {panel === "list" && (
-        <ProblemList
-          problems={modeProblems}
-          otherCount={otherCount}
-          mode={mode}
-          activeId={activeProblem?.id ?? null}
-          stats={stats}
-          busy={busy}
-          loading={status !== "ready" && status !== "error"}
-          onLoad={(p) => void handleLoad(p)}
-          onNotice={setNotice}
-          onClose={() => setPanel("none")}
-        />
-      )}
-      {panel === "save" && (
-        <SaveForm
-          key={saveAsNew ? "new" : "first"}
-          suggestedTitle={saveAsNew && activeProblem ? `${activeProblem.title} (수정)` : defaultProblemTitle(promptText, promptFiles.map((f) => f.file), mode)}
-          onDone={(text) => {
-            setPanel("none");
-            setNotice({ tone: "ok", text });
-          }}
-          onError={(text) => setNotice({ tone: "error", text })}
-          onCancel={() => setPanel("none")}
-        />
-      )}
+      {(() => {
+        const list = (
+          <ProblemList
+            problems={modeProblems}
+            otherCount={otherCount}
+            mode={mode}
+            activeId={activeProblem?.id ?? null}
+            stats={stats}
+            busy={busy}
+            loading={status !== "ready" && status !== "error"}
+            inSheet={phone}
+            confirm={confirm}
+            onLoad={(p) => void handleLoad(p)}
+            onNotice={setNotice}
+            onClose={() => setPanel("none")}
+          />
+        );
+        const save = (
+          <SaveForm
+            key={saveAsNew ? "new" : "first"}
+            inSheet={phone}
+            suggestedTitle={saveAsNew && activeProblem ? `${activeProblem.title} (수정)` : defaultProblemTitle(promptText, promptFiles.map((f) => f.file), mode)}
+            onDone={(text) => {
+              setPanel("none");
+              setNotice({ tone: "ok", text });
+            }}
+            onError={(text) => setNotice({ tone: "error", text })}
+            onCancel={() => setPanel("none")}
+          />
+        );
+        // 휴대폰: 목록·보관 폼은 아래 시트 (한 손으로 고르고, 첫 화면이 길어지지 않게)
+        if (phone) {
+          return (
+            <>
+              <Sheet isOpen={panel === "list"} onOpenChange={(o) => !o && setPanel("none")} title={`${MODE_META[mode].label} 문제 보관함`} height="tall">
+                {list}
+              </Sheet>
+              <Sheet isOpen={panel === "save"} onOpenChange={(o) => !o && setPanel("none")} title="이 문제 보관하기" purpose="form">
+                {save}
+              </Sheet>
+            </>
+          );
+        }
+        return panel === "list" ? list : panel === "save" ? save : null;
+      })()}
 
       {notice && (
         <p
@@ -258,22 +281,24 @@ export function ProblemBar() {
           {notice.text}
         </p>
       )}
+      {confirmUi}
     </div>
   );
 }
 
 function SaveForm({
   suggestedTitle,
+  inSheet,
   onDone,
   onError,
   onCancel,
 }: {
   suggestedTitle: string;
+  inSheet: boolean;
   onDone: (text: string) => void;
   onError: (text: string) => void;
   onCancel: () => void;
 }) {
-  const inputId = useId();
   const [title, setTitle] = useState(suggestedTitle);
   // 함께 묶을 지난 기록은 폼을 열 때 한 번만 계산
   const [candidates] = useState(() => linkCandidates());
@@ -301,44 +326,38 @@ function SaveForm({
 
   return (
     <form
-      className="mt-3 space-y-2.5 border-t border-slate-200 pt-3"
+      className={clsx("space-y-3", !inSheet && "mt-3 border-t border-slate-200 pt-3")}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <label htmlFor={inputId} className="block text-xs font-medium text-slate-700">
-        문제 이름
-      </label>
-      <input
-        id={inputId}
+      <TextInput
+        label="문제 이름"
+        size={inSheet ? "lg" : "md"}
         value={title}
-        maxLength={PROBLEM_TITLE_MAX}
-        onChange={(e) => setTitle(e.target.value)}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        onChange={(v) => setTitle(v.slice(0, PROBLEM_TITLE_MAX))}
+        hasAutoFocus={inSheet}
+        enterKeyHint="done"
       />
       {candidates.length > 0 && (
-        <label className="flex items-start gap-2 text-xs text-slate-600">
-          <input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} className="mt-0.5" />
-          <span>
-            같은 문제로 보이는 지난 기록 {candidates.length}개도 이 문제로 묶기
-            <span className="block text-slate-500">
-              {candidates.map((r) => fmtDay(r.createdAt)).join(", ")} · 연습 횟수와 지난 피드백 비교에 쓰여요
-            </span>
-          </span>
-        </label>
+        <CheckboxInput
+          label={`같은 문제로 보이는 지난 기록 ${candidates.length}개도 이 문제로 묶기`}
+          description={`${candidates.map((r) => fmtDay(r.createdAt)).join(", ")} · 연습 횟수와 지난 피드백 비교에 쓰여요`}
+          value={link}
+          onChange={setLink}
+        />
       )}
-      <div className="flex gap-1.5">
-        <button
+      <div className={clsx("flex gap-1.5", inSheet && "grid")}>
+        <Button
           type="submit"
-          disabled={saving}
-          className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300"
-        >
-          <Check className="size-3.5" aria-hidden /> 보관하기
-        </button>
-        <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">
-          취소
-        </button>
+          label="보관하기"
+          variant="primary"
+          size={inSheet ? "lg" : "sm"}
+          isLoading={saving}
+          icon={<Check className="size-3.5" aria-hidden />}
+        />
+        <Button label="취소" variant={inSheet ? "secondary" : "ghost"} size={inSheet ? "lg" : "sm"} onClick={onCancel} />
       </div>
     </form>
   );
@@ -352,6 +371,8 @@ function ProblemList({
   stats,
   busy,
   loading,
+  inSheet,
+  confirm,
   onLoad,
   onNotice,
   onClose,
@@ -363,6 +384,8 @@ function ProblemList({
   stats: Map<string, { count: number; last: HistoryRecord }>;
   busy: boolean;
   loading: boolean;
+  inSheet: boolean;
+  confirm: (o: ConfirmOptions) => Promise<boolean>;
   onLoad: (p: Problem) => void;
   onNotice: (n: Notice) => void;
   onClose: () => void;
@@ -385,7 +408,13 @@ function ProblemList({
 
   async function remove(p: Problem) {
     const n = stats.get(p.id)?.count ?? 0;
-    if (!window.confirm(`보관함에서 '${p.title}'을(를) 지울까요?${n ? ` 이 문제로 한 분석 기록 ${n}개는 그대로 남아요.` : ""}`)) return;
+    const ok = await confirm({
+      title: `'${p.title}'을(를) 지울까요?`,
+      description: `보관함에서 이 문제와 문제지를 지워요.${n ? ` 이 문제로 한 분석 기록 ${n}개는 그대로 남아요.` : ""}`,
+      actionLabel: "지우기",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await useProblemsStore.getState().remove(p.id);
       if (useSessionStore.getState().activeProblem?.id === p.id) useSessionStore.getState().setActiveProblem(null);
@@ -396,25 +425,23 @@ function ProblemList({
   }
 
   return (
-    <div className="mt-3 border-t border-slate-200 pt-3">
+    <div className={clsx(!inSheet && "mt-3 border-t border-slate-200 pt-3")}>
       <div className="mb-2 flex items-center gap-2">
         <p className="flex-1 text-xs font-medium text-slate-700">{MODE_META[mode].label} 문제 {problems.length}개</p>
         {problems.length > 5 && (
-          <label className="relative">
-            <span className="sr-only">문제 찾기</span>
-            <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="문제 찾기"
-              className="w-40 rounded-lg border border-slate-300 bg-white py-1 pl-7 pr-2 text-xs"
-            />
-          </label>
+          <TextInput
+            type="search"
+            label="문제 찾기"
+            isLabelHidden
+            size="sm"
+            startIcon="search"
+            value={query}
+            onChange={setQuery}
+            placeholder="문제 찾기"
+            width={inSheet ? 160 : 176}
+          />
         )}
-        <button type="button" onClick={onClose} aria-label="보관함 닫기" className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-slate-600">
-          <X className="size-4" />
-        </button>
+        {!inSheet && <Button label="보관함 닫기" size="sm" variant="ghost" isIconOnly icon={<X className="size-4" aria-hidden />} onClick={onClose} />}
       </div>
 
       {loading ? (
@@ -425,36 +452,36 @@ function ProblemList({
           {otherCount > 0 && ` (다른 모드 문제 ${otherCount}개는 그 모드에서 보여요)`}
         </p>
       ) : (
-        <ul className="max-h-80 space-y-1.5 overflow-y-auto">
+        <ul className={clsx("space-y-1.5", !inSheet && "max-h-80 overflow-y-auto")}>
           {shown.map((p) => (
             <li
               key={p.id}
               className={clsx(
-                "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white px-3 py-2 ring-1",
+                "flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-white px-3 py-2 ring-1",
                 p.id === activeId ? "ring-indigo-300" : "ring-slate-200",
               )}
             >
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 {editing === p.id ? (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
                       void rename(p);
                     }}
-                    className="flex gap-1"
+                    className="flex items-end gap-1"
                   >
-                    <input
-                      autoFocus
-                      aria-label="새 문제 이름"
+                    <TextInput
+                      label="새 문제 이름"
+                      isLabelHidden
+                      size="sm"
+                      hasAutoFocus
                       value={draft}
-                      maxLength={PROBLEM_TITLE_MAX}
-                      onChange={(e) => setDraft(e.target.value)}
+                      onChange={(v) => setDraft(v.slice(0, PROBLEM_TITLE_MAX))}
                       onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
-                      className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-0.5 text-sm"
+                      enterKeyHint="done"
+                      containerClassName="min-w-0 flex-1"
                     />
-                    <button type="submit" className="rounded bg-indigo-600 px-2 text-xs font-semibold text-white">
-                      저장
-                    </button>
+                    <Button type="submit" label="저장" size="sm" variant="primary" />
                   </form>
                 ) : (
                   <p className="truncate font-medium text-slate-800" title={p.promptText || p.title}>
@@ -466,35 +493,32 @@ function ProblemList({
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={busy}
+                <Button
+                  label={p.id === activeId ? "다시 불러오기" : "불러오기"}
+                  size="sm"
+                  variant="primary"
+                  isDisabled={busy}
                   onClick={() => onLoad(p)}
-                  className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300"
-                >
-                  {p.id === activeId ? "다시 불러오기" : "불러오기"}
-                </button>
-                <button
-                  type="button"
+                />
+                <Button
+                  label={`${p.title} 이름 바꾸기`}
+                  tooltip="이름 바꾸기"
+                  size="sm"
+                  isIconOnly
+                  icon={<Pencil className="size-3.5" aria-hidden />}
                   onClick={() => {
                     setEditing(p.id);
                     setDraft(p.title);
                   }}
-                  aria-label={`${p.title} 이름 바꾸기`}
-                  title="이름 바꾸기"
-                  className="rounded-lg p-1.5 text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-700"
-                >
-                  <Pencil className="size-3.5" />
-                </button>
-                <button
-                  type="button"
+                />
+                <Button
+                  label={`${p.title} 삭제`}
+                  tooltip="보관함에서 지우기"
+                  size="sm"
+                  isIconOnly
+                  icon={<Trash2 className="size-3.5" aria-hidden />}
                   onClick={() => void remove(p)}
-                  aria-label={`${p.title} 삭제`}
-                  title="보관함에서 지우기"
-                  className="rounded-lg p-1.5 text-slate-500 ring-1 ring-slate-200 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+                />
               </div>
             </li>
           ))}

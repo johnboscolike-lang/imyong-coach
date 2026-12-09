@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { analyze, localRecords, selectVideo } from "../lib/app.mjs";
+import { analyze, confirmAction, loadProblem, localRecords, selectVideo } from "../lib/app.mjs";
 
 export const title = "문제 보관함 · 문제별 기록 · 폴더 동기화";
 
@@ -63,8 +63,8 @@ export default async function run(t) {
       },
       { fn, arg },
     );
-  const saveButton = () => visible('button:has-text("이 문제 보관하기")');
-  const submitSave = () => visible('form button[type=submit]:has-text("보관하기")');
+  const saveButton = () => page.getByRole("button", { name: "이 문제 보관하기", exact: true }).filter({ visible: true });
+  const submitSave = () => page.getByRole("button", { name: "보관하기", exact: true }).filter({ visible: true });
   const syncCard = () => page.locator('section:has(h2:text("드라이브 폴더 동기화"))');
 
   try {
@@ -76,7 +76,7 @@ export default async function run(t) {
     await page.waitForFunction(() => document.querySelectorAll("section ul > li").length >= 2);
     await page.getByRole("spinbutton", { name: "수업실연 제한 시간" }).fill("15");
     await saveButton().click();
-    const titleInput = visible('input[maxlength="60"]').first();
+    const titleInput = page.getByRole("textbox", { name: "문제 이름" }).filter({ visible: true });
     t.ok((await titleInput.inputValue()).startsWith("초등 3~4학년군 국어"), `default title from first line: ${await titleInput.inputValue()}`);
     await titleInput.fill("국어 인사말 수업");
     await submitSave().click();
@@ -98,11 +98,10 @@ export default async function run(t) {
 
     t.step("3. 새로고침(입력 초기화) → 보관함에서 불러오기");
     await page.reload();
-    await visible('button:has-text("보관함에서 불러오기 (1)")').click();
+    await page.getByRole("button", { name: "보관함에서 불러오기 (1)", exact: true }).filter({ visible: true }).click();
     const item = visible('li:has-text("국어 인사말 수업")');
     t.ok((await item.innerText()).includes("사진 1 · PDF 1 · 15분 · 연습 1회"), "list shows contents and practice count");
-    await item.locator('button:has-text("불러오기")').click();
-    await visible("text=을(를) 불러왔어요").waitFor();
+    await loadProblem(page, "국어 인사말 수업");
     t.ok((await page.inputValue("#prompt-text")) === P1, "prompt text restored");
     const tileNames = await page.locator('section:has(h2:text("수업 조건 입력")) ul > li p').allInnerTexts();
     t.ok(tileNames.length === 2 && tileNames[0].includes("capture-page2.png") && tileNames[1].includes("sheet.pdf"), `attachments restored in order: ${tileNames.join(", ")}`);
@@ -114,14 +113,14 @@ export default async function run(t) {
     await page.fill("#prompt-text", "조건을 완전히 새로 적었습니다. 학생 B의 행동지원 계획을 포함하세요.");
     await visible("text=보관함에 저장된 내용과 달라졌어요").waitFor();
     t.ok((await visible("select").last().inputValue()) === recs[0].id, "compare still uses the problem link (not text similarity)");
-    await visible('button:has-text("보관함에 반영")').click();
+    await page.getByRole("button", { name: "보관함에 반영", exact: true }).filter({ visible: true }).click();
     await visible("text=바뀐 내용을 보관함에 반영했어요.").waitFor();
     t.ok((await visible("text=보관함에 저장된 내용과 달라졌어요").count()) === 0, "differences cleared after saving");
     db = await problemsInDb();
     t.ok(db.problems[0].promptText.startsWith("조건을 완전히 새로") && db.problems[0].updatedAt > p1.updatedAt, "problem updated in storage");
 
     t.step("5. 연결 없이 분석한 기록 → 새 문제로 보관하며 묶기");
-    await visible('button:has-text("연결 끊기")').click();
+    await page.getByRole("button", { name: "연결 끊기", exact: true }).filter({ visible: true }).click();
     await page.fill("#prompt-text", P2);
     await selectVideo(page, t.assets.video); // 3번의 새로고침으로 영상 선택이 비었음
     await analyze(page, { waitSaved: true });
@@ -131,7 +130,7 @@ export default async function run(t) {
     await page.click("header >> text=새 분석");
     await saveButton().click();
     await visible("text=같은 문제로 보이는 지난 기록 1개도 이 문제로 묶기").waitFor();
-    await visible('input[maxlength="60"]').first().fill("수학 분수 수업");
+    await page.getByRole("textbox", { name: "문제 이름" }).filter({ visible: true }).fill("수학 분수 수업");
     await submitSave().click();
     await visible("text=지난 기록 1개도 이 문제로 묶었어요.").waitFor();
     db = await problemsInDb();
@@ -154,12 +153,13 @@ export default async function run(t) {
     t.step("7. 보관함: 이름 바꾸기 · 지우기");
     await page.click("header >> text=새 분석");
     // 방금 보관한 문제가 연결된 상태라 목록은 '다른 문제'로 엶
-    await visible('button:has-text("다른 문제")').click();
-    await visible('button[aria-label="수학 분수 수업 이름 바꾸기"]').click();
-    await visible('input[aria-label="새 문제 이름"]').fill("수학 분수 수업 B");
-    await visible('input[aria-label="새 문제 이름"]').press("Enter");
+    await page.getByRole("button", { name: "다른 문제", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "수학 분수 수업 이름 바꾸기", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("textbox", { name: "새 문제 이름" }).fill("수학 분수 수업 B");
+    await page.getByRole("textbox", { name: "새 문제 이름" }).press("Enter");
     await visible('li:has-text("수학 분수 수업 B")').waitFor();
-    await visible('button[aria-label="수학 분수 수업 B 삭제"]').click();
+    await page.getByRole("button", { name: "수학 분수 수업 B 삭제", exact: true }).filter({ visible: true }).click();
+    await confirmAction(page, "지우기");
     await visible("text=을(를) 보관함에서 지웠어요.").waitFor();
     db = await problemsInDb();
     t.ok(db.problems.length === 1 && db.fileKeys.length === 2, "deleted; shared attachments kept for the remaining problem");
@@ -189,10 +189,9 @@ export default async function run(t) {
     db = await problemsInDb();
     t.ok(db.problems.length === 1 && db.fileKeys.length === 2, "problem and both attachments pulled from the folder");
     await page.click("header >> text=새 분석");
-    await visible('button:has-text("보관함에서 불러오기 (1)")').click();
+    await page.getByRole("button", { name: "보관함에서 불러오기 (1)", exact: true }).filter({ visible: true }).click();
     t.ok((await visible('li:has-text("국어 인사말 수업")').innerText()).includes("연습 1회"), "practice count follows (records synced too)");
-    await visible('li:has-text("국어 인사말 수업") button:has-text("불러오기")').click();
-    await visible("text=을(를) 불러왔어요").waitFor();
+    await loadProblem(page, "국어 인사말 수업");
     t.ok((await page.locator('section:has(h2:text("수업 조건 입력")) ul > li').count()) === 2, "attachments usable on the other computer");
 
     t.step("10. 문제지 파일이 아직 안 온 문제는 기다렸다가 가져옴 (목록에서 지우지 않음)");

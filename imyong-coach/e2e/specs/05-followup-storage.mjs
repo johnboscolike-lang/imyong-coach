@@ -80,6 +80,7 @@ export default async function run(t) {
   const btn = storage.locator('button:has-text("정리하기")');
   t.ok((await btn.innerText()).includes("영상 1개"), `button: ${await btn.innerText()}`);
   await btn.click();
+  await confirmAction(page, "영상 지우기");
   await storage.locator('button:has-text("정리할 영상 없음")').waitFor();
   t.ok((await visible('li:has-text("영상 저장됨")').count()) === 0, "all videos cleaned");
   const videosLeft = await page.evaluate(
