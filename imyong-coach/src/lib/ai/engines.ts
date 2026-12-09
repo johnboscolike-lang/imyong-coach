@@ -34,13 +34,21 @@ export function getChatgpt(): ChatgptClient {
   }));
 }
 
+/**
+ * hosted + 월 예산이 있으면 서버 키 OpenAI·Claude·Grok 채점을 끔: 가격표가 없어 예산에 잡히지 않기 때문(예산 우회 방지).
+ * ponytail: models.ts에 이 모델들 가격을 넣고 finishUsage가 채점 비용도 더하면 이 제한을 풀 수 있음.
+ */
+export function unmeteredReason(env: Pick<ServerEnv, "hosted" | "BUDGET_USD_PER_MONTH">): string | null {
+  return env.hosted && env.BUDGET_USD_PER_MONTH ? "월 예산을 쓰는 서버에서는 비용을 셀 수 있는 Gemini로만 채점해요." : null;
+}
+
 const paidByFor = (env: ServerEnv, engine: EngineId): PaidBy => (engine === "chatgpt" ? "user-plan" : env.hosted ? "server" : "own-key");
 
 export async function listEngines(env: ServerEnv, gemini: { hasKey: boolean; mock: boolean }): Promise<EngineInfo[]> {
   const needGemini = gemini.hasKey || gemini.mock ? null : "영상 인식에 쓸 GEMINI_API_KEY가 필요해요.";
   const keyed = (id: "openai" | "anthropic" | "xai", key?: string, model?: string): EngineInfo => {
     const prefix = id.toUpperCase();
-    const reason = !key || !model ? `.env.local에 ${prefix}_API_KEY와 ${prefix}_MODEL을 넣으면 쓸 수 있어요.` : needGemini;
+    const reason = !key || !model ? `.env.local에 ${prefix}_API_KEY와 ${prefix}_MODEL을 넣으면 쓸 수 있어요.` : (unmeteredReason(env) ?? needGemini);
     return { id, label: ENGINE_LABEL[id], available: !reason, ...(reason ? { reason } : {}), paidBy: paidByFor(env, id), model: model ?? null, twoStage: true };
   };
   const list: EngineInfo[] = [
@@ -69,6 +77,8 @@ export async function listEngines(env: ServerEnv, gemini: { hasKey: boolean; moc
 export async function resolveJudge(engine: Exclude<EngineId, "gemini">, env: ServerEnv): Promise<{ judge: Judge; model: string; label: string; paidBy: PaidBy }> {
   const label = ENGINE_LABEL[engine];
   const paidBy = paidByFor(env, engine);
+  const unmetered = engine !== "chatgpt" ? unmeteredReason(env) : null;
+  if (unmetered) throw new GeminiError("BAD_REQUEST", unmetered);
   const missing = (prefix: string) => new GeminiError("NO_API_KEY", `${label}로 채점하려면 .env.local에 ${prefix}_API_KEY와 ${prefix}_MODEL이 필요해요.`);
   switch (engine) {
     case "chatgpt": {

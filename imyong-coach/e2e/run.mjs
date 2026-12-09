@@ -82,6 +82,11 @@ async function startApp(fakeUrl) {
       GEMINI_MODEL: "gemini-4-argon",
       GEMINI_MOCK: "",
       GEMINI_THINKING_LEVEL: "",
+      // 2단계 분석(채점 엔진 OpenAI)도 가짜 서버로
+      OPENAI_API_KEY: "fake-openai-key",
+      OPENAI_MODEL: "gpt-fake",
+      OPENAI_BASE_URL: `${fakeUrl}/v1`,
+      APP_MODE: "",
       // 새 버전 확인: 가짜 GitHub에 묻고, ZIP으로 받은 것처럼 (저장소 안에서 돌리므로)
       UPDATE_CHECK_URL: fakeUrl,
       UPDATE_INSTALL_KIND: "zip",

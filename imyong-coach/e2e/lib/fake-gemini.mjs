@@ -121,7 +121,23 @@ export async function startFakeGemini(port) {
     if (req.method === "POST" && g) {
       const payload = JSON.parse(body.toString("utf8"));
       const userText = (payload.contents || []).flatMap((c) => c.parts || []).map((p) => p.text || "").join("\n");
-      const isCheck = (userText + JSON.stringify(payload.systemInstruction || "")).includes("[연결 점검]");
+      const system = JSON.stringify(payload.systemInstruction || "");
+      // 2단계 분석의 ① 인식: 발화 기록 + 비언어 관찰만 (샘플 리포트의 발화 기록 사용)
+      if (system.includes("기록자")) {
+        const which = system.includes("심층면접") ? "interview" : "demo";
+        generateLog.push({ model: g[1], mode, kind: "perception", payload, userText });
+        const perception = {
+          transcript: samples[which].transcript,
+          observations: [{ start: "00:05", end: "00:20", kind: "시선", note: "평가위원 쪽을 번갈아 봄" }],
+          setting: "정면에서 상반신이 보이게 촬영",
+        };
+        return json(res, 200, {
+          candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(perception) }] }, finishReason: "STOP", index: 0 }],
+          usageMetadata: { promptTokenCount: 30000, candidatesTokenCount: 2000, totalTokenCount: 32000 },
+          modelVersion: g[1],
+        });
+      }
+      const isCheck = (userText + system).includes("[연결 점검]");
       generateLog.push({ model: g[1], mode, kind: isCheck ? "check" : "practice", payload, userText });
       if (mode === "bad-key") return error(res, 400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key.");
       if (mode === "paid-only" && g[1].includes("neon"))
@@ -155,6 +171,23 @@ export async function startFakeGemini(port) {
         usageMetadata: { promptTokenCount: 9000, candidatesTokenCount: 400, totalTokenCount: 9400 },
         modelVersion: g[1],
       });
+    }
+
+    // 2단계 분석의 ② 채점: OpenAI Responses API 형식 (SSE). __mode/plan-limit이면 ChatGPT 플랜 한도 오류
+    if (req.method === "POST" && url.pathname === "/v1/responses") {
+      const payload = JSON.parse(body.toString("utf8"));
+      generateLog.push({ kind: "responses", mode, auth: req.headers.authorization, payload });
+      if (mode === "plan-limit") return json(res, 429, { error: { code: "subscription_sharing_usage_limit_exceeded", message: "limit" } });
+      const which = String(payload.instructions).includes("[심층면접 작성 순서]") ? "interview" : "demo";
+      const { transcript: _t, ...judged } = samples[which];
+      void _t;
+      const text = JSON.stringify(judged);
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      for (let i = 0; i < text.length; i += 4000) {
+        res.write(`event: response.output_text.delta\ndata: ${JSON.stringify({ type: "response.output_text.delta", delta: text.slice(i, i + 4000) })}\n\n`);
+      }
+      res.write(`event: response.completed\ndata: ${JSON.stringify({ type: "response.completed", response: { usage: { input_tokens: 20000, output_tokens: 9000, output_tokens_details: { reasoning_tokens: 3000 } } } })}\n\n`);
+      return res.end();
     }
 
     const m = url.pathname.match(/^\/v1(?:beta)?\/models\/([^:]+):streamGenerateContent$/);

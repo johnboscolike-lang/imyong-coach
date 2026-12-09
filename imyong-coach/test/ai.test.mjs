@@ -315,3 +315,10 @@ test("2단계: 채점 엔진에는 발화 기록 없는 응답 형식, 결과에
   assert.equal(report.mode, "interview");
   assert.deepEqual(report.transcript.map((c) => c.text), ["인식 단계 발화"]);
 });
+
+test("hosted + 월 예산: 비용을 셀 수 없는 서버 키 채점 엔진은 끔", async () => {
+  const { unmeteredReason } = await importApp("src/lib/ai/engines.ts");
+  assert.match(unmeteredReason({ hosted: true, BUDGET_USD_PER_MONTH: 50 }), /Gemini/);
+  assert.equal(unmeteredReason({ hosted: true }), null);
+  assert.equal(unmeteredReason({ hosted: false, BUDGET_USD_PER_MONTH: 50 }), null);
+});
