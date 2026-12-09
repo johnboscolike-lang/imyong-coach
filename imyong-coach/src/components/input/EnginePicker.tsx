@@ -17,7 +17,6 @@ export function EnginePicker() {
   const engine = useSessionStore((s) => s.engine);
   const setEngine = useSessionStore((s) => s.setEngine);
   const engines = config?.engines;
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const choose = useCallback(
     (id: EngineId) => {
@@ -35,17 +34,6 @@ export function EnginePicker() {
     if (usable && usable.id !== useSessionStore.getState().engine) setEngine(usable.id);
     if (!engines.find((e) => e.id === useSessionStore.getState().engine)?.available) setEngine("gemini");
   }, [engines, setEngine]);
-
-  // ChatGPT 로그인에서 돌아온 경우 (/?chatgpt=connected|error&message=…)
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const result = q.get("chatgpt");
-    if (!result) return;
-    const text = result === "connected" ? { ok: true, text: "ChatGPT를 연결했어요." } : { ok: false, text: q.get("message") ?? "ChatGPT 연결에 실패했어요." };
-    window.history.replaceState(null, "", window.location.pathname);
-    if (result === "connected") saveEngine("chatgpt");
-    void reloadServerConfig().then(() => setNotice(text)); // 엔진 목록 다시 받기
-  }, []);
 
   if (!engines) return null;
   const visible = engines.filter((e) => e.id === "gemini" || e.id === "chatgpt" || e.available);
@@ -95,11 +83,6 @@ export function EnginePicker() {
           2단계 분석은 채점 엔진이 영상을 직접 보지 않고 Gemini가 적은 발화 기록·행동 관찰로 채점해요. 자세·시선 같은 비언어 평가는 Gemini 직접 분석보다 덜 정확할 수 있어요.
         </p>
       )}
-      {notice && (
-        <p role={notice.ok ? "status" : "alert"} className={clsx("rounded-lg px-3 py-2 text-xs", notice.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700")}>
-          {notice.text}
-        </p>
-      )}
       {engines.some((e) => e.id === "chatgpt") && <ChatgptCard onChanged={() => void reloadServerConfig()} />}
     </div>
   );
@@ -114,6 +97,7 @@ async function reloadServerConfig() {
 function ChatgptCard({ onChanged }: { onChanged: () => void }) {
   const [status, setStatus] = useState<ChatgptStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -153,14 +137,27 @@ function ChatgptCard({ onChanged }: { onChanged: () => void }) {
           </p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || waiting}
             onClick={async () => {
               const r = await post({ action: "connect" });
-              if (r?.url) window.location.href = r.url;
+              if (!r?.url) return;
+              // 새 창(데스크톱 앱은 기본 브라우저)에서 로그인 → 연결될 때까지 몇 초마다 확인
+              window.open(r.url, "_blank", "noopener");
+              setWaiting(true);
+              const started = Date.now();
+              const timer = setInterval(async () => {
+                const s = (await fetch("/api/ai/chatgpt", { cache: "no-store" }).then((x) => x.json()).catch(() => null)) as ChatgptStatus | null;
+                if (s?.connected || Date.now() - started > 5 * 60_000) {
+                  clearInterval(timer);
+                  setWaiting(false);
+                  load();
+                  onChanged();
+                }
+              }, 2000);
             }}
             className="h-9 rounded-lg bg-black px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
-            ChatGPT로 계속하기
+            {waiting ? "새 창에서 로그인을 마쳐 주세요…" : "ChatGPT로 계속하기"}
           </button>
         </div>
       ) : (
