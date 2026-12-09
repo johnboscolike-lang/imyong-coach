@@ -235,7 +235,7 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 | 휴대폰 리포트 순서 | 리포트(점수·다음 할 일)가 먼저, 영상·문항은 그 아래, 끝난 분석의 진행 카드는 맨 아래 | 첫 화면 안에 점수와 다음 행동 | — |
 | 탭 전환 | 탭 패널이 살짝 떠오르며 바뀜(Motion 0.2초, '동작 줄이기'면 없음). 화살표로 옮기면 바로 선택(자동 선택 방식 유지) | — | — |
 | 대체 답변 | **내 답변(기존 표현) ↔ 고친 답변** 나란히(휴대폰은 위아래) | 무엇이 바뀌었는지 바로 보이게 | — |
-| 아직 옮기지 않은 것 | 평가 모드·분석 모델·채점 엔진 고르기, 실전·기록 화면 안쪽 버튼 | e2e 8개가 `label`·`input[name]` 구조에 기대고 있어 다음 판에서 점검과 함께 옮김 | — |
+| 아직 옮기지 않은 것 | (v1.2.0에서 모두 옮김 — 9절) | — | — |
 | 웹판 | Vercel Hobby, `NEXT_PUBLIC_APP_MODE=web` 빌드. 로그인은 **OpenRouter PKCE를 브라우저에서**, 키는 IndexedDB(추출 불가 WebCrypto 키로 암호화), AI 요청은 브라우저 → OpenRouter/Gemini 등으로 바로. 서버 DB·운영자 키 없음, CSP로 연결 대상 제한, PWA | 소유자 비용 0, 키가 사용자 기기 밖으로 안 나감 | [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth) |
 | 웹판에서 빠지는 것 | ChatGPT 구독 로그인·내 PC 모델·휴대폰 QR(모두 PC 앱 전용이라 화면에 'PC 앱에서' 표시) | 루프백 로그인·로컬 서버가 필요 | — |
 | Vercel 요금제 | Hobby(무료)는 **비상업 용도만** 허용. 유료화·광고를 붙이면 Pro로 옮겨야 함 | 약관 | [Vercel Hobby](https://vercel.com/docs/plans/hobby) |
@@ -243,6 +243,24 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 
 ### 남은 일 (v1.2 이후)
 1. 발화 기록 하이라이트(근거 인용 → 영상 시각 이동), 기록 화면에 '가장 약한 영역' 추이
-2. 남은 고르기 컨트롤(평가 모드·분석 모델·채점 엔진)과 실전·기록 화면 안쪽 버튼을 Astryx로 (e2e 선택자 함께 정리)
+2. ~~남은 고르기 컨트롤(평가 모드·분석 모델·채점 엔진)과 실전·기록 화면 안쪽 버튼을 Astryx로 (e2e 선택자 함께 정리)~~ → v1.2.0에서 완료(9절)
+3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
+4. 서명·자동 업데이트(비용이 생기면), Vercel Git 자동 배포 연결
+
+## 9. v1.2.0 결정 (2026-12-10, Astryx 마무리 + 설치본 실행 점검)
+
+| 결정 | 고른 것 | 이유 | 출처 |
+| --- | --- | --- | --- |
+| 남은 고르기 칸 | 평가 모드·분석 모델·채점 엔진을 **SelectableCardGroup**(AI 연결 화면과 같은 카드), 쓸 수 없는 엔진은 `isDisabled`(초점은 받고 aria-disabled) | 한 화면 안에서 고르기 모양이 하나 | [Astryx](https://astryx.atmeta.com) |
+| 실전 화면 | 시험 유형은 고르기 카드(SegmentedControl은 칸 높이 24~28px라 휴대폰 32px 터치 점검에 못 미침), 시간 빠른 고르기는 **ToggleButtonGroup**(32px), 동작 버튼은 Button | 25-mobile-a11y 기준 유지 | — |
+| 기록 화면 | 동작 버튼은 모두 Button(아이콘만 있는 버튼은 `isIconOnly` + 이름은 `label`). **세부 기준 변화표의 칸 버튼은 그대로**(점수 색이 칸 배경인 표 칸이라 버튼 모양이 아님) | — | — |
+| e2e 선택자 | 옛 `label:has-text()`·`input[name=…]` 대신 **역할과 이름**(`radiogroup "평가 모드 선택"` → `radio`). 도우미 `chooseCard`(숨은 라디오를 감싼 카드를 누름)·`chosenValue` (`e2e/lib/app.mjs`) | 화면 구조가 바뀌어도 사람에게 보이는 이름으로 찾음 | — |
+| 설치본 실행 점검 | `launch-check.yml`(직접 실행 또는 릴리스에서 호출): **Windows** 조용히 설치(`/S`) → 제거 목록(레지스트리)에서 설치 폴더 찾기 → `--user-data-dir` 임시 폴더로 실행 → `server.log`에서 포트 읽기(3210~3214) → `GET /`가 200 + `<title>임용 2차 AI 코치</title>` → 화면 사진 → 종료(프로세스 트리) → 조용히 제거·흔적 확인. **macOS**는 dmg 열기 → 복사 → 같은 확인. 스크립트 `desktop/scripts/launch-check.{ps1,sh}` | 설치 파일이 '만들어지는지'가 아니라 '설치해서 켜지는지'를 확인. electron-builder NSIS는 `InstallLocation`을 비워 두므로 제거 프로그램 위치로 찾음 | [NSIS 조용히 설치](https://www.electron.build/nsis) |
+| 릴리스 문 | 릴리스 작업은 **실행 점검 통과 후에만**. 맥 실행기를 못 받아 맥 빌드가 실패하면 Windows만 점검하고 **초안(draft)** 으로 만듦 | 맥 파일 없는 '최신 릴리스'가 잠깐이라도 공개되지 않게 | — |
+| 맥 실행기 부족 대비 | GitHub macOS arm64 실행기가 용량 부족으로 배정되지 않을 때(v1.1.0에서 실제로 겪음): 맥에서 `cd imyong-coach/desktop && npm ci && npm run dist:mac` → `bash scripts/launch-check.sh dist/imyong-coach-<버전>-mac-arm64.dmg` → `gh release upload v<버전> dist/*.dmg` → `gh release edit v<버전> --draft=false` | 비용 0인 대체 경로 | — |
+
+### 남은 일 (v1.3 이후)
+1. 발화 기록 하이라이트(근거 인용 → 영상 시각 이동), 기록 화면에 '가장 약한 영역' 추이
+2. 새 분석 화면의 시간 조건 빠른 고르기(10분·15분…)·고급 설정 안쪽 입력칸도 Astryx로
 3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
 4. 서명·자동 업데이트(비용이 생기면), Vercel Git 자동 배포 연결

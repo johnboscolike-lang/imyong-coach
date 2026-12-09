@@ -58,4 +58,5 @@
 - 앱 코드·구조·환경변수: [`imyong-coach/README.md`](imyong-coach/README.md) · 설계와 결정: [`docs/PLAN.md`](docs/PLAN.md)
 - 예전 방식(Windows `시작하기.bat`, Node.js 필요)도 그대로 동작합니다.
 - 데스크톱 앱 빌드: `cd imyong-coach && npm ci && cd desktop && npm ci && npm run dist` (`v*` 태그를 올리면 GitHub Actions가 설치 파일을 만들어 Release에 붙임)
+- 설치본 실행 점검: 릴리스 때마다 Windows에서 설치 파일을 조용히 설치 → 실행 → 앱 서버 응답(200·제목) → 종료 → 제거까지 자동으로 해 보고, 통과해야 Release에 올림. 직접 돌리기: Actions → '설치본 실행 점검' (설계: [`docs/PLAN.md`](docs/PLAN.md) 9절)
 - 라이선스: [MIT](LICENSE) · 제3자 구성 요소: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
