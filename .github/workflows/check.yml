@@ -49,6 +49,8 @@ jobs:
           sudo apt-get install -y ffmpeg
       - name: 자동 점검(e2e)
         run: npm run e2e -- --no-build
+      - name: 웹판 점검(휴대폰 390px · 가짜 OpenRouter 로그인 → 분석)
+        run: node e2e/web-smoke.mjs
       - name: 점검 결과 올리기(실패했을 때)
         if: failure()
         uses: actions/upload-artifact@v7

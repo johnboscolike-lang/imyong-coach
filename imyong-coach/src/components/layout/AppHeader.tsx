@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CircleHelp, GraduationCap, Smartphone, Timer } from "lucide-react";
 import { AccountMenu } from "@/components/layout/AuthGate";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { IS_WEB } from "@/lib/web/mode";
 import { FolderSyncBadge } from "@/components/layout/FolderSyncBadge";
 import { NavLink } from "@/components/layout/NavLink";
 
@@ -31,10 +32,13 @@ export function AppHeader() {
             <NavLink href="/report">리포트</NavLink>
             <NavLink href="/history">기록</NavLink>
           </span>
-          <NavLink href="/phone">
-            <Smartphone className="size-4 sm:hidden" aria-hidden />
-            <span className="sr-only sm:not-sr-only">휴대폰</span>
-          </NavLink>
+          {/* 휴대폰 연결(같은 Wi-Fi)은 PC 앱 기능 — 웹판은 휴대폰에서 바로 씀 */}
+          {!IS_WEB && (
+            <NavLink href="/phone">
+              <Smartphone className="size-4 sm:hidden" aria-hidden />
+              <span className="sr-only sm:not-sr-only">휴대폰</span>
+            </NavLink>
+          )}
           <span className="hidden sm:contents">
             <NavLink href="/setup">AI 연결</NavLink>
           </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchClientConfig } from "@/lib/clientConfig";
 import { useEffect } from "react";
 import clsx from "clsx";
 import { CircleAlert, Cpu } from "lucide-react";
@@ -17,9 +18,8 @@ export function ModelPicker() {
   useEffect(() => {
     if (config) return;
     let alive = true;
-    fetch("/api/gemini/config", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<GeminiClientConfig>) : null))
-      .then((c) => {
+    fetchClientConfig()
+      .then((c: GeminiClientConfig | null) => {
         if (!alive || !c) return;
         setServerConfig(c);
         const saved = loadSavedModel();

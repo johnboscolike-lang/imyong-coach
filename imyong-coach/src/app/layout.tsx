@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AuthGate } from "@/components/layout/AuthGate";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { ServiceWorker } from "@/components/layout/ServiceWorker";
 import { THEME_BOOT } from "@/components/layout/ThemeToggle";
 import { RecoveryWatcher } from "@/components/layout/RecoveryWatcher";
 import { UnloadGuard } from "@/components/layout/UnloadGuard";
@@ -12,6 +13,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "임용 2차 AI 코치",
+  appleWebApp: { capable: true, title: "임용 코치", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   description: "심층면접·수업실연 연습 영상을 AI로 분석하고 피드백을 받는 로컬 웹 도구",
 };
 
@@ -47,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AuthGate>{children}</AuthGate>
         </main>
         <MobileTabBar />
+        <ServiceWorker />
       </body>
     </html>
   );

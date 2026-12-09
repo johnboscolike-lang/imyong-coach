@@ -1,4 +1,4 @@
-import "server-only";
+// 서버·브라우저(웹판) 공용 — 비밀 정보 없음
 
 export const NO_KEY_MESSAGE =
   "AI가 아직 연결되지 않았어요. 위쪽 'AI 연결'에서 Gemini 키를 붙여 넣거나 OpenRouter로 로그인하세요(.env.local을 고칠 필요 없음).";

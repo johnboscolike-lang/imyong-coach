@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchClientConfig } from "@/lib/clientConfig";
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
 import { ExternalLink, Scale } from "lucide-react";
@@ -90,8 +91,8 @@ export function EnginePicker() {
 
 /** 엔진 목록(연결 상태 포함) 다시 받기 */
 async function reloadServerConfig() {
-  const res = await fetch("/api/gemini/config", { cache: "no-store" }).catch(() => null);
-  if (res?.ok) useSessionStore.getState().setServerConfig(await res.json());
+  const c = await fetchClientConfig();
+  if (c) useSessionStore.getState().setServerConfig(c);
 }
 
 function ChatgptCard({ onChanged }: { onChanged: () => void }) {

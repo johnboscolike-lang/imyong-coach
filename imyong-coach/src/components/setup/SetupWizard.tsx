@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchClientConfig } from "@/lib/clientConfig";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -66,9 +67,7 @@ export function SetupWizard() {
   const reload = useCallback(() => {
     void api<SettingsStatus>("/api/settings").then(setSettings).catch(() => setSettings(null));
     useSessionStore.getState().setServerConfig(null); // 엔진 목록 다시 받기
-    void fetch("/api/gemini/config", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c) => c && useSessionStore.getState().setServerConfig(c));
+    void fetchClientConfig().then((c) => c && useSessionStore.getState().setServerConfig(c));
   }, []);
   useEffect(reload, [reload]);
 

@@ -1,4 +1,4 @@
-import "server-only";
+// 서버·브라우저(웹판) 공용 — 비밀 정보 없음
 import { ApiError } from "@google/genai";
 import type { GeminiErrorCode } from "@/lib/gemini/events";
 import { MODEL_OPTIONS, modelLabel } from "@/lib/models";

@@ -1,4 +1,4 @@
-import "server-only";
+// 서버·브라우저(웹판) 공용 — 비밀 정보 없음
 import { formatSeconds } from "@/lib/format";
 import { getRubric } from "@/lib/rubrics";
 import { FLOW_ITEM_IDS, FLOW_STATUS_IDS } from "@/lib/rubrics/demo";

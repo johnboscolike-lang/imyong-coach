@@ -1,4 +1,4 @@
-import "server-only";
+// 서버·브라우저(웹판) 공용 — 비밀 정보 없음
 import type { TokenUsage } from "@/lib/gemini/events";
 import { GeminiError } from "@/lib/gemini/server/errors";
 import { redactSecrets } from "@/lib/redact";
@@ -166,7 +166,7 @@ export function responsesJudge(opts: {
 // ponytail: 출력 상한 고정. 리포트가 잘리면(TRUNCATED) 모델에 맞게 올리거나 환경변수로 빼기
 const ANTHROPIC_MAX_TOKENS = 32_000;
 
-export function anthropicJudge(opts: { baseUrl: string; apiKey: string; model: string; fetch?: typeof fetch }): Judge {
+export function anthropicJudge(opts: { baseUrl: string; apiKey: string; model: string; fetch?: typeof fetch; headers?: Record<string, string> }): Judge {
   const doFetch = opts.fetch ?? fetch;
   return async (req) => {
     const content: unknown[] = req.attachments.map((a) => ({
@@ -176,7 +176,7 @@ export function anthropicJudge(opts: { baseUrl: string; apiKey: string; model: s
     content.push({ type: "text", text: req.text });
     const res = await doFetch(`${opts.baseUrl}/v1/messages`, {
       method: "POST",
-      headers: { "x-api-key": opts.apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+      headers: { "x-api-key": opts.apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json", ...opts.headers },
       body: JSON.stringify({ model: opts.model, max_tokens: ANTHROPIC_MAX_TOKENS, system: req.system, messages: [{ role: "user", content }], stream: true }),
       signal: req.signal,
     });

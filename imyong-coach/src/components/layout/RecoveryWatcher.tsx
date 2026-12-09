@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_WEB } from "@/lib/web/mode";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -31,6 +32,7 @@ export function RecoveryWatcher() {
   const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
+    if (IS_WEB) return; // 웹판에는 서버 작업이 없음
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const later = (ms: number) => {

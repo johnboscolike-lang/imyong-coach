@@ -90,7 +90,7 @@ export interface ConnectionTestResult {
 
 /** GET /api/settings — 키 값 대신 '있음'과 끝 4자리만 */
 export interface SettingsStatus {
-  mode: "local" | "hosted";
+  mode: "local" | "hosted" | "web";
   desktop: boolean;
   onboarded: boolean;
   /** 화면에서 설정을 바꿀 수 있는지 (hosted는 운영자 설정) */

@@ -1,3 +1,4 @@
+import { IS_WEB } from "@/lib/web/mode";
 import type { CheckEvent, CheckPayload } from "@/lib/check/types";
 import type { PracticeEvent, PracticeMeta, PracticePayload, PracticeResult } from "@/lib/practice/types";
 import type {
@@ -65,6 +66,8 @@ export async function uploadToGemini(
   file: File,
   opts: { signal: AbortSignal; onStatus: (message: string, progress?: number) => void },
 ): Promise<UploadedFileInfo> {
+  // 웹판: 서버 대신 브라우저에서 바로 AI 회사로
+  if (IS_WEB) return (await import("@/lib/web/engine")).webUpload(file, opts);
   const form = new FormData();
   form.append("file", file);
   const res = await post("/api/gemini/upload", form, opts.signal);
@@ -87,6 +90,7 @@ export async function analyzeWithGemini(
     onProgress: (chars: number) => void;
   },
 ): Promise<{ report: AnalysisReport; meta: AnalysisMeta }> {
+  if (IS_WEB) return (await import("@/lib/web/engine")).webAnalyze(payload, files, opts);
   const form = new FormData();
   form.append("payload", JSON.stringify(payload));
   for (const file of files) form.append("files", file);
@@ -107,6 +111,7 @@ export async function practiceWithGemini(
   payload: PracticePayload,
   opts: { signal: AbortSignal; onStatus: (message: string) => void },
 ): Promise<{ result: PracticeResult; meta: PracticeMeta }> {
+  if (IS_WEB) return (await import("@/lib/web/engine")).webPractice(payload, opts);
   const res = await fetch("/api/gemini/practice", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

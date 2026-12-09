@@ -141,7 +141,7 @@ export interface GeminiClientConfig {
   /** .env.local의 GEMINI_MODEL이 목록에 없어 쓰지 않는 경우 그 값 */
   ignoredModel?: string | null;
   /** 배포 모드와 고를 수 있는 채점 엔진 (예전 서버 응답에는 없음) */
-  appMode?: "local" | "hosted";
+  appMode?: "local" | "hosted" | "web";
   engines?: EngineInfo[];
   /** 쓸 수 있는 엔진이 하나도 없고 처음 연결을 마치지 않음 → 첫 화면에서 'AI 연결'로 안내 */
   needsSetup?: boolean;
