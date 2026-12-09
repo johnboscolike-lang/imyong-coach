@@ -53,7 +53,7 @@ try {
 
       await page.goto(`${base}/setup`);
       await page.getByText("AI를 어떻게 연결할까요?").waitFor();
-      await page.getByRole("radio", { name: /API 키 붙여넣기/ }).click();
+      await page.getByText("API 키 붙여넣기", { exact: true }).click(); // 카드를 누름 (라디오는 카드 안에 숨어 있음)
       await shot(page, `${p}-setup`);
 
       await page.goto(`${base}/`);

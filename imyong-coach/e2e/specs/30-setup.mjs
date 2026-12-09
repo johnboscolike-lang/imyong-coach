@@ -13,7 +13,7 @@ export default async function run(t) {
   t.ok((await visible("text=Anthropic 약관상 다른 앱에서 쓸 수 없어요").count()) === 1, "Claude subscription note");
 
   t.step("2. 키 붙여넣기 → 저장 → 연결 테스트(쉬운 말 결과)");
-  await page.getByRole("radio", { name: /API 키 붙여넣기/ }).click();
+  await page.getByText("API 키 붙여넣기", { exact: true }).click(); // 카드를 누름 (라디오는 카드 안에 숨어 있음)
   await page.getByRole("textbox", { name: "키", exact: true }).fill("  bad key with spaces  ");
   await visible('button:has-text("저장")').click();
   await visible("text=빈칸·한글이 들어 있어요").waitFor();

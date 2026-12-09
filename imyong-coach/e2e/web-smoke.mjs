@@ -81,7 +81,7 @@ try {
   check((await page.getByText("ChatGPT 구독으로 로그인").count()) > 0 && (await page.getByText("PC 앱에서").count()) > 0, "ChatGPT/local marked PC-only");
   await page.screenshot({ path: path.join(OUT, "web-mobile-setup.png") });
 
-  await page.getByRole("radio", { name: /OpenRouter로 로그인/ }).click();
+  await page.getByText("OpenRouter로 로그인 (Claude 등)", { exact: true }).click(); // 카드를 누름
   await page.getByRole("button", { name: "OpenRouter로 로그인" }).click();
   await page.waitForURL("**/setup?connected=openrouter*", { timeout: 30_000 }).catch(() => {});
   await page.getByText("OpenRouter 연결됨").waitFor({ timeout: 30_000 });
