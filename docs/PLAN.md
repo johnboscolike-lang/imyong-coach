@@ -265,3 +265,26 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 2. 새 분석 화면의 시간 조건 빠른 고르기(10분·15분…)·고급 설정 안쪽 입력칸도 Astryx로
 3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
 4. 서명·자동 업데이트(비용이 생기면), Vercel Git 자동 배포 연결
+
+## 10. v1.3.0 결정 (2026-12-10, 휴대폰 다듬기 + Astryx 남은 칸)
+
+| 결정 | 고른 것 | 이유 | 출처 |
+| --- | --- | --- | --- |
+| 시간 빠른 고르기(새 분석) | **ToggleButtonGroup**(하나만 · 다시 누르면 비움) + 평가원 10분형은 ToggleButton. 고른 칸은 남색 바탕·흰 글자(`globals.css`의 `.astryx-toggle-button-group`) | Astryx 기본 '고름' 표시(옅은 회색)가 휴대폰 햇빛 아래에서 구분이 어려움 | [Astryx](https://astryx.atmeta.com) |
+| 연습 달력 | 기록 화면 맨 위 **한 달 7칸 달력**(GitHub식 몇 주 줄 대신) — 360px에서 칸 44px. 칸 = `<td role=gridcell>` 안 버튼, 이름 '12월 8일 (화) 연습 2회 (오늘)', 키보드 ←/→·↑/↓·Home/End·PageUp/Down(한 칸만 Tab 정지점), 진하기 0·1·2·3+ 네 단계에 숫자도 함께. 색은 밝게·어둡게 따로(`--heat-*`, 모두 6:1 이상). 연속 연습일·이번 달 횟수 | 몇 주 줄 히트맵은 휴대폰에서 칸이 18px 안팎으로 작아짐. 오늘 아직 안 했으면 어제까지 이어진 날을 연속으로 셈(`src/lib/history/calendar.ts`, `test/calendar.test.mjs`) | [WAI-ARIA Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) |
+| 아래 시트 | **Astryx BottomSheet**를 감싼 `ui/Sheet`(보이는 제목 + 휴대폰 '뒤로'로 닫기: 열 때 같은 주소 기록 하나를 쌓고 popstate로 닫음). 확인 창은 `useConfirm`(휴대폰 시트 · 큰 화면 AlertDialog). 기록·리포트의 ⋯ 메뉴는 MoreMenu `presentation="adaptive"` | 초점 가둠·Esc·끌어 내리기는 Astryx가 함. 닫힌 시트 안은 그리지 않아 같은 고르기가 두 벌 생기지 않음 | — |
+| 휴대폰에서 시트로 옮긴 것 | 분석 모델·채점 엔진(한 줄 요약 → 시트), 영상 가져오기(카메라 `capture` · 사진 보관함 `accept=video/*` · 파일), 기록 삭제·영상만 지우기 확인 | 첫 화면 스크롤 길이를 줄이고 한 손으로 고르게 | — |
+| 아래 동작 막대 | `ui/ActionBar`: 휴대폰은 탭 막대 바로 위(`bottom: 4.5rem + safe-area`), 큰 화면은 아래 16px. 화면마다 하나 — 분석 시작 · 실전 시작 · 구상 끝 → 바로 시작 | 엄지 영역에 다음 할 일 하나 | — |
+| 구상 타이머 | 큰 **시간 고리**(`exam/TimerRing`, 남은 몫만큼 고리, 1분/25% 남으면 주황, 30초/10% 남으면 빨강, 색은 0.5초에 걸쳐 바뀜). **문제는 고리 아래 `<details>`(처음 펼침)**. 고리가 위로 사라지면 머리글 아래 44px 불투명 시계(IntersectionObserver, 화면 읽기에서는 숨김 — 고리 쪽 `role=timer`만) | 예전 sticky 타이머 상자(약 300px, 반투명)가 스크롤할 때 문제 글을 덮음 | — |
+| 녹화 화면 | 휴대폰은 **화면 전체**(`fixed inset-0`, 같은 요소를 큰 화면에서는 2단으로 배치 — 한 벌만 있어 점검 선택자가 그대로), Astryx는 그 안에서만 어두운 테마. **wavesurfer.js 녹음 플러그인 `renderMicStream`**으로 녹화 스트림의 소리 물결만 그림(녹음·트랙은 건드리지 않음), 정지 버튼 80px | 시험장처럼 화면 하나에 집중 | [wavesurfer.js](https://wavesurfer.xyz) |
+| 리포트 | 패널을 옆으로 밀면 이전·다음 탭(Motion drag, 손가락 화면에서만, 가로 스크롤 표·입력칸·영상에서 시작하면 밀지 않음). 채점 근거는 `EvidenceChip`(누르면 그 시각으로 영상 이동, 44px), 대체 답변은 위아래로 겹친 카드(내 답변 위에 고친 답변) | 탭 줄만 옆으로 미는 것보다 한 손으로 넘기기 쉬움. 탭 줄 자체도 옆으로 밀림(Astryx) | [Motion drag](https://motion.dev/docs/react-drag) |
+| 가장 약한 영역 추이 | Recharts 꺾은선(계열 하나라 범례 없음, 제목이 이름, 2px 선·8px 점·목표 4점 점선, 휴대폰 높이 176px). 색 `--chart-accent` 밝게 #3a5cae · 어둡게 #7c93e6(어두운 바탕 명도 범위·대비 검사 통과) | PLAN 9절 남은 일 1 | [Recharts](https://recharts.org) |
+| 움직임 | `MotionConfig reducedMotion="user"`, 화면 전환은 `app/template.tsx`(처음 연 화면은 움직이지 않음 — 서버 그림 그대로), 아래 탭의 알약은 `layoutId`, 누름은 `.press`(scale .96). '동작 줄이기'면 globals.css의 규칙이 CSS 움직임도 끔 | — | — |
+| 휴대폰 글자·여백 | 본문 16px 바탕·keep-all·줄 간격 1.6 유지, 휴대폰 h1 26px, 제목 `text-wrap: balance`, 숫자 입력칸 16px(아이폰 확대 방지), `overflow-x: clip`(sticky 유지), 머리글 safe-area | — | — |
+| 아직 손대지 않은 손수 만든 버튼 | 문제 보관함(ProblemBar)·웹캠 녹화·진행 카드·다시 연습 화면·휴대폰 쪽 화면 등 약 70개. 저장 공간 일괄 정리 확인은 아직 `window.confirm` | 점검 선택자가 많이 걸려 있어 다음 판에서 화면별로 | — |
+
+### 남은 일 (v1.4 이후)
+1. 위 '아직 손대지 않은 손수 만든 버튼'을 Astryx Button으로 (e2e 선택자 함께)
+2. 리포트 영상: 휴대폰에서 근거 칩을 누르면 아래로 스크롤하는 대신 떠 있는 작은 플레이어
+3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
+4. 서명·자동 업데이트(비용이 생기면)

@@ -1,7 +1,7 @@
 {
   "name": "imyong-coach-desktop",
   "productName": "Imyong Coach",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "임용 2차 심층면접·수업실연 연습 영상을 AI 채점표로 분석하는 데스크톱 앱",
   "author": "imyong-coach",
   "license": "MIT",

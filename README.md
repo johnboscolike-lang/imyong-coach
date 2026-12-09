@@ -4,6 +4,16 @@
 
 **[⬇️ 설치 파일 받기 (Windows · Mac)](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)** · **[📱 웹·휴대폰에서 바로](https://imyong-coach-ten.vercel.app)** · [문제 알리기](https://github.com/johnboscolike-lang/imyong-coach/issues)
 
+### 📱 휴대폰에서 (v1.3)
+<p>
+  <img src="docs/screenshots/phone/home-390-light.png" alt="휴대폰 첫 화면: 연습 흐름, 평가 모드, 아래 AI 분석 시작 막대와 탭 막대" width="16%">
+  <img src="docs/screenshots/phone/sheet-390-light.png" alt="아래에서 올라온 AI 분석 설정 시트: 분석 모델과 채점 엔진 고르기" width="16%">
+  <img src="docs/screenshots/phone/exam-390-light.png" alt="실전 구상 타이머: 큰 시간 고리와 그 아래 접을 수 있는 문항, 아래 '구상 끝 — 바로 시작' 막대" width="16%">
+  <img src="docs/screenshots/phone/recording-390-dark.png" alt="전체 화면 녹화: 시간 고리, 마이크 소리 물결, 큰 정지 버튼" width="16%">
+  <img src="docs/screenshots/phone/report-390-light.png" alt="휴대폰 리포트: 점수, 가장 보완할 영역과 다음 연습, 옆으로 넘기는 탭" width="16%">
+  <img src="docs/screenshots/phone/history-390-dark.png" alt="기록: 연습 달력과 연속 연습일(어두운 화면)" width="16%">
+</p>
+
 <p>
   <img src="docs/screenshots/desktop-light-setup.png" alt="AI 연결 화면: ChatGPT 구독 로그인, OpenRouter 로그인, API 키, 내 PC 무료 모델" width="49%">
   <img src="docs/screenshots/desktop-light-report.png" alt="피드백 리포트: 종합 점수, 영역별 점수, 총평" width="49%">
@@ -42,6 +52,7 @@
 - **휴대폰 연결**: PC 화면의 QR을 찍으면 같은 Wi-Fi의 휴대폰 카메라로 찍은 답변·녹음·구상 메모 사진이 PC로 바로 옴 (인터넷에 올리지 않음)
 - **기록**: 점수 변화 그래프, 세부 기준별 변화, 다음 연습 계획, 지난 피드백 반영 확인, 구간 다시 연습
 - **리포트 첫 화면**: 점수와 **가장 보완할 영역 · 다음 연습 1순위**가 휴대폰 첫 화면에, 영역별 막대·균형 레이더, 내 답변 ↔ 고친 답변 나란히 비교
+- **휴대폰(v1.3)**: 크고 차분한 구상 시간 고리(문제는 아래에서 접고 펼침), 전체 화면 녹화와 실시간 소리 물결, 연습 달력·연속 연습일·가장 약한 영역 추이, 아래에서 올라오는 시트(모델·영상 가져오기·삭제 확인), 엄지 영역의 동작 막대, 옆으로 넘기는 리포트 탭
 - 말 속도·군말·멈춤 지표, 자기 채점 비교, 인쇄·PDF, 다크 모드
 
 | | |
