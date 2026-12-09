@@ -75,6 +75,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
+          # 설치 파일만 (실행 점검 결과물 launch-check-*는 Release에 올리지 않음)
+          pattern: installers-*
           path: installers
           merge-multiple: true
       - name: 릴리스 만들기 · 설치 파일 올리기
