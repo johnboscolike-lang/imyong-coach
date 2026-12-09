@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { ArrowDown, ArrowUp, FolderOpen, History } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { TimestampButton } from "@/components/report/TimestampButton";
+import { EvidenceChip } from "@/components/report/TimestampButton";
 import { FOLLOW_UP_STATUS_META } from "@/lib/constants";
 import { useHistoryStore } from "@/lib/history/store";
 import { openRecord } from "@/lib/history/viewer";
@@ -90,9 +90,8 @@ export function FollowUpCard({ followUp, currentOverall }: { followUp: FollowUp;
                   <span className="text-xs text-slate-500">{item.source}</span>
                 </div>
                 <p className="mt-1 text-sm font-medium text-slate-800">{item.point}</p>
-                <div className="mt-1.5 flex flex-wrap items-start gap-2">
-                  <TimestampButton start={item.at} />
-                  <p className="min-w-0 flex-1 text-sm leading-relaxed text-slate-600">{item.evidence}</p>
+                <div className="mt-1.5">
+                  <EvidenceChip at={item.at} quote={item.evidence} />
                 </div>
               </div>
             </li>

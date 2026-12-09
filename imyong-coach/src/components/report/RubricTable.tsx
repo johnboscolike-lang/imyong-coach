@@ -1,7 +1,7 @@
 import { ClipboardList } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ScorePips } from "@/components/report/ScorePips";
-import { TimestampButton } from "@/components/report/TimestampButton";
+import { EvidenceChip } from "@/components/report/TimestampButton";
 import { SCORE_MAX, SCORE_SCALE, TONE_CLASS, areaAverage, toneFor5, type Rubric } from "@/lib/rubrics";
 import type { RubricScores } from "@/lib/schema/report";
 
@@ -62,9 +62,8 @@ export function RubricTable({ rubric, scores }: { rubric: Rubric; scores: Rubric
                         </div>
                       </div>
                       {result?.evidence && (
-                        <div className="mt-2 flex flex-wrap items-start gap-2 rounded-lg bg-slate-50 px-3 py-2">
-                          <TimestampButton start={result.at} />
-                          <p className="min-w-0 flex-1 text-sm leading-relaxed text-slate-700">{result.evidence}</p>
+                        <div className="mt-2">
+                          <EvidenceChip at={result.at} quote={result.evidence} />
                         </div>
                       )}
                     </li>

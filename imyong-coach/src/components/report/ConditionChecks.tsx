@@ -1,6 +1,6 @@
 import { ListChecks } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { TimestampButton } from "@/components/report/TimestampButton";
+import { EvidenceChip } from "@/components/report/TimestampButton";
 import { CONDITION_STATUS_META } from "@/lib/constants";
 import type { ConditionCheck } from "@/lib/schema/report";
 
@@ -33,9 +33,8 @@ export function ConditionChecks({ checks }: { checks: ConditionCheck[] }) {
                       {meta.label}
                     </span>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-start gap-2">
-                    <TimestampButton start={check.at} />
-                    <p className="min-w-0 flex-1 text-sm leading-relaxed text-slate-600">{check.evidence}</p>
+                  <div className="mt-1.5">
+                    <EvidenceChip at={check.at} quote={check.evidence} />
                   </div>
                 </div>
               </li>

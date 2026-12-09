@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Button } from "@astryxdesign/core/Button";
+import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { ArrowLeft, ClipboardPen, FileJson, FolderOpen, History, Info, LoaderCircle, Video, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useDragControls, useReducedMotion } from "motion/react";
+import { useIsTouch } from "@/lib/useIsPhone";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import { AlternativeList } from "@/components/report/AlternativeList";
 import { ConditionChecks } from "@/components/report/ConditionChecks";
@@ -198,35 +201,25 @@ function SavedRecordDashboard({ viewing }: { viewing: ViewingRecord }) {
           e.target.value = "";
         }}
       />
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          title="그때 분석한 원본 영상을 고르면 부드럽게 재생됩니다"
-          className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          <Video className="size-3.5" aria-hidden /> 원본 영상 연결
-        </button>
-        <button
-          type="button"
-          onClick={() => downloadHistoryFile([record], `imyong-report-${record.mode}`)}
-          className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          <FileJson className="size-3.5" aria-hidden /> JSON 내보내기
-        </button>
-        <Link
-          href="/history"
-          className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          <History className="size-3.5" aria-hidden /> 기록 목록
-        </Link>
-        <button
-          type="button"
-          onClick={closeRecord}
-          className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-white"
-        >
-          <X className="size-3.5" aria-hidden /> 닫기
-        </button>
+      {/* 큰 화면: 버튼 네 개 · 휴대폰: ⋯ 메뉴(아래 시트) + 닫기 */}
+      <div className="hidden flex-wrap gap-1.5 sm:flex">
+        <Button label="원본 영상 연결" size="sm" tooltip="그때 분석한 원본 영상을 고르면 부드럽게 재생됩니다" icon={<Video className="size-3.5" aria-hidden />} onClick={() => fileInput.current?.click()} />
+        <Button label="JSON 내보내기" size="sm" icon={<FileJson className="size-3.5" aria-hidden />} onClick={() => downloadHistoryFile([record], `imyong-report-${record.mode}`)} />
+        <Button label="기록 목록" size="sm" href="/history" as={Link} icon={<History className="size-3.5" aria-hidden />} />
+        <Button label="닫기" size="sm" variant="ghost" icon={<X className="size-3.5" aria-hidden />} onClick={closeRecord} />
+      </div>
+      <div className="flex items-center gap-1 sm:hidden">
+        <MoreMenu
+          label="이 기록 더 보기"
+          presentation="adaptive"
+          alignment="end"
+          items={[
+            { label: "원본 영상 연결", icon: <Video className="size-4" aria-hidden />, onClick: () => fileInput.current?.click() },
+            { label: "JSON 내보내기", icon: <FileJson className="size-4" aria-hidden />, onClick: () => downloadHistoryFile([record], `imyong-report-${record.mode}`) },
+            { label: "기록 목록", icon: <History className="size-4" aria-hidden />, href: "/history" },
+          ]}
+        />
+        <Button label="기록 닫기" isIconOnly variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={closeRecord} />
       </div>
     </div>
   );
@@ -398,14 +391,9 @@ function WaitingPanel({
           멈춰요)
         </p>
         {!showSelf && (
-          <button
-            type="button"
-            onClick={open}
-            className="mt-3 flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-indigo-700 shadow-sm ring-1 ring-indigo-200 hover:bg-indigo-50"
-          >
-            <ClipboardPen className="size-4" aria-hidden />
-            {selfDone ? "자기 채점 다시 보기" : "기다리는 동안 자기 채점하기"}
-          </button>
+          <span className="mt-3 inline-flex">
+            <Button label={selfDone ? "자기 채점 다시 보기" : "기다리는 동안 자기 채점하기"} icon={<ClipboardPen className="size-4" aria-hidden />} onClick={open} />
+          </span>
         )}
       </Card>
       {showSelf && <SelfScorePanel rubric={getRubric(mode)} selfScore={self.score} canScore={self.canScore} aiScores={null} />}
@@ -438,7 +426,11 @@ function ReportTabs({
   initialTab?: TabId;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
+  /** 옮겨 간 방향(-1 왼쪽 탭, 1 오른쪽 탭) — 새 패널이 그쪽에서 밀려 들어옴 */
+  const [dir, setDir] = useState(0);
   const reduce = useReducedMotion();
+  const touch = useIsTouch();
+  const drag = useDragControls();
 
   // 진행 카드의 "기다리는 동안 자기 채점하기" 등에서 탭 전환
   useEffect(() => {
@@ -482,19 +474,52 @@ function ReportTabs({
   // '지난 피드백' 탭은 종합 바로 다음
   const tabs = [modeTabs[0], ...followUpTab, ...modeTabs.slice(1)];
   const current = tabs.some((t) => t.id === tab) ? tab : "overview";
+  const index = tabs.findIndex((t) => t.id === current);
+  const select = (id: TabId) => {
+    setDir(Math.sign(tabs.findIndex((t) => t.id === id) - index));
+    setTab(id);
+  };
+  const step = (d: number) => {
+    const next = tabs[index + d];
+    if (next) select(next.id);
+  };
 
   return (
     <div className="min-w-0 space-y-4">
-      <Tabs tabs={tabs} value={current} onChange={setTab} label="리포트 항목" idPrefix="report" />
+      <Tabs tabs={tabs} value={current} onChange={select} label="리포트 항목" idPrefix="report" />
+      {touch && (
+        <p className="-mt-2 text-center text-xs text-slate-500" aria-hidden>
+          ← 옆으로 밀어 이전·다음 항목 ({index + 1}/{tabs.length}) →
+        </p>
+      )}
+      {/* 휴대폰: 패널을 옆으로 밀어 이전·다음 탭 (세로 스크롤·표 가로 스크롤·입력칸은 그대로) */}
       <motion.div
         key={current}
         role="tabpanel"
         id="report-panel"
         aria-labelledby={`report-tab-${current}`}
         className="space-y-6"
-        initial={reduce ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
+        initial={reduce ? false : { opacity: 0, x: dir * 48, y: dir ? 0 : 8 }}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
+        drag={touch ? "x" : false}
+        dragListener={false}
+        dragControls={drag}
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.2}
+        dragSnapToOrigin
+        style={touch ? { touchAction: "pan-y" } : undefined}
+        onPointerDown={(e) => {
+          if (!touch) return;
+          const t = e.target as HTMLElement;
+          if (t.closest(".overflow-x-auto, input, textarea, select, video, [role=slider], [data-no-swipe]")) return;
+          drag.start(e);
+        }}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -72 || info.velocity.x < -520) step(1);
+          else if (info.offset.x > 72 || info.velocity.x > 520) step(-1);
+        }}
       >
         {current === "overview" && (
           <>

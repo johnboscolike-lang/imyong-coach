@@ -35,33 +35,33 @@ export function AlternativeList({ alternatives, mode }: { alternatives: Alternat
               <TimestampButton start={alt.at} />
             </div>
 
-            {/* 내 답변 vs 고친 답변: 넓은 화면에서는 나란히, 휴대폰에서는 위아래 */}
-            <div className="grid gap-1.5 md:grid-cols-2 md:gap-3">
-            <div className="rounded-lg bg-rose-50 px-3.5 py-2.5">
-              <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-rose-600">
-                <Quote className="size-3" aria-hidden /> 내 답변 (기존 표현)
-              </p>
-              <p className="text-sm text-rose-900">“{alt.original}”</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-rose-800/80">
-                <span className="font-semibold">왜 바꿔야 할까요? </span>
-                {alt.problem}
-              </p>
-            </div>
-            <div className="flex justify-center py-1.5 text-slate-300 md:hidden">
-              <ArrowDown className="size-4" aria-hidden />
-            </div>
-            <div className="rounded-lg bg-emerald-50 px-3.5 py-2.5">
-              <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                <WandSparkles className="size-3" aria-hidden /> 고친 {altLabel}
-              </p>
-              <p className="text-sm font-medium text-emerald-950">“{alt.alternative}”</p>
-              {alt.why && (
-                <p className="mt-1.5 text-xs leading-relaxed text-emerald-900/80">
-                  <span className="font-semibold">왜 더 나은가요? </span>
-                  {alt.why}
+            {/* 내 답변 → 고친 답변: 휴대폰은 위아래로 겹친 카드(고친 답변이 위에 올라옴), 넓은 화면은 나란히 */}
+            <div className="relative grid md:grid-cols-2 md:gap-3">
+              <div className="rounded-xl bg-rose-50 px-3.5 pb-6 pt-2.5 ring-1 ring-rose-100 md:pb-2.5">
+                <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-rose-700">
+                  <Quote className="size-3" aria-hidden /> 내 답변 (기존 표현)
                 </p>
-              )}
-            </div>
+                <p className="text-sm text-rose-950 line-through decoration-rose-300/70 decoration-1">“{alt.original}”</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-rose-900/90">
+                  <span className="font-semibold">왜 바꿔야 할까요? </span>
+                  {alt.problem}
+                </p>
+              </div>
+              <div className="relative z-10 -mt-3 mx-1.5 rounded-xl bg-emerald-50 px-3.5 py-2.5 shadow-md shadow-emerald-900/10 ring-1 ring-emerald-200 md:mx-0 md:mt-0 md:shadow-none">
+                <span className="absolute -top-3 left-1/2 grid size-6 -translate-x-1/2 place-items-center rounded-full bg-white text-emerald-600 shadow ring-1 ring-emerald-200 md:hidden" aria-hidden>
+                  <ArrowDown className="size-3.5" />
+                </span>
+                <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  <WandSparkles className="size-3" aria-hidden /> 고친 {altLabel}
+                </p>
+                <p className="text-[15px] font-medium leading-relaxed text-emerald-950">“{alt.alternative}”</p>
+                {alt.why && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-emerald-900/90">
+                    <span className="font-semibold">왜 더 나은가요? </span>
+                    {alt.why}
+                  </p>
+                )}
+              </div>
             </div>
 
             {alt.variants && alt.variants.length > 0 && (
