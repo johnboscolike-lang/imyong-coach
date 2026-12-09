@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useRouter } from "next/navigation";
 import { Mic } from "lucide-react";
 import { loadTailQuestion } from "@/lib/sample";
@@ -11,15 +12,16 @@ import { loadTailQuestion } from "@/lib/sample";
 export function TailPracticeButton({ question, base }: { question: string; base: string }) {
   const router = useRouter();
   return (
-    <button
-      type="button"
-      onClick={() => {
-        loadTailQuestion(question, base);
-        router.push("/exam");
-      }}
-      className="mt-2 ml-5.5 inline-flex min-h-9 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-50 print:hidden"
-    >
-      <Mic className="size-3.5" aria-hidden /> 이 질문으로 즉답 연습 (2분)
-    </button>
+    <span className="mt-2 ml-5.5 inline-flex print:hidden">
+      <Button
+        label="이 질문으로 즉답 연습 (2분)"
+        size="sm"
+        icon={<Mic className="size-3.5" aria-hidden />}
+        onClick={() => {
+          loadTailQuestion(question, base);
+          router.push("/exam");
+        }}
+      />
+    </span>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Repeat2 } from "lucide-react";
@@ -20,18 +21,17 @@ export function PracticeButton({ target }: { target: PracticeTarget }) {
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button
-        type="button"
+      <Button
+        label="이 장면 다시 연습"
+        size="sm"
+        icon={<Repeat2 className="size-3.5" aria-hidden />}
         onClick={() => {
           const source = currentPracticeSource();
           if (!source) return;
           useSessionStore.getState().setPractice({ ...source, target });
           router.push("/practice");
         }}
-        className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
-      >
-        <Repeat2 className="size-3.5" aria-hidden /> 이 장면 다시 연습
-      </button>
+      />
       {last && (
         <span className="text-xs text-slate-500">
           다시 연습 {attempts.length}회 · 최근{" "}

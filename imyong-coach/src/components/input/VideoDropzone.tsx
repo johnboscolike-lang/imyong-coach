@@ -3,7 +3,11 @@
 import { audioToVideo, isAudioFile } from "@/lib/ffmpeg/audioToVideo";
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { Camera, CircleAlert, FileVideo, LoaderCircle, Trash2, Upload } from "lucide-react";
+import { Camera, CircleAlert, FileVideo, FolderOpen, Images, LoaderCircle, Trash2, Upload } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { Sheet } from "@/components/ui/Sheet";
+import { useIsTouch } from "@/lib/useIsPhone";
 import { MAX_VIDEO_SECONDS } from "@/lib/constants";
 import { formatBytes, formatSeconds } from "@/lib/format";
 import { useSessionStore } from "@/lib/store";
@@ -14,6 +18,14 @@ export function VideoDropzone() {
   const setVideo = useSessionStore((s) => s.setVideo);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const touch = useIsTouch();
+  const [sourceOpen, setSourceOpen] = useState(false);
+  /** 휴대폰: 시트를 닫은 뒤 고르기 창을 엶 (시트가 열린 채로 파일 창을 띄우면 일부 브라우저가 막음) */
+  const pickFrom = (ref: React.RefObject<HTMLInputElement | null>) => {
+    setSourceOpen(false);
+    setTimeout(() => ref.current?.click(), 0);
+  };
   const dragDepth = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -88,6 +100,33 @@ export function VideoDropzone() {
     />
   );
 
+  // 휴대폰 사진 보관함: 카메라 없이 '사진·동영상' 목록이 바로 열림
+  const galleryInput = (
+    <input
+      ref={galleryRef}
+      type="file"
+      accept="video/*"
+      aria-label="사진 보관함에서 영상 고르기"
+      className="sr-only"
+      tabIndex={-1}
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) void handleFile(file);
+        e.target.value = "";
+      }}
+    />
+  );
+
+  const sourceSheet = (
+    <Sheet isOpen={sourceOpen} onOpenChange={setSourceOpen} title="영상 가져오기" description="연습 영상이나 녹음(m4a·mp3)을 어디서 가져올까요? 최대 15분">
+      <div className="grid gap-2">
+        <SourceButton icon={Camera} title="카메라로 찍기" note="카메라 앱이 열려요 · 흔들림 보정·화질이 가장 좋아요" onClick={() => pickFrom(cameraRef)} />
+        <SourceButton icon={Images} title="사진 보관함에서" note="이미 찍어 둔 연습 영상" onClick={() => pickFrom(galleryRef)} />
+        <SourceButton icon={FolderOpen} title="파일에서" note="파일 앱·드라이브의 영상이나 녹음 파일" onClick={() => pickFrom(inputRef)} />
+      </div>
+    </Sheet>
+  );
+
   if (video && video.source === "upload") {
     return (
       <div className="space-y-3">
@@ -102,23 +141,13 @@ export function VideoDropzone() {
               {video.durationSec !== null && ` · ${formatSeconds(video.durationSec)}`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
-          >
-            교체
-          </button>
-          <button
-            type="button"
-            onClick={() => setVideo(null)}
-            aria-label="영상 삭제"
-            className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <Trash2 className="size-4" />
-          </button>
+          <Button label="교체" size="sm" variant="ghost" onClick={() => (touch ? setSourceOpen(true) : inputRef.current?.click())} />
+          <Button label="영상 삭제" size="sm" variant="ghost" isIconOnly icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setVideo(null)} />
         </div>
         {warning && <Notice tone="warn">{warning}</Notice>}
+        {cameraInput}
+        {galleryInput}
+        {sourceSheet}
       </div>
     );
   }
@@ -127,9 +156,13 @@ export function VideoDropzone() {
     <div className="space-y-3">
       {fileInput}
       {cameraInput}
+      {galleryInput}
+      {sourceSheet}
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
+        data-sheet-trigger={touch ? "" : undefined}
+        aria-haspopup={touch ? "dialog" : undefined}
+        onClick={() => (touch ? setSourceOpen(true) : inputRef.current?.click())}
         onDragEnter={(e) => {
           e.preventDefault();
           dragDepth.current += 1;
@@ -149,7 +182,7 @@ export function VideoDropzone() {
         }}
         disabled={checking}
         className={clsx(
-          "flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 text-center transition-colors",
+          "press flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 text-center transition-colors",
           isDragging
             ? "border-indigo-500 bg-indigo-50 text-indigo-700"
             : "border-slate-300 bg-slate-50/60 text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/40",
@@ -164,21 +197,32 @@ export function VideoDropzone() {
         )}
         <span>
           <span className="block font-medium text-slate-800">
-            {checking ? "영상 정보를 확인하는 중…" : "영상을 끌어다 놓거나 클릭해서 선택"}
+            {checking ? "영상 정보를 확인하는 중…" : touch ? "영상 가져오기" : "영상을 끌어다 놓거나 클릭해서 선택"}
           </span>
-          <span className="mt-1 block text-xs text-slate-500">MP4 · MOV · WebM / 최대 15분</span>
+          <span className="mt-1 block text-xs text-slate-500">{touch ? "카메라 · 사진 보관함 · 파일 / 최대 15분" : "MP4 · MOV · WebM / 최대 15분"}</span>
         </span>
       </button>
-      <button
-        type="button"
-        onClick={() => cameraRef.current?.click()}
-        disabled={checking}
-        className="hidden min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 pointer-coarse:flex"
-      >
-        <Camera className="size-4" aria-hidden /> 휴대폰 카메라로 찍기
-      </button>
+      {touch && (
+        <Button label="휴대폰 카메라로 찍기" size="lg" isDisabled={checking} icon={<Camera className="size-4" aria-hidden />} onClick={() => cameraRef.current?.click()} className="w-full" />
+      )}
       {error && <Notice tone="error">{error}</Notice>}
     </div>
+  );
+}
+
+function SourceButton({ icon: Icon, title, note, onClick }: { icon: typeof Camera; title: string; note: string; onClick: () => void }) {
+  return (
+    <ClickableCard label={title} onClick={onClick} padding={3} variant="muted" className="press">
+      <span className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-indigo-600 ring-1 ring-slate-200">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold text-slate-900">{title}</span>
+          <span className="block text-xs text-slate-500">{note}</span>
+        </span>
+      </span>
+    </ClickableCard>
   );
 }
 

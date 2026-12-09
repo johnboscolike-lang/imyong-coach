@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId } from "react";
-import clsx from "clsx";
-import { Timer } from "lucide-react";
+import { Sparkles, Timer } from "lucide-react";
+import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
 import { useSessionStore } from "@/lib/store";
 import { TIME_PRESETS, loadSavedTimeLimits, saveTimeLimits } from "@/lib/timeLimits";
 
@@ -41,21 +41,17 @@ export function TimeLimitInput() {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <button
-              type="button"
-              aria-pressed={t.preparedMin === 4 && t.instantMin === 5}
-              onClick={() => setTimeLimits({ preparedMin: 4, instantMin: 5 })}
-              className={clsx(
-                "rounded-full px-2.5 py-2 font-medium ring-1 sm:py-1 transition-colors",
-                t.preparedMin === 4 && t.instantMin === 5
-                  ? "bg-indigo-600 text-white ring-indigo-600"
-                  : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
-              )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <ToggleButton
+              label="평가원 10분형 (구상형 1문항 4분 · 즉답형 2문항 각 2분 30초)"
+              isPressed={t.preparedMin === 4 && t.instantMin === 5}
+              onPressedChange={(on) => setTimeLimits(on ? { preparedMin: 4, instantMin: 5 } : { preparedMin: null, instantMin: null })}
+              icon={<Sparkles className="size-4" aria-hidden />}
+              className="toggle-strong"
             >
-              평가원 10분형 (구상형 1문항 4분 · 즉답형 2문항 각 2분 30초)
-            </button>
-            <span className="text-slate-500">지역마다 달라요 (예: 경기 15분)</span>
+              평가원 10분형
+            </ToggleButton>
+            <span className="text-xs text-slate-500">구상형 4분 · 즉답형 2문항 각 2분 30초 · 지역마다 달라요 (예: 경기 15분)</span>
           </div>
           <MinuteField
             label="구상형 답변 시간"
@@ -110,44 +106,41 @@ function MinuteField({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <label htmlFor={id} className="w-36 shrink-0 text-sm text-slate-700">
+    <div className="grid gap-2 sm:grid-cols-[9rem_1fr] sm:items-center sm:gap-x-3">
+      <label htmlFor={id} className="text-sm font-medium text-slate-700">
         {label}
-        {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+        {hint && <span className="block text-xs font-normal text-slate-500">{hint}</span>}
       </label>
-      <div className="flex items-center gap-1.5">
-        <input
-          id={id}
-          type="number"
-          inputMode="decimal"
-          min={0.5}
-          max={180}
-          step={0.5}
-          value={value ?? ""}
-          onChange={(e) => {
-            const v = e.target.value === "" ? null : Number(e.target.value);
-            onChange(v !== null && Number.isFinite(v) && v > 0 ? v : null);
-          }}
-          placeholder="-"
-          className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-        />
-        <span className="text-sm text-slate-500">분</span>
-      </div>
-      <div className="flex gap-1" role="group" aria-label={`${label} 빠른 선택`}>
-        {presets.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={value === p}
-            onClick={() => onChange(value === p ? null : p)}
-            className={clsx(
-              "rounded-full px-2.5 py-2 text-xs font-medium ring-1 sm:py-1 transition-colors",
-              value === p ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
-            )}
-          >
-            {p}분
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1.5">
+          <input
+            id={id}
+            type="number"
+            inputMode="decimal"
+            min={0.5}
+            max={180}
+            step={0.5}
+            value={value ?? ""}
+            onChange={(e) => {
+              const v = e.target.value === "" ? null : Number(e.target.value);
+              onChange(v !== null && Number.isFinite(v) && v > 0 ? v : null);
+            }}
+            placeholder="-"
+            className="h-10 w-20 rounded-lg border border-slate-300 bg-white px-2.5 text-right text-base tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm"
+          />
+          <span className="text-sm text-slate-500">분</span>
+        </span>
+        {/* Astryx ToggleButtonGroup: 하나만 고름, 고른 것을 다시 누르면 비움. 손가락이면 누르는 곳이 44px까지 넓어짐 */}
+        <ToggleButtonGroup
+          label={`${label} 빠른 선택`}
+          value={value === null ? null : String(value)}
+          onChange={(v) => onChange(typeof v === "string" ? Number(v) : null)}
+          className="rounded-xl bg-slate-100 p-0.5"
+        >
+          {presets.map((p) => (
+            <ToggleButton key={p} value={String(p)} label={`${p}분`} />
+          ))}
+        </ToggleButtonGroup>
       </div>
     </div>
   );

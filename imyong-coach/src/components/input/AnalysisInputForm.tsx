@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { Button } from "@astryxdesign/core/Button";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { CircleCheck, FileText, History, Sparkles, Timer, Video } from "lucide-react";
+import { ChevronRight, CircleCheck, Cpu, FileText, History, Sparkles, Timer, Video } from "lucide-react";
+import { ActionBar } from "@/components/ui/ActionBar";
+import { Sheet } from "@/components/ui/Sheet";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { CompareWithPrevious } from "@/components/input/CompareWithPrevious";
 import { AdvancedSettings } from "@/components/input/AdvancedSettings";
@@ -62,10 +66,12 @@ export function AnalysisInputForm() {
         <CardHeader step={1} title="평가 모드" description="연습한 시험 유형을 고르면 분석 기준이 달라집니다." />
         <div className="space-y-5 p-5">
           <ModeToggle />
-          <div className="border-t border-slate-100 pt-4">
+          {/* 휴대폰: 모델·엔진은 한 줄 요약 + 아래 시트에서 바꾸기 */}
+          <AiSummary />
+          <div className="hidden border-t border-slate-100 pt-4 sm:block">
             <ModelPicker />
           </div>
-          <div className="border-t border-slate-100 pt-4">
+          <div className="hidden border-t border-slate-100 pt-4 sm:block">
             <EnginePicker />
           </div>
           <div className="border-t border-slate-100 pt-4">
@@ -112,8 +118,7 @@ export function AnalysisInputForm() {
         </Card>
       </div>
 
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 sm:bottom-4">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:p-4">
+      <ActionBar label="분석 시작하기" className="justify-between">
           {/* 휴대폰: 화면을 덜 가리도록 한 줄 (꼭 필요한 영상 상태만) */}
           <p className={clsx("flex items-center gap-1.5 text-sm sm:hidden", hasVideo ? "text-slate-700" : "text-slate-500")}>
             {hasVideo ? <CircleCheck className="size-4 text-emerald-500" aria-hidden /> : <Video className="size-4 text-amber-500" aria-hidden />}
@@ -142,8 +147,50 @@ export function AnalysisInputForm() {
               icon={<Sparkles className={clsx("size-4", running && "animate-pulse")} aria-hidden />}
             />
           </div>
+      </ActionBar>
+    </div>
+  );
+}
+
+/** 휴대폰: 지금 고른 분석 모델·채점 엔진 한 줄 → 누르면 아래 시트에서 고르기 */
+function AiSummary() {
+  const [open, setOpen] = useState(false);
+  const phone = useIsPhone();
+  const config = useSessionStore((s) => s.serverConfig);
+  const choice = useSessionStore((s) => s.modelChoice);
+  const engineId = useSessionStore((s) => s.engine);
+  // 큰 화면은 위에 고르기 칸이 그대로 있으므로 그리지 않음 (같은 고르기가 두 벌 생기지 않게)
+  if (!config || !phone) return null;
+  const model = config.options.find((o) => o.id === choice);
+  const engine = config.engines?.find((e) => e.id === engineId);
+  return (
+    <div className="border-t border-slate-100 pt-4 sm:hidden">
+      <button
+        type="button"
+        data-sheet-trigger=""
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="press flex min-h-14 w-full items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-left ring-1 ring-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      >
+        <Cpu className="size-5 shrink-0 text-indigo-600" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-medium text-slate-500">AI 분석 설정</span>
+          <span className="block truncate font-semibold text-slate-900">
+            {model ? `${model.label} ${model.badge}` : "모델"} · {engine?.label ?? "Gemini"}
+          </span>
+        </span>
+        <span className="flex items-center text-sm font-medium text-indigo-700">
+          바꾸기 <ChevronRight className="size-4" aria-hidden />
+        </span>
+      </button>
+      <Sheet isOpen={open} onOpenChange={setOpen} title="AI 분석 설정" description="분석 모델과 채점 엔진을 고르면 바로 적용돼요." height="tall">
+        <div className="space-y-5">
+          <ModelPicker />
+          <div className="border-t border-slate-100 pt-4">
+            <EnginePicker />
+          </div>
         </div>
-      </div>
+      </Sheet>
     </div>
   );
 }

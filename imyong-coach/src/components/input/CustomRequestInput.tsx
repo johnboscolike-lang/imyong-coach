@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useId } from "react";
 import { MessageSquarePlus, Plus } from "lucide-react";
 import { MODE_META } from "@/lib/constants";
@@ -56,15 +57,7 @@ export function CustomRequestInput() {
         />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="예시 요청 넣기">
           {REQUEST_CHIPS[mode].map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={text.includes(chip)}
-              onClick={() => add(chip)}
-              className="flex items-center gap-1 rounded-full bg-white px-2.5 py-2 text-xs text-slate-600 sm:py-1 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <Plus className="size-3" aria-hidden /> {chip}
-            </button>
+            <Button key={chip} label={chip} size="sm" variant="ghost" isDisabled={text.includes(chip)} onClick={() => add(chip)} icon={<Plus className="size-3.5" aria-hidden />} />
           ))}
         </div>
         <p id={`${id}-help`} className="text-xs text-slate-500">

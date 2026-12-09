@@ -1,5 +1,6 @@
 "use client";
 
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Star } from "lucide-react";
@@ -17,19 +18,14 @@ export function ExemplarButton({ exemplar, mode }: { exemplar: Exemplar; mode: E
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <button
-        type="button"
-        aria-pressed={saved}
-        onClick={() => setFull(!useExemplarStore.getState().toggle(mode, exemplar))}
-        title="다음 분석 때 AI가 이 피드백의 문체·깊이를 참고해요"
-        className={clsx(
-          "flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ring-1",
-          saved ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
-        )}
-      >
-        <Star className={clsx("size-3.5", saved && "fill-amber-400 text-amber-500")} aria-hidden />
-        {saved ? "모범 예시로 저장됨" : "모범 예시로 저장"}
-      </button>
+      <ToggleButton
+        label={saved ? "모범 예시로 저장됨" : "모범 예시로 저장"}
+        size="sm"
+        isPressed={saved}
+        onPressedChange={() => setFull(!useExemplarStore.getState().toggle(mode, exemplar))}
+        tooltip="다음 분석 때 AI가 이 피드백의 문체·깊이를 참고해요"
+        icon={<Star className={clsx("size-3.5", saved && "fill-amber-400 text-amber-500")} aria-hidden />}
+      />
       {full && !saved && (
         <span role="alert" className="text-xs text-rose-600">
           {EXEMPLAR_MAX}개까지예요. 입력 화면의 &lsquo;모범 피드백 예시&rsquo;에서 하나를 빼 주세요.
