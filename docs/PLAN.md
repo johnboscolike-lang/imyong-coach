@@ -224,8 +224,21 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 ### 보안 검토 반영 (v1.0.0에 포함)
 읽기 전용 검토(f62b183..ad2dbc9)에서 critical·high 없음. medium 1건(가져간 휴대폰 파일 용량 회계·정리)과 low(켜기 동시 호출, `??`→`||`, hosted 운영자 정보 노출, 인증 요청 시간 제한, 키 가림 패턴, ChatGPT 저장 경합, 응답 확인, 프롬프트 주입 구분자, 공용 Wi-Fi 경고)를 모두 고침. 데스크톱: 외부 링크는 http/https만 열기, 창은 확인한 주소(127.0.0.1)만, 실행마다 새 표로 서버가 이 앱의 것인지 확인.
 
-### 남은 일 (v1.1 이후)
-1. Astryx 기반 화면 개편(리포트를 중심 화면으로: 발화 기록 하이라이트·근거 인용 → 영상 시각, 내 답변 vs 고친 답변 비교, 루브릭 레이더·진행 그래프, 꼬리 질문 드릴, Motion 미세 동작)
-2. Vercel 웹·모바일판(OpenRouter 로그인·본인 키, IndexedDB, PWA)
+## 8. v1.1.0 결정 (2026-12-10, Astryx 개편 + 웹·모바일판)
+
+| 결정 | 고른 것 | 이유 | 출처 |
+| --- | --- | --- | --- |
+| Astryx 쓰는 방식 | **미리 빌드된 `astryx.css` + 컴포넌트**(Badge·ProgressBar 등) + 우리 테마 `imyong`(neutral 확장, 남색 강조·Pretendard, `src/themes/imyong/`) | StyleX 컴파일러를 Next 16 Turbopack에 붙이지 않아도 됨. 템플릿(StyleX 소스 복사)은 컴파일러가 필요해 쓰지 않음. 0.7.x 베타라 기존 Tailwind 화면은 한 번에 갈아엎지 않고 리포트 중심 화면부터 옮김 | [Astryx](https://astryx.atmeta.com) |
+| 다크 모드 연결 | Astryx `Theme` 모드를 `html[data-theme]`(기존 토글)에 맞춤(`AstryxTheme.tsx`) | 토글 하나로 두 체계가 같이 바뀜 | — |
+| 리포트 첫 카드 | 점수 원 채우기(Motion, '동작 줄이기' 설정이면 바로 표시) · 영역별 막대(Astryx ProgressBar) · 영역 균형 레이더(Recharts) · **가장 보완할 영역** 배지 | "한눈에 어디부터 고칠지" | [Motion](https://motion.dev) · [Recharts](https://recharts.org) |
+| 대체 답변 | **내 답변(기존 표현) ↔ 고친 답변** 나란히(휴대폰은 위아래) | 무엇이 바뀌었는지 바로 보이게 | — |
+| 웹판 | Vercel Hobby, `NEXT_PUBLIC_APP_MODE=web` 빌드. 로그인은 **OpenRouter PKCE를 브라우저에서**, 키는 IndexedDB(추출 불가 WebCrypto 키로 암호화), AI 요청은 브라우저 → OpenRouter/Gemini 등으로 바로. 서버 DB·운영자 키 없음, CSP로 연결 대상 제한, PWA | 소유자 비용 0, 키가 사용자 기기 밖으로 안 나감 | [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth) |
+| 웹판에서 빠지는 것 | ChatGPT 구독 로그인·내 PC 모델·휴대폰 QR(모두 PC 앱 전용이라 화면에 'PC 앱에서' 표시) | 루프백 로그인·로컬 서버가 필요 | — |
+| Vercel 요금제 | Hobby(무료)는 **비상업 용도만** 허용. 유료화·광고를 붙이면 Pro로 옮겨야 함 | 약관 | [Vercel Hobby](https://vercel.com/docs/plans/hobby) |
+| 배포 주체 | 코디네이터 계정의 Vercel 프로젝트(`imyong-coach`, 루트 `imyong-coach/`). Git 자동 배포 연결은 실패해서 수동 배포 | 이 작업자는 배포하지 않음 | — |
+
+### 남은 일 (v1.2 이후)
+1. 발화 기록 하이라이트(근거 인용 → 영상 시각 이동), 기록 화면에 '가장 약한 영역' 추이
+2. 나머지 화면(입력·기록·설정)을 Astryx 컴포넌트로 옮기기
 3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
-4. 서명·자동 업데이트(비용이 생기면)
+4. 서명·자동 업데이트(비용이 생기면), Vercel Git 자동 배포 연결
