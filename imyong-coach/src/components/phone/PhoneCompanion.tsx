@@ -28,7 +28,7 @@ interface Status {
   url: string | null;
   qrSvg: string | null;
   expiresAt: number | null;
-  devices: { id: string; name: string; pairedAt: number; lastSeen: number }[];
+  devices: { id: string; name: string; ip: string; pairedAt: number; lastSeen: number }[];
   inbox: Item[];
 }
 
@@ -150,7 +150,7 @@ export function PhoneCompanion() {
                   {status.devices.map((d) => (
                     <li key={d.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
                       <span>
-                        {d.name} <span className="text-xs text-slate-500">· {new Date(d.pairedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 연결</span>
+                        {d.name} <span className="font-mono text-xs text-slate-500">{d.ip}</span> <span className="text-xs text-slate-500">· {new Date(d.pairedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })} 연결</span>
                       </span>
                       <button type="button" onClick={() => void act("revoke", () => post({ action: "revoke", deviceId: d.id }))} className="min-h-9 rounded-md px-2 text-xs text-rose-700 hover:bg-rose-50">
                         연결 끊기

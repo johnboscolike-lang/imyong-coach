@@ -27,18 +27,19 @@ test("QR 연결 코드: 1회용·10분 만료·틀린 코드 거부, 끊으면 �
   const t0 = 1_800_000_000_000;
   c.newPairing(t0);
   const code = c.state.pairing.token;
-  assert.equal(c.pair("wrong-code-wrong-code-xx", "폰", t0), null);
-  const sid = c.pair(code, "아이폰", t0 + 1000);
+  assert.equal(c.pair("wrong-code-wrong-code-xx", "폰", "192.168.0.7", t0), null);
+  const sid = c.pair(code, "아이폰", "192.168.0.7", t0 + 1000);
   assert.ok(sid);
   assert.notEqual(c.state.pairing.token, code, "한 번 쓰면 새 코드");
-  assert.equal(c.pair(code, "다른 폰", t0 + 2000), null, "같은 코드 재사용 불가");
-  const dev = c.deviceOf(sid, t0 + 3000);
+  assert.equal(c.pair(code, "다른 폰", "192.168.0.8", t0 + 2000), null, "같은 코드 재사용 불가");
+  const dev = c.deviceOf(sid, "192.168.0.7", t0 + 3000);
   assert.equal(dev.name, "아이폰");
+  assert.equal(c.deviceOf(sid, "192.168.0.66", t0 + 3000), null, "다른 주소에서 같은 쿠키로는 안 됨");
   c.newPairing(t0);
-  assert.equal(c.pair(c.state.pairing.token, "폰", t0 + c.PAIR_TTL_MS + 1), null, "만료");
+  assert.equal(c.pair(c.state.pairing.token, "폰", "192.168.0.7", t0 + c.PAIR_TTL_MS + 1), null, "만료");
   c.revokeDevice(dev.id);
-  assert.equal(c.deviceOf(sid, t0 + 4000), null, "연결 끊기");
-  assert.equal(c.deviceOf("nope", t0), null);
+  assert.equal(c.deviceOf(sid, "192.168.0.7", t0 + 4000), null, "연결 끊기");
+  assert.equal(c.deviceOf("nope", "192.168.0.7", t0), null);
 });
 
 test("연결 시도 제한: IP마다 분당 10회", () => {
@@ -51,6 +52,8 @@ test("연결 시도 제한: IP마다 분당 10회", () => {
 test("조각 업로드: 종류·크기 검사, 같은 조각 다시 보내기 OK, 순서 틀리면 다음 번호 안내, 다 와야 마무리", () => {
   assert.ok("error" in c.startUpload("d1", { name: "x", mime: "text/plain", size: 10, kind: "video" }));
   assert.ok("error" in c.startUpload("d1", { name: "x", mime: "video/mp4", size: 2e10, kind: "video" }));
+  assert.ok("error" in c.startUpload("d1", { name: "x.svg", mime: "image/svg+xml", size: 10, kind: "photo" }), "SVG 거부");
+  assert.ok("error" in c.startUpload("d1", { name: "x", mime: "video/mp4; codecs=x", size: 10, kind: "video" }), "매개변수 붙은 형식 거부");
   const { uploadId } = c.startUpload("d1", { name: "답변.mp4", mime: "video/mp4", size: 10, kind: "video" });
   assert.deepEqual(c.putChunk("d2", uploadId, 0, Buffer.from("hello")).status, 404, "다른 기기는 못 씀");
   assert.deepEqual(c.putChunk("d1", uploadId, 0, Buffer.from("hello")), { next: 1 });
@@ -62,6 +65,11 @@ test("조각 업로드: 종류·크기 검사, 같은 조각 다시 보내기 OK
   assert.equal(item.size, 10);
   assert.equal(fs.readFileSync(c.inboxFile(item.id), "utf8"), "helloworld");
   assert.equal(c.state.inbox[0].id, item.id);
+  const ids = [0, 1, 2].map(() => c.startUpload("d9", { name: "a", mime: "audio/mp4", size: 5, kind: "audio" }).uploadId);
+  assert.ok(ids.every(Boolean));
+  assert.match(c.startUpload("d9", { name: "a", mime: "audio/mp4", size: 5, kind: "audio" }).error, /너무 많아요/, "기기당 동시 업로드 제한");
+  c.revokeDevice("d9");
+  assert.equal([...c.state.uploads.values()].filter((u) => u.deviceId === "d9").length, 0, "끊으면 받는 중이던 조각도 지움");
 });
 
 test("LAN 서버: QR → 쿠키 → 휴대폰 화면 → 다른 사이트 차단 → 4MB 조각 업로드", async () => {

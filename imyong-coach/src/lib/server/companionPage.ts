@@ -35,7 +35,10 @@ async function send(file,kind){
   try{
     if(kind==='photo')file=await shrinkPhoto(file);
     if(file.size>1.5*1024**3)throw new Error('파일이 너무 커요(1.5GB 이하).');
-    const mime=file.type||(kind==='video'?'video/mp4':kind==='audio'?'audio/mp4':'image/jpeg');
+    const ext=(file.name.split('.').pop()||'').toLowerCase();
+    const guess={mov:'video/quicktime',mp4:'video/mp4',webm:'video/webm','3gp':'video/3gpp',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',aac:'audio/aac',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic'}[ext];
+    const mime=(file.type||'').split(';')[0]||guess||(kind==='video'?'video/mp4':kind==='audio'?'audio/mp4':'image/jpeg');
+    if(kind==='video'&&mime.startsWith('audio/'))kind='audio';
     const start=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:file.name,mime,size:file.size,kind})});
     const s=await start.json();if(!start.ok)throw new Error(s.error||'보내기를 시작하지 못했어요.');
     let i=0;const total=Math.ceil(file.size/s.chunkSize);

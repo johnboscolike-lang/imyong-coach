@@ -23,9 +23,20 @@ import { phonePage } from "@/lib/server/companionPage";
  */
 
 export const PAIR_TTL_MS = 10 * 60_000;
-export const SESSION_TTL_MS = 12 * 3_600_000;
+export const SESSION_TTL_MS = 2 * 3_600_000;
 export const CHUNK_BYTES = 4 * 1024 * 1024;
 export const MAX_UPLOAD_BYTES = 1.5 * 1024 * 1024 * 1024;
+/** 동시에 받는 중인 업로드(기기당) · 받는 중 + 받은 파일 전체 용량 상한 (디스크 채우기 방지) */
+export const MAX_PENDING_PER_DEVICE = 3;
+export const MAX_TOTAL_BYTES = 6 * 1024 * 1024 * 1024;
+const INBOX_LIMIT = 30;
+
+/** 받는 형식 (정확한 값만 — 매개변수·SVG 등은 거부) */
+export const ALLOWED_MIME: Record<InboxKind, string[]> = {
+  video: ["video/mp4", "video/quicktime", "video/webm", "video/3gpp", "video/x-matroska"],
+  audio: ["audio/mp4", "audio/x-m4a", "audio/m4a", "audio/aac", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/webm", "audio/ogg", "audio/amr", "audio/3gpp"],
+  photo: ["image/jpeg", "image/png", "image/heic", "image/heif", "image/webp"],
+};
 const PREFERRED_PORT = 3939;
 
 export type InboxKind = "video" | "audio" | "photo";
@@ -33,6 +44,8 @@ export type InboxKind = "video" | "audio" | "photo";
 export interface Device {
   id: string;
   name: string;
+  /** 연결한 휴대폰의 주소 — 세션은 이 주소에서만 통함 (PC 화면에 표시해 모르는 기기를 알아보게) */
+  ip: string;
   pairedAt: number;
   lastSeen: number;
 }
@@ -65,7 +78,7 @@ interface State {
   host: string | null;
   port: number | null;
   pairing: { token: string; expiresAt: number } | null;
-  sessions: Map<string, { deviceId: string; expiresAt: number }>;
+  sessions: Map<string, { deviceId: string; ip: string; expiresAt: number }>;
   devices: Map<string, Device>;
   inbox: InboxItem[];
   uploads: Map<string, Upload>;
@@ -117,7 +130,7 @@ export function pairAllowed(ip: string, now = Date.now()): boolean {
 }
 
 /** QR 코드로 연결: 코드가 맞고 만료 전이면 새 기기 세션 (코드는 한 번 쓰면 새로 만듦) */
-export function pair(code: string, deviceName: string, now = Date.now()): string | null {
+export function pair(code: string, deviceName: string, ip: string, now = Date.now()): string | null {
   const p = state.pairing;
   if (!p || now > p.expiresAt) return null;
   const a = Buffer.from(code);
@@ -126,15 +139,16 @@ export function pair(code: string, deviceName: string, now = Date.now()): string
   newPairing(now);
   const deviceId = token(9);
   const sessionId = token(32);
-  state.devices.set(deviceId, { id: deviceId, name: deviceName, pairedAt: now, lastSeen: now });
-  state.sessions.set(sessionId, { deviceId, expiresAt: now + SESSION_TTL_MS });
+  state.devices.set(deviceId, { id: deviceId, name: deviceName, ip, pairedAt: now, lastSeen: now });
+  state.sessions.set(sessionId, { deviceId, ip, expiresAt: now + SESSION_TTL_MS });
   return sessionId;
 }
 
-export function deviceOf(sessionId: string | null | undefined, now = Date.now()): Device | null {
+export function deviceOf(sessionId: string | null | undefined, ip: string, now = Date.now()): Device | null {
   if (!sessionId) return null;
   const s = state.sessions.get(sessionId);
-  if (!s || now > s.expiresAt) return null;
+  // 쿠키를 엿본 다른 기기가 쓰지 못하게, 연결한 주소에서 온 요청만
+  if (!s || now > s.expiresAt || s.ip !== ip) return null;
   const d = state.devices.get(s.deviceId);
   if (d) d.lastSeen = now;
   return d ?? null;
@@ -143,19 +157,32 @@ export function deviceOf(sessionId: string | null | undefined, now = Date.now())
 export function revokeDevice(deviceId: string) {
   state.devices.delete(deviceId);
   for (const [sid, s] of state.sessions) if (s.deviceId === deviceId) state.sessions.delete(sid);
+  for (const [id, u] of state.uploads) if (u.deviceId === deviceId) dropUpload(id);
 }
+
+function dropUpload(id: string) {
+  const u = state.uploads.get(id);
+  state.uploads.delete(id);
+  if (u) fs.rmSync(u.file, { force: true });
+}
+
+const usedBytes = () =>
+  [...state.uploads.values()].reduce((n, u) => n + u.size, 0) + state.inbox.reduce((n, i) => n + i.size, 0);
 
 /* ── 조각 업로드 (휴대폰 → PC, 이어 올리기·다시 시도) ── */
 
-const KIND_MIME: Record<InboxKind, RegExp> = { video: /^video\//, audio: /^audio\//, photo: /^image\// };
 
 export function startUpload(deviceId: string, meta: { name: unknown; mime: unknown; size: unknown; kind: unknown }): { uploadId: string; chunkSize: number } | { error: string } {
   const kind = meta.kind as InboxKind;
   const mime = String(meta.mime ?? "");
   const size = Number(meta.size);
-  if (!KIND_MIME[kind]) return { error: "보낼 수 없는 종류예요." };
-  if (!KIND_MIME[kind].test(mime)) return { error: "파일 형식이 맞지 않아요." };
+  if (!ALLOWED_MIME[kind]) return { error: "보낼 수 없는 종류예요." };
+  if (!ALLOWED_MIME[kind].includes(mime)) return { error: "이 파일 형식은 보낼 수 없어요(영상 mp4·mov, 녹음 m4a·mp3, 사진 jpg·png)." };
   if (!Number.isFinite(size) || size <= 0 || size > MAX_UPLOAD_BYTES) return { error: "파일이 너무 커요(1.5GB 이하)." };
+  if ([...state.uploads.values()].filter((u) => u.deviceId === deviceId).length >= MAX_PENDING_PER_DEVICE) {
+    return { error: "보내는 중인 파일이 너무 많아요. 끝난 뒤 다시 보내 주세요." };
+  }
+  if (usedBytes() + size > MAX_TOTAL_BYTES) return { error: "PC에 받아 둔 파일이 너무 많아요. PC 화면에서 정리한 뒤 보내 주세요." };
   fs.mkdirSync(inboxDir(), { recursive: true });
   const uploadId = token(12);
   const file = path.join(inboxDir(), `${uploadId}.part`);
@@ -185,7 +212,9 @@ export function finishUpload(deviceId: string, uploadId: string, now = Date.now(
   const item: InboxItem = { id: uploadId, kind: u.kind, name: u.name, mime: u.mime, size: u.size, receivedAt: now, deviceId, taken: false };
   fs.renameSync(u.file, path.join(inboxDir(), `${uploadId}.bin`));
   state.inbox.unshift(item);
-  state.inbox = state.inbox.slice(0, 50);
+  // 오래된 받은 파일은 지움
+  for (const old of state.inbox.slice(INBOX_LIMIT)) fs.rmSync(path.join(inboxDir(), `${old.id}.bin`), { force: true });
+  state.inbox = state.inbox.slice(0, INBOX_LIMIT);
   log.info("companion.received", { kind: item.kind, size: item.size });
   return { item };
 }
@@ -230,13 +259,13 @@ export async function handleLan(req: http.IncomingMessage, res: http.ServerRespo
     if (!pairAllowed(ip)) return send(res, 429, phonePage({ state: "error", message: "연결 시도가 너무 많아요. 1분 뒤 다시 QR을 찍어 주세요." }));
     const ua = String(req.headers["user-agent"] ?? "");
     const name = /iPhone|iPad/.test(ua) ? "아이폰" : /Android/.test(ua) ? "안드로이드 폰" : "휴대폰";
-    const sid = pair(pairMatch[1], name);
+    const sid = pair(pairMatch[1], name, ip);
     if (!sid) return send(res, 403, phonePage({ state: "error", message: "연결 코드가 만료되었거나 이미 쓰였어요. PC 화면의 새 QR을 찍어 주세요." }));
     log.info("companion.paired", { device: name });
     return send(res, 302, "", { Location: "/", "Set-Cookie": `${SESSION_COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_MS / 1000}` });
   }
 
-  const device = deviceOf(cookieOf(req));
+  const device = deviceOf(cookieOf(req), ip);
   if (req.method === "GET" && url.pathname === "/") {
     return send(res, device ? 200 : 403, phonePage(device ? { state: "ready", device: device.name } : { state: "error", message: "먼저 PC 화면의 '휴대폰 연결' QR을 휴대폰 카메라로 찍어 주세요." }));
   }
@@ -316,7 +345,7 @@ export async function disableCompanion() {
   state.pairing = null;
   state.sessions.clear();
   state.devices.clear();
-  state.uploads.clear();
+  for (const id of [...state.uploads.keys()]) dropUpload(id);
   if (s) await new Promise<void>((r) => s.close(() => r()));
   log.info("companion.disabled");
 }

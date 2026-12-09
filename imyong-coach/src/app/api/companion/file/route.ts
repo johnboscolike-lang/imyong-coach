@@ -14,6 +14,14 @@ export async function GET(request: Request) {
   const file = inboxFile(id);
   if (!item || !file || !fs.existsSync(file)) return Response.json({ error: "파일을 찾지 못했어요." }, { status: 404 });
   return new Response(Readable.toWeb(fs.createReadStream(file)) as ReadableStream, {
-    headers: { "Content-Type": item.mime, "Content-Length": String(item.size), "Cache-Control": "no-store" },
+    // 형식은 받을 때 허용 목록으로만 저장됨. 그래도 화면에 바로 그리지 않게(다운로드로만) 막음
+    headers: {
+      "Content-Type": item.mime,
+      "Content-Length": String(item.size),
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'",
+      "Content-Disposition": "attachment",
+    },
   });
 }
