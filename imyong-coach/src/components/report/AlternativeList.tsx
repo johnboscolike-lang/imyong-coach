@@ -35,9 +35,11 @@ export function AlternativeList({ alternatives, mode }: { alternatives: Alternat
               <TimestampButton start={alt.at} />
             </div>
 
+            {/* 내 답변 vs 고친 답변: 넓은 화면에서는 나란히, 휴대폰에서는 위아래 */}
+            <div className="grid gap-1.5 md:grid-cols-2 md:gap-3">
             <div className="rounded-lg bg-rose-50 px-3.5 py-2.5">
               <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-rose-600">
-                <Quote className="size-3" aria-hidden /> 기존 표현
+                <Quote className="size-3" aria-hidden /> 내 답변 (기존 표현)
               </p>
               <p className="text-sm text-rose-900">“{alt.original}”</p>
               <p className="mt-1.5 text-xs leading-relaxed text-rose-800/80">
@@ -45,12 +47,12 @@ export function AlternativeList({ alternatives, mode }: { alternatives: Alternat
                 {alt.problem}
               </p>
             </div>
-            <div className="flex justify-center py-1.5 text-slate-300">
+            <div className="flex justify-center py-1.5 text-slate-300 md:hidden">
               <ArrowDown className="size-4" aria-hidden />
             </div>
             <div className="rounded-lg bg-emerald-50 px-3.5 py-2.5">
               <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                <WandSparkles className="size-3" aria-hidden /> 추천 {altLabel}
+                <WandSparkles className="size-3" aria-hidden /> 고친 {altLabel}
               </p>
               <p className="text-sm font-medium text-emerald-950">“{alt.alternative}”</p>
               {alt.why && (
@@ -59,6 +61,7 @@ export function AlternativeList({ alternatives, mode }: { alternatives: Alternat
                   {alt.why}
                 </p>
               )}
+            </div>
             </div>
 
             {alt.variants && alt.variants.length > 0 && (
