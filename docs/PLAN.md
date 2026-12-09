@@ -228,10 +228,14 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 
 | 결정 | 고른 것 | 이유 | 출처 |
 | --- | --- | --- | --- |
-| Astryx 쓰는 방식 | **미리 빌드된 `astryx.css` + 컴포넌트**(Badge·ProgressBar 등) + 우리 테마 `imyong`(neutral 확장, 남색 강조·Pretendard, `src/themes/imyong/`) | StyleX 컴파일러를 Next 16 Turbopack에 붙이지 않아도 됨. 템플릿(StyleX 소스 복사)은 컴파일러가 필요해 쓰지 않음. 0.7.x 베타라 기존 Tailwind 화면은 한 번에 갈아엎지 않고 리포트 중심 화면부터 옮김 | [Astryx](https://astryx.atmeta.com) |
-| 다크 모드 연결 | Astryx `Theme` 모드를 `html[data-theme]`(기존 토글)에 맞춤(`AstryxTheme.tsx`) | 토글 하나로 두 체계가 같이 바뀜 | — |
-| 리포트 첫 카드 | 점수 원 채우기(Motion, '동작 줄이기' 설정이면 바로 표시) · 영역별 막대(Astryx ProgressBar) · 영역 균형 레이더(Recharts) · **가장 보완할 영역** 배지 | "한눈에 어디부터 고칠지" | [Motion](https://motion.dev) · [Recharts](https://recharts.org) |
+| Astryx 쓰는 방식 | **미리 빌드된 `astryx.css` + 컴포넌트** + 우리 테마 `imyong`(neutral 확장, `src/themes/imyong/`). 공통 조각을 Astryx로 바꿔 모든 화면에 한 번에 적용: 카드(`ui/Card` → Astryx Card·Heading·Text), 탭(`ui/Tabs` → TabList: 리포트·기록·영상 입력), 휴대폰 아래 탭(TabList 내비게이션), AI 연결 화면 PC·웹(SelectableCardGroup·TextInput·SegmentedControl·Selector·RadioList·Banner·Button), 분석 시작 버튼 | StyleX 컴파일러를 Next 16 Turbopack에 붙이지 않아도 됨. 템플릿(StyleX 소스 복사)은 컴파일러가 필요해 쓰지 않음 | [Astryx](https://astryx.atmeta.com) |
+| CSS 겹 순서 | `globals.css` 맨 앞에서 `@layer theme, base, reset, astryx-base, astryx-theme, components, utilities;`를 선언하고, layout에서 globals.css를 가장 먼저 불러옴 | Astryx 겹이 Tailwind보다 먼저 선언되면 가장 약해져 preflight가 Astryx 제목 크기·카드 테두리를 지움(v1.1 첫 판의 '개편이 거의 안 보임' 원인) | [MDN @layer](https://developer.mozilla.org/docs/Web/CSS/@layer) |
+| 남색 테마 | Tailwind `indigo-*` 값을 `@theme`에서 남색 단계로 바꿈(화면 코드 63개 파일의 이름은 그대로), Astryx 강조·바탕·글자·선 토큰도 같은 값. 어두운 화면은 Radix indigo 다크 단계(이미 남색 계열) | 한 곳만 고쳐 앱 전체 색이 바뀜. 600 이상은 흰 글자 대비 7:1 이상 | — |
+| 리포트 첫 카드 | 점수 원이 차오르며 숫자가 올라감(Motion, '동작 줄이기'면 바로 표시) · 등급 · **가장 보완할 영역 + 다음 연습 1순위 + '집중할 점 3가지 보기' 버튼** · 총평 · 영역별 막대(Astryx ProgressBar) · 균형 레이더(Recharts, 반지름 축 0–5 고정) | "한눈에 어디부터 고칠지". 배지 대신 칸으로 바꿔 Astryx Badge 잘림(1줄 고정 높이·말줄임) 해결 | [Motion](https://motion.dev) · [Recharts](https://recharts.org) |
+| 휴대폰 리포트 순서 | 리포트(점수·다음 할 일)가 먼저, 영상·문항은 그 아래, 끝난 분석의 진행 카드는 맨 아래 | 첫 화면 안에 점수와 다음 행동 | — |
+| 탭 전환 | 탭 패널이 살짝 떠오르며 바뀜(Motion 0.2초, '동작 줄이기'면 없음). 화살표로 옮기면 바로 선택(자동 선택 방식 유지) | — | — |
 | 대체 답변 | **내 답변(기존 표현) ↔ 고친 답변** 나란히(휴대폰은 위아래) | 무엇이 바뀌었는지 바로 보이게 | — |
+| 아직 옮기지 않은 것 | 평가 모드·분석 모델·채점 엔진 고르기, 실전·기록 화면 안쪽 버튼 | e2e 8개가 `label`·`input[name]` 구조에 기대고 있어 다음 판에서 점검과 함께 옮김 | — |
 | 웹판 | Vercel Hobby, `NEXT_PUBLIC_APP_MODE=web` 빌드. 로그인은 **OpenRouter PKCE를 브라우저에서**, 키는 IndexedDB(추출 불가 WebCrypto 키로 암호화), AI 요청은 브라우저 → OpenRouter/Gemini 등으로 바로. 서버 DB·운영자 키 없음, CSP로 연결 대상 제한, PWA | 소유자 비용 0, 키가 사용자 기기 밖으로 안 나감 | [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth) |
 | 웹판에서 빠지는 것 | ChatGPT 구독 로그인·내 PC 모델·휴대폰 QR(모두 PC 앱 전용이라 화면에 'PC 앱에서' 표시) | 루프백 로그인·로컬 서버가 필요 | — |
 | Vercel 요금제 | Hobby(무료)는 **비상업 용도만** 허용. 유료화·광고를 붙이면 Pro로 옮겨야 함 | 약관 | [Vercel Hobby](https://vercel.com/docs/plans/hobby) |
@@ -239,6 +243,6 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 
 ### 남은 일 (v1.2 이후)
 1. 발화 기록 하이라이트(근거 인용 → 영상 시각 이동), 기록 화면에 '가장 약한 영역' 추이
-2. 나머지 화면(입력·기록·설정)을 Astryx 컴포넌트로 옮기기
+2. 남은 고르기 컨트롤(평가 모드·분석 모델·채점 엔진)과 실전·기록 화면 안쪽 버튼을 Astryx로 (e2e 선택자 함께 정리)
 3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
 4. 서명·자동 업데이트(비용이 생기면), Vercel Git 자동 배포 연결

@@ -2,7 +2,7 @@
 
 임용 2차 **심층면접(구상형·즉답형)·수업실연** 연습을 찍으면, AI가 교육청 평가 요소(교사로서의 적성·교직관·인격 및 소양)를 반영한 채점표로 **점수와 근거 인용, 장면별 피드백, 더 나은 답변, 예상 꼬리 질문**을 돌려주는 PC 앱입니다. 설치 파일 하나로 바로 씁니다.
 
-**[⬇️ 설치 파일 받기 (Windows · Mac)](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)** · [문제 알리기](https://github.com/johnboscolike-lang/imyong-coach/issues)
+**[⬇️ 설치 파일 받기 (Windows · Mac)](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)** · **[📱 웹·휴대폰에서 바로](https://imyong-coach-ten.vercel.app)** · [문제 알리기](https://github.com/johnboscolike-lang/imyong-coach/issues)
 
 <p>
   <img src="docs/screenshots/desktop-light-setup.png" alt="AI 연결 화면: ChatGPT 구독 로그인, OpenRouter 로그인, API 키, 내 PC 무료 모델" width="49%">
@@ -24,7 +24,7 @@
 > Claude Pro·Max 구독 로그인은 Anthropic 약관상 다른 앱에서 쓸 수 없어서, Claude는 OpenRouter 로그인이나 Claude API 키로 연결합니다.
 
 ## 휴대폰·태블릿에서 바로 (웹판, v1.1)
-설치 없이 브라우저에서 쓰는 웹판도 있습니다. **OpenRouter로 로그인**하거나 API 키를 붙여 넣으면 끝 — 키와 기록은 **내 휴대폰 브라우저에만** 저장되고, AI 요청도 내 기기에서 AI 회사로 바로 갑니다(운영자 서버를 거치지 않음). 홈 화면에 추가하면 앱처럼 열립니다. ChatGPT 구독 로그인·내 PC 무료 모델·휴대폰 QR 연결은 PC 앱에서만 됩니다.
+설치 없이 브라우저에서 쓰는 웹판도 있습니다 — **[imyong-coach-ten.vercel.app](https://imyong-coach-ten.vercel.app)**. **OpenRouter로 로그인**하거나 API 키를 붙여 넣으면 끝 — 키와 기록은 **내 휴대폰 브라우저에만** 저장되고, AI 요청도 내 기기에서 AI 회사로 바로 갑니다(운영자 서버를 거치지 않음). 홈 화면에 추가하면 앱처럼 열립니다. ChatGPT 구독 로그인·내 PC 무료 모델·휴대폰 QR 연결은 PC 앱에서만 됩니다.
 
 <p>
   <img src="docs/screenshots/web-mobile-setup.png" alt="웹판 AI 연결 화면(휴대폰)" width="24%">
@@ -41,7 +41,7 @@
 - **피드백**: 채점표 점수 + 영상 속 발화 인용 근거, 장면별 피드백(관찰 → 이유 → 고칠 점 → 그대로 해 볼 대사), 만능틀 답변 대신 쓸 문장, 두괄식 판정, **예상 꼬리 질문 → 바로 즉답 연습**
 - **휴대폰 연결**: PC 화면의 QR을 찍으면 같은 Wi-Fi의 휴대폰 카메라로 찍은 답변·녹음·구상 메모 사진이 PC로 바로 옴 (인터넷에 올리지 않음)
 - **기록**: 점수 변화 그래프, 세부 기준별 변화, 다음 연습 계획, 지난 피드백 반영 확인, 구간 다시 연습
-- **리포트 첫 화면**: 점수 원·영역별 막대·영역 균형 레이더와 **가장 보완할 영역**, 내 답변 ↔ 고친 답변 나란히 비교
+- **리포트 첫 화면**: 점수와 **가장 보완할 영역 · 다음 연습 1순위**가 휴대폰 첫 화면에, 영역별 막대·균형 레이더, 내 답변 ↔ 고친 답변 나란히 비교
 - 말 속도·군말·멈춤 지표, 자기 채점 비교, 인쇄·PDF, 다크 모드
 
 | | |
