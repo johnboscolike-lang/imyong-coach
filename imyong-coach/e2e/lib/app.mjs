@@ -56,7 +56,11 @@ export async function importHistory(page, file) {
 export async function openAdvanced(page) {
   const button = page.locator('button[aria-controls="advanced-settings"] >> visible=true');
   await button.waitFor();
-  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  // 새로 고친 직후에는 화면이 아직 연결(hydration)되지 않아 누름이 무시될 수 있어, 펼쳐질 때까지 다시 누름
+  for (let i = 0; i < 10 && (await button.getAttribute("aria-expanded")) !== "true"; i++) {
+    await button.click();
+    await page.waitForTimeout(300);
+  }
   await page.locator("#advanced-settings >> visible=true").waitFor();
 }
 
