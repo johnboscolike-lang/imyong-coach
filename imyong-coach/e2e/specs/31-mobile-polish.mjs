@@ -43,8 +43,15 @@ export default async function run(t) {
   const sheet = page.getByRole("dialog", { name: "AI 분석 설정" });
   await sheet.waitFor();
   t.ok(await sheet.getByRole("radiogroup", { name: "분석 모델 선택" }).isVisible(), "model picker inside the sheet");
-  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
-  t.ok(await page.evaluate(() => Boolean(document.activeElement?.closest("[role=dialog]"))), "focus stays inside the sheet after many Tabs");
+  const inSheet = () => page.evaluate(() => Boolean(document.activeElement?.closest("[role=dialog], dialog")));
+  await page.waitForFunction(() => Boolean(document.activeElement?.closest("[role=dialog], dialog")), null, { timeout: 5000 });
+  t.ok(true, "focus moves into the sheet when it opens");
+  let stayed = true;
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    if (!(await inSheet())) stayed = false;
+  }
+  t.ok(stayed, "focus stays inside the sheet after many Tabs");
   await page.keyboard.press("Escape");
   await sheet.waitFor({ state: "hidden" });
   t.ok(true, "Esc closes the sheet");
@@ -58,9 +65,11 @@ export default async function run(t) {
   await visible('button:has-text("영상 가져오기")').click();
   const src = page.getByRole("dialog", { name: "영상 가져오기" });
   await src.waitFor();
-  const options = await src.getByRole("button").allInnerTexts();
-  t.ok(["카메라로 찍기", "사진 보관함에서", "파일에서"].every((o) => options.some((x) => x.includes(o))), `three sources: ${options.map((o) => o.split("\n")[0]).join(" / ")}`);
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), src.getByRole("button", { name: "사진 보관함에서" }).click()]);
+  const counts = await Promise.all(["카메라로 찍기", "사진 보관함에서", "파일에서"].map((name) => src.getByRole("button", { name: new RegExp(`^${name}`) }).count()));
+  t.ok(counts.every((n) => n === 1), `three sources: camera · gallery · file (${counts.join(",")})`);
+  const cards = await src.locator(".press").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+  t.ok(cards.length === 3 && cards.every((h) => h >= 44), `source cards ≥44px tall (${cards.join(",")})`);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), src.getByRole("button", { name: /^사진 보관함에서/ }).click()]);
   t.ok(chooser.isMultiple() === false, "gallery opens a file chooser");
   await src.waitFor({ state: "hidden" });
   await chooser.setFiles(t.assets.video);
@@ -90,7 +99,7 @@ export default async function run(t) {
   const text = question.locator("details p").first();
   await page.evaluate(() => window.scrollTo(0, 0));
   const y0 = (await box(text)).y;
-  await page.evaluate((dy) => window.scrollBy(0, dy), y0 - 140);
+  await page.evaluate((dy) => window.scrollBy(0, dy), y0 - 116);
   await page.waitForTimeout(400);
   const tb = await box(text);
   const hit = await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('section[aria-label="문제"]')), { x: tb.x + 20, y: tb.y + 8 });
@@ -129,10 +138,11 @@ export default async function run(t) {
   const label = await today.getAttribute("aria-label");
   t.ok(/연습 2회 \(오늘\)$/.test(label), `today's cell names the date and count: ${label}`);
   const cb = await box(today);
-  t.ok(cb.width >= 40 && cb.height >= 40, `calendar cell ${Math.round(cb.width)}x${Math.round(cb.height)}`);
+  t.ok(cb.width >= 44 && cb.height >= 44, `calendar cell ${Math.round(cb.width)}x${Math.round(cb.height)}`);
   await today.focus();
   const day0 = await today.getAttribute("data-day");
   await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction((d) => document.activeElement?.getAttribute("data-day") !== d, day0, { timeout: 2000 }).catch(() => {});
   const moved = await page.evaluate(() => document.activeElement?.getAttribute("data-day"));
   t.ok(moved && moved < day0, `ArrowLeft moves focus to the day before (${day0} → ${moved})`);
   const month = await page.locator("#practice-calendar-month").innerText();
@@ -140,14 +150,18 @@ export default async function run(t) {
   await page.waitForTimeout(100);
   t.ok((await page.locator("#practice-calendar-month").innerText()) !== month, "PageUp shows the previous month");
   await page.keyboard.press("PageDown");
+  await page.waitForFunction((d) => document.activeElement?.getAttribute("data-day") === d, moved, { timeout: 2000 });
   await page.keyboard.press("Enter");
   await visible('section[aria-label$="기록"]:has-text("연습 1회")').waitFor();
   t.ok(true, "Enter picks the day and lists its records");
 
   t.step("7. 기록 ⋯ 메뉴(아래 시트) → 삭제 확인 시트 → 삭제");
   const before = await page.locator('section:has(h2:text("기록 목록")) ol > li').count();
-  await visible('button[aria-label="1회 기록 더 보기"]').click();
-  await page.getByRole("menuitem", { name: "기록 삭제" }).click();
+  await page.getByRole("button", { name: "1회 기록 더 보기" }).filter({ visible: true }).click();
+  // 휴대폰에서는 메뉴가 아래 시트로 열림
+  const menu = page.locator("dialog[open]").filter({ hasText: "기록 삭제" });
+  await menu.waitFor();
+  await menu.getByText("기록 삭제", { exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "이 기록을 삭제할까요?" });
   await confirm.waitFor();
   await confirm.getByRole("button", { name: "삭제" }).click();

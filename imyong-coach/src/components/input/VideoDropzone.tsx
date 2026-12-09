@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import clsx from "clsx";
 import { Camera, CircleAlert, FileVideo, FolderOpen, Images, LoaderCircle, Trash2, Upload } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Sheet } from "@/components/ui/Sheet";
 import { useIsTouch } from "@/lib/useIsPhone";
 import { MAX_VIDEO_SECONDS } from "@/lib/constants";
@@ -212,17 +211,19 @@ export function VideoDropzone() {
 
 function SourceButton({ icon: Icon, title, note, onClick }: { icon: typeof Camera; title: string; note: string; onClick: () => void }) {
   return (
-    <ClickableCard label={title} onClick={onClick} padding={3} variant="muted" className="press">
-      <span className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-indigo-600 ring-1 ring-slate-200">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <span className="min-w-0">
-          <span className="block font-semibold text-slate-900">{title}</span>
-          <span className="block text-xs text-slate-500">{note}</span>
-        </span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="press flex min-h-16 w-full items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-left ring-1 ring-slate-200 outline-none hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-indigo-600 ring-1 ring-slate-200">
+        <Icon className="size-5" aria-hidden />
       </span>
-    </ClickableCard>
+      <span className="min-w-0">
+        <span className="block font-semibold text-slate-900">{title}</span>
+        <span className="block text-xs text-slate-500">{note}</span>
+      </span>
+    </button>
   );
 }
 

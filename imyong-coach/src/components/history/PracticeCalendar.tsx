@@ -73,7 +73,7 @@ export function PracticeCalendar({ records, onOpen }: { records: HistoryRecord[]
   return (
     <Card>
       <CardHeader title="연습 달력" description="날마다 몇 번 연습했는지 · 칸을 고르면 그날 기록" />
-      <div id="practice-calendar" className="space-y-4 px-4 pb-5 pt-4 sm:px-5">
+      <div id="practice-calendar" className="space-y-4 px-3 pb-5 pt-4 sm:px-5">
         {/* 연속 연습일 · 이번 달 요약 */}
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -99,7 +99,14 @@ export function PracticeCalendar({ records, onOpen }: { records: HistoryRecord[]
           <Button label="다음 달" isIconOnly variant="ghost" icon={<ChevronRight className="size-5" aria-hidden />} onClick={() => setFocus(shiftMonth(1))} />
         </div>
 
-        <table ref={gridRef} role="grid" aria-labelledby="practice-calendar-month" className="w-full table-fixed border-separate" style={{ borderSpacing: "4px" }} onKeyDown={onKeyDown}>
+        {/* 휴대폰: 칸이 44px 이상이 되게 카드 끝까지 넓힘 */}
+        <table
+          ref={gridRef}
+          role="grid"
+          aria-labelledby="practice-calendar-month"
+          className="-mx-3 w-[calc(100%+1.5rem)] table-fixed border-separate border-spacing-0.5 sm:mx-0 sm:w-full sm:border-spacing-1"
+          onKeyDown={onKeyDown}
+        >
           <thead>
             <tr>
               {WEEKDAYS.map((w, i) => (
@@ -131,7 +138,7 @@ export function PracticeCalendar({ records, onOpen }: { records: HistoryRecord[]
                           setPicked(picked === k ? null : k);
                         }}
                         className={clsx(
-                          "press relative grid aspect-square w-full min-h-10 place-items-center rounded-lg text-sm font-semibold tabular-nums transition-colors",
+                          "press relative grid aspect-square w-full min-h-11 place-items-center rounded-lg text-sm font-semibold tabular-nums transition-colors",
                           "outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2",
                           future ? "bg-transparent text-slate-500" : LEVEL[level(n)],
                           isToday && "ring-2 ring-amber-500 ring-offset-1",
