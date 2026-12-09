@@ -1,5 +1,5 @@
 // 연결 점검: 모두 정상(유료 등급) · 마지막 점검 기억 · 무료 등급 키(Neon 불가 / Hydrogen 정상) · 키 오류 · 결과 복사
-import { openAdvanced } from "../lib/app.mjs";
+import { openAdvanced, chooseCard } from "../lib/app.mjs";
 
 export const title = "연결 점검";
 
@@ -46,7 +46,7 @@ export default async function run(t) {
 
   t.step("3. 무료 등급 키 + Neon → 모델 문제 · 무료 등급 안내 · 영상 건너뜀 · 결과 복사");
   await t.fake.mode("paid-only");
-  await page.click('label:has-text("Neon")');
+  await chooseCard(page, /Neon/);
   await check();
   t.ok((await status("model")) === "fail" && (await status("tier")) === "warn" && (await status("video")) === "skip", "model fail / tier warn / video skip");
   t.ok((await panel.locator('[data-step="model"]').innerText()).includes("'Neon' 모델을 쓸 수 없습니다"), "paid-only message on model step");
@@ -61,7 +61,7 @@ export default async function run(t) {
   await panel.screenshot({ path: t.shot("check-free-neon.png") });
 
   t.step("4. 무료 등급 키 + Hydrogen → 정상 (등급은 '참고')");
-  await page.click('label:has-text("Hydrogen")');
+  await chooseCard(page, /Hydrogen/);
   await check();
   t.ok((await status("model")) === "ok" && (await status("tier")) === "warn" && (await status("video")) === "ok", "model ok / tier warn / video ok");
   t.ok((await panel.locator("[role=status]").innerText()).includes("모두 정상이에요"), "free tier still counts as good");

@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Bell, FileText, LoaderCircle, NotebookPen, Square, Timer, Volume2, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { useBeforeUnload } from "@/components/layout/UnloadGuard";
 import { ExamDone, type ExamResult } from "@/components/exam/ExamDone";
 import { ExamSetup, type ExamSetupResult } from "@/components/exam/ExamSetup";
@@ -437,7 +438,8 @@ export function ExamRunner() {
       <div className="space-y-4">
         <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
           <Timer className="size-6 text-indigo-600" aria-hidden />
-          <div className="min-w-0 flex-1">
+          {/* basis: 좁은 화면에서 글이 눌리지 않고 버튼이 다음 줄로 내려가게 */}
+          <div className="min-w-0 flex-1 basis-56">
             <p className="text-sm font-medium text-slate-500">
               구상 시간 · {MODE_META[run.mode].label} · {run.title}
             </p>
@@ -453,16 +455,8 @@ export function ExamRunner() {
             </div>
           </div>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={endPlanning}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              구상 끝 — 바로 시작
-            </button>
-            <button type="button" onClick={quit} className="flex items-center gap-1 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
-              <X className="size-4" aria-hidden /> 그만두기
-            </button>
+            <Button label="구상 끝 — 바로 시작" variant="primary" onClick={endPlanning} />
+            <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
           </div>
         </div>
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
@@ -514,16 +508,14 @@ export function ExamRunner() {
           {error && (
             <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
-              <button
-                type="button"
+              <Button
+                label="녹화 다시 시도"
+                size="sm"
                 onClick={() => {
                   setError(null);
                   void openCamera();
                 }}
-                className="rounded-md bg-white px-2 py-1 text-xs font-medium ring-1 ring-rose-200"
-              >
-                녹화 다시 시도
-              </button>
+              />
             </div>
           )}
         </div>
@@ -557,26 +549,12 @@ export function ExamRunner() {
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {phase === "recording" && (
-                <button
-                  type="button"
-                  onClick={stopRecording}
-                  className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-                >
-                  <Square className="size-3.5 fill-current" aria-hidden /> 녹화 종료
-                </button>
+                <Button label="녹화 종료" variant="primary" icon={<Square className="size-3.5 fill-current" aria-hidden />} onClick={stopRecording} />
               )}
               {phase === "recording" && run.mode === "interview" && run.instant && !revealed && (
-                <button
-                  type="button"
-                  onClick={reveal}
-                  className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-600"
-                >
-                  <Bell className="size-4" aria-hidden /> 구상형 끝 — 즉답형 보기
-                </button>
+                <Button label="구상형 끝 — 즉답형 보기" icon={<Bell className="size-4" aria-hidden />} onClick={reveal} />
               )}
-              <button type="button" onClick={quit} className="flex items-center gap-1 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
-                <X className="size-4" aria-hidden /> 그만두기
-              </button>
+              <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
             </div>
           </div>
 
@@ -594,14 +572,7 @@ export function ExamRunner() {
                           <Volume2 className="size-3.5 animate-pulse" aria-hidden /> 읽는 중 · 녹화 소리 잠시 꺼짐
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => void speakInstant()}
-                        disabled={reading}
-                        className="flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100 disabled:opacity-50"
-                      >
-                        <Volume2 className="size-3.5" aria-hidden /> 다시 듣기
-                      </button>
+                      <Button label="다시 듣기" size="sm" isDisabled={reading} icon={<Volume2 className="size-3.5" aria-hidden />} onClick={() => void speakInstant()} />
                     </span>
                   )}
                 </div>

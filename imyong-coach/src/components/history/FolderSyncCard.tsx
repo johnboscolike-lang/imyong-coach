@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import clsx from "clsx";
 import { CloudAlert, FolderInput, FolderSync, LoaderCircle, RefreshCw, Unlink } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@/components/ui/Card";
 import {
   SYNC_FILE_NAME,
@@ -17,9 +18,6 @@ import {
 import { PROBLEMS_FILE_NAME, PROBLEM_FILES_DIR } from "@/lib/problems/folderSync";
 import { SETTINGS_FILE_NAME } from "@/lib/settingsSync";
 
-const btn = "flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
-const primary = clsx(btn, "bg-indigo-600 font-semibold text-white hover:bg-indigo-700");
-const secondary = clsx(btn, "bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50");
 
 /** 기록 화면: 드라이브(또는 아무) 폴더와 기록 동기화 */
 export function FolderSyncCard() {
@@ -99,39 +97,29 @@ export function FolderSyncCard() {
 
         <div className="flex flex-wrap gap-2">
           {status === "disconnected" && (
-            <button type="button" onClick={() => void connectFolder()} className={primary}>
-              <FolderInput className="size-4" aria-hidden /> 폴더 연결하기
-            </button>
+            <Button label="폴더 연결하기" variant="primary" icon={<FolderInput className="size-4" aria-hidden />} onClick={() => void connectFolder()} />
           )}
           {status === "needs-permission" && (
-            <button type="button" onClick={() => void syncFolder({ interactive: true })} className={primary}>
-              <RefreshCw className="size-4" aria-hidden /> 허용하고 동기화
-            </button>
+            <Button label="허용하고 동기화" variant="primary" icon={<RefreshCw className="size-4" aria-hidden />} onClick={() => void syncFolder({ interactive: true })} />
           )}
           {(status === "ready" || status === "syncing" || status === "error") && (
-            <button
-              type="button"
-              disabled={syncing}
+            <Button
+              label={status === "error" ? "다시 시도" : "지금 동기화"}
+              variant="primary"
+              isDisabled={syncing}
+              icon={<RefreshCw className={clsx("size-4", syncing && "animate-spin")} aria-hidden />}
               onClick={() => void syncFolder({ interactive: true })}
-              className={primary}
-            >
-              <RefreshCw className={clsx("size-4", syncing && "animate-spin")} aria-hidden />
-              {status === "error" ? "다시 시도" : "지금 동기화"}
-            </button>
+            />
           )}
           {(status === "ready" || status === "error" || status === "needs-permission") && (
             <>
-              <button type="button" onClick={() => void connectFolder()} className={secondary}>
-                <FolderInput className="size-4" aria-hidden /> 다른 폴더로 바꾸기
-              </button>
-              <button
-                type="button"
+              <Button label="다른 폴더로 바꾸기" icon={<FolderInput className="size-4" aria-hidden />} onClick={() => void connectFolder()} />
+              <Button
+                label="연결 끊기"
+                tooltip="연결을 끊어도 이 컴퓨터의 기록과 폴더의 파일은 그대로 남아요"
+                icon={<Unlink className="size-4" aria-hidden />}
                 onClick={() => void disconnectFolder()}
-                className={secondary}
-                title="연결을 끊어도 이 컴퓨터의 기록과 폴더의 파일은 그대로 남아요"
-              >
-                <Unlink className="size-4" aria-hidden /> 연결 끊기
-              </button>
+              />
             </>
           )}
         </div>

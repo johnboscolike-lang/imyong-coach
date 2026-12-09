@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { FolderOpen, Lightbulb, ListChecks, Repeat2 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { FOLLOW_UP_STATUS_META, MODE_META } from "@/lib/constants";
 import type { HistoryRecord } from "@/lib/history/types";
@@ -130,22 +131,16 @@ export function PracticePlanCard({
                     )}
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {f.scene && (
-                        <button
-                          type="button"
-                          disabled={busy}
+                        <Button
+                          label="이 장면 다시 연습"
+                          variant="primary"
+                          size="sm"
+                          isDisabled={busy}
+                          icon={<Repeat2 className="size-3.5" aria-hidden />}
                           onClick={() => void practice(f.scene!)}
-                          className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300"
-                        >
-                          <Repeat2 className="size-3.5" aria-hidden /> 이 장면 다시 연습
-                        </button>
+                        />
                       )}
-                      <button
-                        type="button"
-                        onClick={() => onOpen(f.scene?.recordId ?? f.recordId)}
-                        className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-                      >
-                        <FolderOpen className="size-3.5" aria-hidden /> 기록 열기
-                      </button>
+                      <Button label="기록 열기" size="sm" icon={<FolderOpen className="size-3.5" aria-hidden />} onClick={() => onOpen(f.scene?.recordId ?? f.recordId)} />
                     </div>
                   </li>
                 ))}
@@ -184,14 +179,7 @@ export function PracticePlanCard({
                       {p.label} <span className="text-xs text-slate-500">· {p.attempts}회 연습</span>
                     </span>
                     {p.scene && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void practice(p.scene!)}
-                        className="rounded-lg bg-white px-2 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
-                      >
-                        다시 연습
-                      </button>
+                      <Button label="다시 연습" size="sm" isDisabled={busy} onClick={() => void practice(p.scene!)} />
                     )}
                   </li>
                 ))}

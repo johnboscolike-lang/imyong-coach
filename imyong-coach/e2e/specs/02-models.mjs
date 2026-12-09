@@ -1,5 +1,5 @@
 // 모델 선택: Hydrogen·Neon만, .env의 목록에 없는 모델(argon)은 무시 (실행기가 GEMINI_MODEL=gemini-4-argon으로 켬)
-import { analyze, selectVideo } from "../lib/app.mjs";
+import { analyze, selectVideo, chosenValue } from "../lib/app.mjs";
 
 export const title = "모델 선택지 · 목록에 없는 모델 무시";
 
@@ -15,11 +15,12 @@ export default async function run(t) {
     } catch {}
   });
   await page.goto(`${t.base}/`);
-  await page.waitForSelector('input[name="analysis-model"]');
-  t.ok((await page.locator('input[name="analysis-model"]').count()) === 2, "picker shows 2 options");
-  t.ok((await page.locator('input[name="analysis-model"]:checked').getAttribute("value")) === "gemini-4-hydrogen", "saved argon choice falls back to Hydrogen");
+  const models = page.getByRole("radiogroup", { name: "분석 모델 선택" });
+  await models.waitFor();
+  t.ok((await models.getByRole("radio").count()) === 2, "picker shows 2 options");
+  t.ok((await chosenValue(page, "분석 모델 선택")) === "gemini-4-hydrogen", "saved argon choice falls back to Hydrogen");
   t.ok((await page.locator("text=목록에 없는 모델이라 쓰지 않아요").count()) === 1, "small note about ignored env model");
-  t.ok((await page.locator('label:has-text("Argon")').count()) === 0, "no Argon option label");
+  t.ok((await models.getByRole("radio", { name: /Argon/ }).count()) === 0, "no Argon option");
 
   await selectVideo(page, t.assets.video);
   await analyze(page);

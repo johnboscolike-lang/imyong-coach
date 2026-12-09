@@ -1,5 +1,5 @@
 // 선생님 요청 사항: 예시 넣기 · 모드별 기억 · 요청에 포함 · 기록에 저장
-import { openAdvanced, selectVideo } from "../lib/app.mjs";
+import { openAdvanced, selectVideo, chooseCard } from "../lib/app.mjs";
 
 export const title = "AI에게 요청할 점";
 
@@ -13,8 +13,9 @@ export default async function run(t) {
   await toggle.waitFor();
   t.ok((await toggle.getAttribute("aria-expanded")) === "false" && !(await page.locator("#advanced-settings").isVisible()), "advanced settings collapsed by default");
   t.ok((await toggle.innerText()).includes("연결 점검 전"), "chip: connection not checked yet");
-  await visible('input[name="analysis-model"]').first().waitFor();
-  t.ok((await visible('input[name="analysis-model"]').count()) === 2, "model choice stays visible");
+  const models = page.getByRole("radiogroup", { name: "분석 모델 선택" });
+  await models.waitFor();
+  t.ok((await models.getByRole("radio").count()) === 2 && (await models.isVisible()), "model choice stays visible");
   await page.locator('section:has(h2:text("평가 모드"))').screenshot({ path: t.shot("step1-collapsed.png") });
   await openAdvanced(page);
 
@@ -32,10 +33,10 @@ export default async function run(t) {
   await textarea().waitFor();
   t.ok((await toggle.getAttribute("aria-expanded")) === "true", "open state remembered after reload");
   t.ok((await textarea().inputValue()).includes("행동지원 장면"), "remembered after reload (details open when filled)");
-  await visible('label:has-text("심층면접")').first().click();
+  await chooseCard(page, /^심층면접/);
   t.ok((await visible('summary:has-text("AI에게 추가로 요청할 점") >> text=심층면접용').count()) === 1, "per-mode box (interview empty)");
   t.ok((await textarea().count()) === 0, "interview box collapsed (empty)");
-  await visible('label:has-text("수업실연")').first().click();
+  await chooseCard(page, /^수업실연/);
 
   t.step("2. 분석 요청에 붙음");
   await selectVideo(page, t.assets.video);

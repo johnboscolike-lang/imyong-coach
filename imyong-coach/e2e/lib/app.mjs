@@ -59,3 +59,13 @@ export async function openAdvanced(page) {
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
   await page.locator("#advanced-settings >> visible=true").waitFor();
 }
+
+/** 고르기 카드(Astryx SelectableCard) 누르기 — 라디오는 카드 안에 숨어 있어서 그 카드를 누름. name: 문자열(포함) 또는 정규식 */
+export async function chooseCard(page, name) {
+  await page.getByRole("radio", { name }).filter({ visible: true }).first().locator("..").click();
+}
+
+/** 고르기 묶음(radiogroup 이름)에서 지금 골라져 있는 값 */
+export function chosenValue(page, group) {
+  return page.getByRole("radiogroup", { name: group }).getByRole("radio", { checked: true }).getAttribute("value");
+}

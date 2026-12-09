@@ -1,6 +1,6 @@
 // 이 컴퓨터 밖 요청 차단 · Gemini 일시 오류 자동 재시도 · 무료 등급/하루 한도 안내
 import http from "node:http";
-import { selectVideo } from "../lib/app.mjs";
+import { selectVideo, chooseCard } from "../lib/app.mjs";
 
 export const title = "요청 차단 · 자동 재시도 · 한도 안내";
 
@@ -59,7 +59,7 @@ export default async function run(t) {
   t.step("5. 무료 등급 키로 Neon → 안내 + Hydrogen으로 바꿔 다시 분석");
   await t.fake.mode("paid-only");
   await page.click("header >> text=새 분석");
-  await page.click('label:has-text("Neon")');
+  await chooseCard(page, /Neon/);
   before = log.length;
   await visible('button:has-text("AI 분석 시작")').click();
   // 모델 고르기 칸의 안내문에도 '무료 등급'이 있어, 오류 알림(role=alert) 안의 글을 기다린다

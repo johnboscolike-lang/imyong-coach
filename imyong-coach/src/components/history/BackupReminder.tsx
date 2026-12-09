@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DatabaseBackup } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { downloadFullBackup } from "@/lib/backup";
 import { backupReminder, snoozeBackupReminder, useBackupInfo } from "@/lib/backupReminder";
 import type { HistoryRecord } from "@/lib/history/types";
@@ -30,20 +31,16 @@ export function BackupReminder({ records }: { records: HistoryRecord[] }) {
         <b className="font-semibold">{since}.</b> 분석 기록은 이 컴퓨터의 브라우저에만 저장돼요. 브라우저 데이터를 지우거나 컴퓨터를 바꾸면 사라지니, 전체 백업을 한 번 해 두세요.
       </p>
       <span className="flex shrink-0 gap-2">
-        <button
-          type="button"
-          disabled={busy}
+        <Button
+          label="지금 백업"
+          variant="primary"
+          isLoading={busy}
           onClick={() => {
             setBusy(true);
             void downloadFullBackup(records).finally(() => setBusy(false));
           }}
-          className="rounded-lg bg-amber-700 px-3 py-2 font-medium text-white hover:bg-amber-800 disabled:opacity-60"
-        >
-          지금 백업
-        </button>
-        <button type="button" onClick={snoozeBackupReminder} className="rounded-lg px-3 py-2 font-medium text-amber-900 hover:bg-amber-100">
-          나중에
-        </button>
+        />
+        <Button label="나중에" variant="ghost" onClick={snoozeBackupReminder} />
       </span>
     </section>
   );

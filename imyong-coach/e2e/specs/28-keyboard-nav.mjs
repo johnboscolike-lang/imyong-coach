@@ -1,6 +1,7 @@
 // 키보드만으로 쓰기: 모든 화면에서 Tab으로 빠짐없이 지나가고(갇히지 않음) · 포커스가 눈에 보이고 · 머리글에 가려지지 않고
 //                    · '본문으로 바로 가기' · 영상 선택·모드 선택·고급 설정을 키보드로 조작
 // 마우스 없이 쓰는 사람(그리고 휴대폰 블루투스 키보드·스위치 입력)이 막히지 않게 하는 점검입니다.
+import { chosenValue } from "../lib/app.mjs";
 export const title = "키보드만으로 쓰기(Tab 순회·포커스 표시·머리글에 안 가림·건너뛰기·조작)";
 
 const PAGES = [
@@ -117,9 +118,9 @@ export default async function run(t) {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5000 }), page.keyboard.press(key)]);
     t.ok(Boolean(chooser), `${key === " " ? "Space" : key} on the upload button opens the file chooser`);
   }
-  const mode = () => page.evaluate(() => document.querySelector('input[name="eval-mode"]:checked')?.value);
+  const mode = () => chosenValue(page, "평가 모드 선택");
   const before = await mode();
-  await page.locator(`input[name="eval-mode"][value="${before}"]`).focus();
+  await page.getByRole("radiogroup", { name: "평가 모드 선택" }).getByRole("radio", { checked: true }).focus();
   await page.keyboard.press("ArrowRight");
   const after = await mode();
   t.ok(after && after !== before, `arrow key switches the evaluation mode (${before} → ${after})`);

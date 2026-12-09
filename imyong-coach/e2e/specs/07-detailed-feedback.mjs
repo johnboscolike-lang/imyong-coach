@@ -1,5 +1,5 @@
 // 자세한 구간 피드백 · 대체 발문(수준별·촉진 단계) · 예전 기록 호환
-import { importHistory, printText, selectVideo } from "../lib/app.mjs";
+import { importHistory, printText, selectVideo, chooseCard } from "../lib/app.mjs";
 
 export const title = "자세한 구간 피드백 · 대체 발문";
 
@@ -40,7 +40,7 @@ export default async function run(t) {
 
   t.step("3. 심층면접: 부분별 답변 · 꼬리 질문");
   await page.click("header >> text=새 분석");
-  await visible('label:has-text("심층면접")').first().click();
+  await chooseCard(page, /^심층면접/);
   await visible('button:has-text("AI 분석 시작")').click();
   await page.waitForSelector("text=분석 진행 중", { timeout: 30000 });
   await page.waitForSelector("text=AI 분석 완료", { timeout: 180000 });

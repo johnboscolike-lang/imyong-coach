@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { HardDrive, LoaderCircle, VideoOff } from "lucide-react";
+import { HardDrive, VideoOff } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@/components/ui/Card";
 import { formatBytes } from "@/lib/format";
 import { storageUsage, videoSizes } from "@/lib/history/db";
@@ -127,15 +128,13 @@ export function StorageCard({ records, sizes }: { records: HistoryRecord[]; size
             ))}
           </select>
           <span className="text-sm text-slate-600">기록의 영상만 남기기</span>
-          <button
-            type="button"
-            disabled={busy || targets.length === 0}
+          <Button
+            label={targets.length ? `정리하기 (영상 ${targets.length}개 · 약 ${formatBytes(targetBytes)})` : "정리할 영상 없음"}
+            isDisabled={targets.length === 0}
+            isLoading={busy}
+            icon={<VideoOff className="size-4" aria-hidden />}
             onClick={() => void cleanUp()}
-            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <VideoOff className="size-4" aria-hidden />}
-            {targets.length ? `정리하기 (영상 ${targets.length}개 · 약 ${formatBytes(targetBytes)})` : "정리할 영상 없음"}
-          </button>
+          />
         </div>
       </div>
     </Card>

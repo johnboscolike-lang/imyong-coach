@@ -1,5 +1,5 @@
 // 융합 채점표: 수업 흐름 점검 · 평가원 10분형 · 평가영역 보기 · 스터디 양식 · 예전 기록 호환
-import { importHistory, printText, selectVideo } from "../lib/app.mjs";
+import { importHistory, printText, selectVideo, chooseCard } from "../lib/app.mjs";
 
 export const title = "융합 채점표 · 수업 흐름 · 스터디 양식";
 
@@ -49,7 +49,7 @@ export default async function run(t) {
 
   t.step("3. 심층면접: 평가원 10분형 시간 프리셋");
   await page.click("header >> text=새 분석");
-  await visible('label:has-text("심층면접")').first().click();
+  await chooseCard(page, /^심층면접/);
   await visible('button:has-text("평가원 10분형")').click();
   const prepared = await visible("input[type=number]").nth(0).inputValue();
   const instant = await visible("input[type=number]").nth(1).inputValue();

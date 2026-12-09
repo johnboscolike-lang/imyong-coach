@@ -1,5 +1,5 @@
 // 채점 엔진: 2단계 분석(Gemini 인식 → OpenAI 형식 채점) · 결제 주체 표시 · ChatGPT 연결 카드
-import { selectVideo } from "../lib/app.mjs";
+import { selectVideo, chooseCard } from "../lib/app.mjs";
 
 export const title = "채점 엔진 · 2단계 분석 · 비용 주체 표시";
 
@@ -9,12 +9,12 @@ export default async function run(t) {
   t.step("1. 엔진 목록과 ChatGPT 연결 카드");
   await page.goto(`${t.base}/`);
   await visible("text=채점 엔진").first().waitFor();
-  t.ok((await visible('label:has-text("OpenAI") input[type=radio]:not([disabled])').count()) === 1, "OpenAI engine selectable when key+model set");
+  t.ok((await page.getByRole("radiogroup", { name: "채점 엔진 선택" }).getByRole("radio", { name: "OpenAI", disabled: false }).count()) === 1, "OpenAI engine selectable when key+model set");
   t.ok((await visible('button:has-text("ChatGPT로 계속하기")').count()) === 1, "ChatGPT connect button shown (local mode)");
   t.ok((await visible("text=이번 분석 비용: 내 Gemini API 키 요금").count()) === 1, "payer shown for default engine");
 
   t.step("2. OpenAI로 2단계 분석 → 리포트·발화 기록·비용 주체");
-  await visible('label:has-text("OpenAI")').click();
+  await chooseCard(page, "OpenAI");
   await visible("text=영상 인식은 Gemini, 채점은 이 엔진").first().waitFor();
   t.ok((await visible("text=내 OpenAI API 키 요금").count()) === 1, "payer line updates for OpenAI");
   await selectVideo(page, t.assets.video);

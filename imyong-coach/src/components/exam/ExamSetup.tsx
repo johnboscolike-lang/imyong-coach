@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import clsx from "clsx";
 import { Archive, Play, Shuffle } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { SelectableCard } from "@astryxdesign/core/SelectableCard";
+import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
+import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
 import { MODE_META } from "@/lib/constants";
 import { PLAN_PRESETS, initialTimes, loadExamPrefs, recordLimitSec, type ExamTimes } from "@/lib/exam";
 import { useProblemsStore } from "@/lib/problems/store";
@@ -63,20 +66,18 @@ function NumberField({
           className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
         />
         <span className="text-sm text-slate-500">분</span>
-        {presets?.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onChange(p)}
-            aria-pressed={value === p}
-            className={clsx(
-              "rounded-md px-2 py-2 text-xs font-medium sm:py-1",
-              value === p ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
-            )}
+        {presets && (
+          <ToggleButtonGroup
+            label={`${label} 빠르게 고르기`}
+            value={value === null ? null : String(value)}
+            onChange={(v) => v && onChange(Number(v))}
+            className="rounded-lg bg-slate-100 p-0.5"
           >
-            {p}분
-          </button>
-        ))}
+            {presets.map((p) => (
+              <ToggleButton key={p} value={String(p)} label={`${p}분`} />
+            ))}
+          </ToggleButtonGroup>
+        )}
       </div>
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
     </div>
@@ -127,23 +128,13 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
 
   return (
     <div className="space-y-5">
-      <fieldset className="flex flex-wrap gap-2">
-        <legend className="mb-2 text-sm font-medium text-slate-700">시험 유형</legend>
+      <SelectableCardGroup label="시험 유형" value={mode} onChange={(m: string) => changeMode(m as EvalMode)} controlClassName="flex! flex-wrap gap-2">
         {(["demo", "interview"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => changeMode(m)}
-            aria-pressed={mode === m}
-            className={clsx(
-              "rounded-xl border px-4 py-2 text-sm font-semibold",
-              mode === m ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
-            )}
-          >
-            {MODE_META[m].label}
-          </button>
+          <SelectableCard key={m} value={m} label={MODE_META[m].label} padding={2}>
+            <span className="block px-2 text-sm font-semibold">{MODE_META[m].label}</span>
+          </SelectableCard>
         ))}
-      </fieldset>
+      </SelectableCardGroup>
 
       <div className="space-y-1.5">
         <label htmlFor={selectId} className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
@@ -256,14 +247,17 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={start}
-        disabled={!canStart || busy}
-        className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-      >
-        <Play className="size-4" aria-hidden /> {busy ? "카메라 확인 중…" : "실전 시작"}
-      </button>
+      <div>
+        <Button
+          label={busy ? "카메라 확인 중…" : "실전 시작"}
+          variant="primary"
+          size="lg"
+          isDisabled={!canStart}
+          isLoading={busy}
+          icon={<Play className="size-4" aria-hidden />}
+          onClick={start}
+        />
+      </div>
     </div>
   );
 }

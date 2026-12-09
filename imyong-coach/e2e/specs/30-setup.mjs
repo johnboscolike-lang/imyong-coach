@@ -16,7 +16,8 @@ export default async function run(t) {
   await page.getByText("API 키 붙여넣기", { exact: true }).click(); // 카드를 누름 (라디오는 카드 안에 숨어 있음)
   await page.getByRole("textbox", { name: "키", exact: true }).fill("  bad key with spaces  ");
   await visible('button:has-text("저장")').click();
-  await visible("text=빈칸·한글이 들어 있어요").waitFor();
+  // Astryx 입력칸은 오류 글을 화면과 화면 읽기용 알림 두 곳에 둠 → 첫 번째만
+  await visible("text=빈칸·한글이 들어 있어요").first().waitFor();
   t.ok(true, "invalid key characters rejected in plain words");
   await page.getByRole("textbox", { name: "키", exact: true }).fill("fake-key-from-wizard");
   await visible('button:has-text("저장")').click();

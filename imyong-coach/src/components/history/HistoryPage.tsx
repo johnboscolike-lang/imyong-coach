@@ -14,6 +14,7 @@ import {
   Video,
   VideoOff,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
 import { BackupReminder } from "@/components/history/BackupReminder";
@@ -184,22 +185,14 @@ export function HistoryPage() {
               e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            onClick={() => importRef.current?.click()}
-            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-          >
-            <Upload className="size-4" aria-hidden /> 기록 불러오기
-          </button>
-          <button
-            type="button"
-            disabled={records.length === 0}
+          <Button label="기록 불러오기" icon={<Upload className="size-4" aria-hidden />} onClick={() => importRef.current?.click()} />
+          <Button
+            label={`전체 백업 (${records.length})`}
+            isDisabled={records.length === 0}
+            tooltip="분석 기록 + 문제 보관함(문제지 포함) + AI 요청 사항·모범 예시를 한 파일로"
+            icon={<Download className="size-4" aria-hidden />}
             onClick={() => void downloadFullBackup(records)}
-            title="분석 기록 + 문제 보관함(문제지 포함) + AI 요청 사항·모범 예시를 한 파일로"
-            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="size-4" aria-hidden /> 전체 백업 ({records.length})
-          </button>
+          />
         </div>
       </div>
 
@@ -233,9 +226,9 @@ export function HistoryPage() {
           <p className="mt-1 text-sm text-slate-500">
             AI 분석이 끝나면 자동으로 여기에 저장됩니다. 다른 컴퓨터에서 만든 백업 파일은 &lsquo;기록 불러오기&rsquo;로 가져올 수 있어요.
           </p>
-          <Link href="/" className="mt-5 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-            새 분석 시작하기
-          </Link>
+          <div className="mt-5">
+            <Button label="새 분석 시작하기" variant="primary" href="/" as={Link} />
+          </div>
         </Card>
       ) : (
         <div className="space-y-6">
@@ -413,42 +406,33 @@ export function HistoryPage() {
                             <span className={clsx("text-xs font-semibold", TONE_CLASS[grade.tone].text)}>{grade.label}</span>
                           </span>
                           <div className="flex shrink-0 gap-1">
-                            <button
-                              type="button"
-                              onClick={() => void handleOpen(record.id)}
-                              className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-                            >
-                              <FolderOpen className="size-3.5" aria-hidden /> 열기
-                            </button>
-                            <button
-                              type="button"
+                            <Button label="열기" variant="primary" size="sm" icon={<FolderOpen className="size-3.5" aria-hidden />} onClick={() => void handleOpen(record.id)} />
+                            <Button
+                              label={`${round}회 기록 JSON 내보내기`}
+                              tooltip="JSON 내보내기"
+                              size="sm"
+                              isIconOnly
+                              icon={<FileJson className="size-4" aria-hidden />}
                               onClick={() => downloadHistoryFile([record], `imyong-report-${record.mode}`)}
-                              aria-label={`${round}회 기록 JSON 내보내기`}
-                              title="JSON 내보내기"
-                              className="rounded-lg p-1.5 text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50"
-                            >
-                              <FileJson className="size-4" />
-                            </button>
+                            />
                             {record.hasVideo && (
-                              <button
-                                type="button"
+                              <Button
+                                label={`${round}회 기록 영상만 지우기`}
+                                tooltip="영상만 지우기 (리포트·점수는 남음)"
+                                size="sm"
+                                isIconOnly
+                                icon={<VideoOff className="size-4" aria-hidden />}
                                 onClick={() => void handleRemoveVideo(record)}
-                                aria-label={`${round}회 기록 영상만 지우기`}
-                                title="영상만 지우기 (리포트·점수는 남음)"
-                                className="rounded-lg p-1.5 text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-700"
-                              >
-                                <VideoOff className="size-4" />
-                              </button>
+                              />
                             )}
-                            <button
-                              type="button"
+                            <Button
+                              label={`${round}회 기록 삭제`}
+                              tooltip="삭제"
+                              size="sm"
+                              isIconOnly
+                              icon={<Trash2 className="size-4" aria-hidden />}
                               onClick={() => void handleDelete(record)}
-                              aria-label={`${round}회 기록 삭제`}
-                              title="삭제"
-                              className="rounded-lg p-1.5 text-slate-500 ring-1 ring-slate-200 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <Trash2 className="size-4" />
-                            </button>
+                            />
                           </div>
                         </li>
                       );

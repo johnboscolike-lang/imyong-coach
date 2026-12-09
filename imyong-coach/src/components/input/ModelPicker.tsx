@@ -2,8 +2,9 @@
 
 import { fetchClientConfig } from "@/lib/clientConfig";
 import { useEffect } from "react";
-import clsx from "clsx";
 import { CircleAlert, Cpu } from "lucide-react";
+import { SelectableCard } from "@astryxdesign/core/SelectableCard";
+import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
 import type { GeminiClientConfig } from "@/lib/gemini/events";
 import { loadSavedModel, loadStabilize, saveModelChoice } from "@/lib/modelChoice";
 import { useSessionStore } from "@/lib/store";
@@ -43,42 +44,29 @@ export function ModelPicker() {
       <p className="text-xs text-slate-500">
         두 모델은 &lsquo;AI 두뇌&rsquo; 이름이에요. 잘 모르겠다면 기본으로 켜진 걸 쓰세요. 평소 연습에는 충분해요.
       </p>
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="sr-only">분석 모델 선택</legend>
-        {config.options.map((o) => {
-          const selected = choice === o.id;
-          return (
-            <label
-              key={o.id}
-              className={clsx(
-                "flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
-                "has-focus-visible:ring-2 has-focus-visible:ring-indigo-500",
-                selected ? "border-indigo-600 bg-indigo-50/60" : "border-slate-200 bg-white hover:border-slate-300",
-              )}
-            >
-              <input
-                type="radio"
-                name="analysis-model"
-                value={o.id}
-                checked={selected}
-                onChange={() => {
-                  setModelChoice(o.id);
-                  saveModelChoice(o.id);
-                }}
-                className="mt-1 size-4 accent-indigo-600"
-              />
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-baseline gap-x-1.5">
-                  <span className="font-semibold">{o.label}</span>
-                  <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{o.badge}</span>
-                  {o.id === config.defaultModel && <span className="text-xs text-slate-600">기본</span>}
-                </span>
-                <span className="mt-0.5 block text-xs text-slate-600">{o.description}</span>
+      <SelectableCardGroup
+        label="분석 모델 선택"
+        isLabelHidden
+        value={choice}
+        onChange={(id: string) => {
+          setModelChoice(id);
+          saveModelChoice(id);
+        }}
+        controlClassName="grid! gap-2 sm:grid-cols-2"
+      >
+        {config.options.map((o) => (
+          <SelectableCard key={o.id} value={o.id} label={`${o.label} ${o.badge}${o.id === config.defaultModel ? " (기본)" : ""}`} padding={3}>
+            <span className="block min-w-0">
+              <span className="flex flex-wrap items-baseline gap-x-1.5">
+                <span className="font-semibold">{o.label}</span>
+                <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{o.badge}</span>
+                {o.id === config.defaultModel && <span className="text-xs text-slate-600">기본</span>}
               </span>
-            </label>
-          );
-        })}
-      </fieldset>
+              <span className="mt-0.5 block text-xs text-slate-600">{o.description}</span>
+            </span>
+          </SelectableCard>
+        ))}
+      </SelectableCardGroup>
       {config.ignoredModel && (
         <p className="text-xs text-slate-500">
           .env.local에 적힌 &lsquo;{config.ignoredModel}&rsquo;는 목록에 없는 모델이라 쓰지 않아요.

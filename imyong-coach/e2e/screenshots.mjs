@@ -48,6 +48,15 @@ try {
   for (const scheme of ["light", "dark"]) {
     for (const [view, vp] of Object.entries(VIEWS)) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, ...(vp.isMobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), colorScheme: scheme, locale: "ko-KR", permissions: ["camera", "microphone"] });
+      // 맥의 헤드리스 Chromium은 가짜 카메라 플래그가 있어도 getUserMedia가 끝나지 않을 때가 있어, 화면 사진용으로만 캔버스 영상으로 대신함
+      await ctx.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const c = Object.assign(document.createElement("canvas"), { width: 640, height: 360 });
+          c.getContext("2d").fillRect(0, 0, 640, 360);
+          const audio = new AudioContext().createMediaStreamDestination().stream;
+          return new MediaStream([...c.captureStream(15).getVideoTracks(), ...audio.getAudioTracks()]);
+        };
+      });
       const page = await ctx.newPage();
       const p = `${view}-${scheme}`;
 

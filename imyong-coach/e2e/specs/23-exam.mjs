@@ -1,6 +1,6 @@
 // 실전 모드: 빈 보관함 안내 · 수업실연(구상 타이머 → 자동 녹화 → 자동 종료 → 분석·기록 연결)
 //           · 심층면접(즉답형 숨김 → 녹화 중 자동 제시) · 즉답형 버튼 · 그만두기 · 휴대폰 너비
-import { localRecords } from "../lib/app.mjs";
+import { localRecords, chooseCard } from "../lib/app.mjs";
 
 export const title = "실전 모드";
 
@@ -57,15 +57,15 @@ export default async function run(t) {
   await page.goto(`${t.base}/`);
   await page.setInputFiles('input[type=file][accept*="application/pdf"]', [t.assets.png]);
   await saveProblem(DEMO, "국어 인사말");
-  await visible('label:has-text("심층면접")').first().click();
+  await chooseCard(page, /^심층면접/);
   await visible('button[aria-label="문제지 1 삭제"]').click();
   await saveProblem(`${IV_PREPARED}\n${IV_INSTANT}`, "협력·학부모");
-  await visible('label:has-text("수업실연")').first().click();
+  await chooseCard(page, /^수업실연/);
 
   t.step("3. 수업실연: 무작위 → 구상(문제·문제지·메모) → 자동 녹화 → 자동 종료");
   await page.click("header >> text=실전 모드");
   await page.waitForURL("**/exam");
-  await visible('button[aria-pressed]:has-text("수업실연")').click();
+  await chooseCard(page, "수업실연");
   t.ok((await visible("select").inputValue()) === "__random", "random pick by default");
   await spin("구상 시간").fill("0.05");
   await spin("수업실연 시간").fill("0.15");
@@ -102,7 +102,7 @@ export default async function run(t) {
   t.step("5. 심층면접: 구상 중 즉답형 숨김 → 녹화 중 자동 제시 → 자동 종료");
   await page.click("header >> text=실전 모드");
   await visible('button:has-text("다른 문제로 다시 하기")').click();
-  await visible('button[aria-pressed]:has-text("심층면접")').click();
+  await chooseCard(page, "심층면접");
   await visible("select").selectOption({ label: "협력·학부모" });
   await spin("구상 시간").fill("0.05");
   await spin("구상형 답변").fill("0.1");

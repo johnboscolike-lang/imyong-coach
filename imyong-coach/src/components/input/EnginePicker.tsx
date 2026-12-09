@@ -2,8 +2,11 @@
 
 import { fetchClientConfig } from "@/lib/clientConfig";
 import { useCallback, useEffect, useState } from "react";
-import clsx from "clsx";
 import { ExternalLink, Scale } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { SelectableCard } from "@astryxdesign/core/SelectableCard";
+import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
+import { Selector } from "@astryxdesign/core/Selector";
 import { CHATGPT_USAGE_URL, paidByLabel, type ChatgptStatus, type EngineId } from "@/lib/ai/types";
 import { loadSavedEngine, saveEngine } from "@/lib/modelChoice";
 import { useSessionStore } from "@/lib/store";
@@ -45,39 +48,25 @@ export function EnginePicker() {
       <p className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
         <Scale className="size-4 text-indigo-600" aria-hidden /> 채점 엔진
       </p>
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="sr-only">채점 엔진 선택</legend>
-        {visible.map((e) => {
-          const selected = engine === e.id;
-          return (
-            <label
-              key={e.id}
-              className={clsx(
-                "flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
-                "has-focus-visible:ring-2 has-focus-visible:ring-indigo-500",
-                !e.available ? "cursor-not-allowed border-slate-200 bg-slate-50" : selected ? "cursor-pointer border-indigo-600 bg-indigo-50/60" : "cursor-pointer border-slate-200 bg-white hover:border-slate-300",
-              )}
-            >
-              <input
-                type="radio"
-                name="analysis-engine"
-                value={e.id}
-                checked={selected}
-                disabled={!e.available}
-                onChange={() => choose(e.id)}
-                className="mt-1 size-4 accent-indigo-600"
-              />
-              <span className="min-w-0">
-                <span className="font-semibold">{e.label}</span>
-                {e.model && <span className="ml-1.5 text-xs text-slate-600">{e.model}</span>}
-                <span className="mt-0.5 block text-xs text-slate-600">
-                  {e.available ? (e.twoStage ? "영상 인식은 Gemini, 채점은 이 엔진 (2단계)" : "영상을 직접 보고 한 번에 분석 · 가장 정확") : e.reason}
-                </span>
+      <SelectableCardGroup
+        label="채점 엔진 선택"
+        isLabelHidden
+        value={engine}
+        onChange={(id: string) => choose(id as EngineId)}
+        controlClassName="grid! gap-2 sm:grid-cols-2"
+      >
+        {visible.map((e) => (
+          <SelectableCard key={e.id} value={e.id} label={e.label} isDisabled={!e.available} padding={3}>
+            <span className="block min-w-0">
+              <span className="font-semibold">{e.label}</span>
+              {e.model && <span className="ml-1.5 text-xs text-slate-600">{e.model}</span>}
+              <span className="mt-0.5 block text-xs text-slate-600">
+                {e.available ? (e.twoStage ? "영상 인식은 Gemini, 채점은 이 엔진 (2단계)" : "영상을 직접 보고 한 번에 분석 · 가장 정확") : e.reason}
               </span>
-            </label>
-          );
-        })}
-      </fieldset>
+            </span>
+          </SelectableCard>
+        ))}
+      </SelectableCardGroup>
       {current && <p className="text-xs text-slate-600">이번 분석 비용: {paidByLabel(current.paidBy, current.id, current.perception)}</p>}
       {current?.twoStage && (
         <p className="text-xs text-slate-500">
@@ -136,9 +125,11 @@ function ChatgptCard({ onChanged }: { onChanged: () => void }) {
           <p className="text-xs text-slate-600">
             ChatGPT Plus·Pro 플랜에 포함된 사용량으로 채점해요(이 앱의 요금과 별개). OpenAI 공식 &lsquo;Sign in with ChatGPT&rsquo; 방식이고, 토큰은 이 컴퓨터에만 암호화해 저장해요. 영상·음성은 ChatGPT로 보낼 수 없어(OpenAI 제한) 영상 인식에는 Gemini 키가 필요해요.
           </p>
-          <button
-            type="button"
-            disabled={busy || waiting}
+          <Button
+            label={waiting ? "새 창에서 로그인을 마쳐 주세요…" : "ChatGPT로 계속하기"}
+            variant="primary"
+            isDisabled={busy}
+            isLoading={waiting}
             onClick={async () => {
               const r = await post({ action: "connect" });
               if (!r?.url) return;
@@ -156,10 +147,7 @@ function ChatgptCard({ onChanged }: { onChanged: () => void }) {
                 }
               }, 2000);
             }}
-            className="h-9 rounded-lg bg-black px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-          >
-            {waiting ? "새 창에서 로그인을 마쳐 주세요…" : "ChatGPT로 계속하기"}
-          </button>
+          />
         </div>
       ) : (
         <div className="space-y-2">
@@ -169,16 +157,16 @@ function ChatgptCard({ onChanged }: { onChanged: () => void }) {
               <p className="mt-0.5 text-xs text-slate-200">
                 이 앱에서 ChatGPT 엔진으로 채점하면 ChatGPT 플랜 사용량에서 차감돼요. 사용량과 이 앱의 한도는 ChatGPT 설정에서 관리할 수 있어요.
               </p>
-              <button
-                type="button"
-                onClick={async () => {
-                  await post({ action: "welcomed" });
-                  load();
-                }}
-                className="mt-2 rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900"
-              >
-                확인
-              </button>
+              <div className="mt-2">
+                <Button
+                  label="확인"
+                  size="sm"
+                  clickAction={async () => {
+                    await post({ action: "welcomed" });
+                    load();
+                  }}
+                />
+              </div>
             </div>
           )}
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -190,39 +178,31 @@ function ChatgptCard({ onChanged }: { onChanged: () => void }) {
           </p>
           {!status.planEnabled && <p className="text-xs text-rose-700">플랜 사용이 허용되지 않았어요. 연결을 해제하고 다시 연결하면서 허용해 주세요.</p>}
           {status.models.length > 0 && (
-            <label className="flex items-center gap-2 text-xs text-slate-700">
-              채점 모델
-              <select
-                value={status.model ?? ""}
-                disabled={busy}
-                onChange={async (e) => {
-                  await post({ action: "model", model: e.target.value });
-                  load();
-                  onChanged();
-                }}
-                className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs"
-              >
-                {status.models.map((m) => (
-                  <option key={m.slug} value={m.slug}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Selector
+              label="채점 모델"
+              value={status.model ?? undefined}
+              isDisabled={busy}
+              options={status.models.map((m) => ({ value: m.slug, label: m.name }))}
+              changeAction={async (v) => {
+                if (!v) return;
+                await post({ action: "model", model: v });
+                load();
+                onChanged();
+              }}
+            />
           )}
-          <button
-            type="button"
-            disabled={busy}
+          <Button
+            label="연결 해제"
+            variant="ghost"
+            size="sm"
+            isDisabled={busy}
             onClick={async () => {
               const r = await post({ action: "disconnect" });
               if (r && !r.revoked) setError("이 컴퓨터의 연결은 지웠지만 OpenAI 쪽 해제는 확인하지 못했어요. ChatGPT 설정에서 이 앱 연결을 끊을 수 있어요.");
               load();
               onChanged();
             }}
-            className="text-xs text-slate-600 underline"
-          >
-            연결 해제
-          </button>
+          />
         </div>
       )}
       {error && (

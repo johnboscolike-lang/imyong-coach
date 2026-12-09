@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleCheck, RotateCcw, Sparkles } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { SaveRecordingButton } from "@/components/input/SaveRecordingButton";
 import { MODE_META } from "@/lib/constants";
 import { clock } from "@/lib/exam";
@@ -87,23 +88,9 @@ export function ExamDone({ result, onAgain }: { result: ExamResult; onAgain: () 
           문제·시간 조건·영상을 새 분석 화면에 넣어 두었어요. 녹화 원본은 새로고침하면 사라지니 보관하려면 저장하세요.
         </p>
         <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => void analyze()}
-            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-          >
-            <Sparkles className="size-4" aria-hidden /> AI 분석 시작
-          </button>
-          <Link href="/" className="rounded-xl px-4 py-2 text-center text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
-            새 분석 화면에서 확인하고 분석
-          </Link>
-          <button
-            type="button"
-            onClick={onAgain}
-            className="flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
-          >
-            <RotateCcw className="size-4" aria-hidden /> 다른 문제로 다시 하기
-          </button>
+          <Button label="AI 분석 시작" variant="primary" size="lg" width="100%" icon={<Sparkles className="size-4" aria-hidden />} clickAction={analyze} />
+          <Button label="새 분석 화면에서 확인하고 분석" width="100%" href="/" as={Link} />
+          <Button label="다른 문제로 다시 하기" variant="ghost" width="100%" icon={<RotateCcw className="size-4" aria-hidden />} onClick={onAgain} />
         </div>
       </section>
     </div>
