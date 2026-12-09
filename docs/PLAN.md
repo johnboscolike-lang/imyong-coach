@@ -170,3 +170,29 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 - **"호감도" 같은 불투명 점수**(뷰인터식): 근거 중심 원칙과 충돌.
 - **지도안 모드·수업나눔 질문**: 의도에는 맞지만 별도 채점표가 필요 — 다음 단계 후보 1순위.
 - **Postgres·Redis·큐**: 단일 서버 한계에 닿을 때.
+
+---
+
+## 6. 진행 결과 (2026-12-09, 이 브랜치)
+
+| 계획 | 상태 | 어디 |
+| --- | --- | --- |
+| 설정 검증·구조화 로그·요청 검사 일원화 | 완료 | `src/lib/server/{env,log,guard}.ts`, 모든 `src/app/api/**` |
+| hosted: Google·카카오·네이버 로그인 | 완료 | `src/lib/server/auth.ts`, `/api/auth/*`, `/api/session`, `AuthGate` |
+| hosted: 분당 제한·일일 할당량·월 예산·사용량 기록 | 완료 | `src/lib/server/{quota,db}.ts` (취소·응답 잘림 등 AI가 일한 실패도 할당량에 셈) |
+| 분석 작업 소유자 확인, AI 호출 제한 시간 | 완료 | `jobs.ts`, `withTimeout` |
+| 프롬프트 버전·자동 품질 점검·평가셋 | 완료 | `PROMPT_VERSION`, `src/lib/quality/reportLint.ts`, `evals/` |
+| 심층면접 두괄식 판정·꼬리 질문 | 완료 | 스키마·지시문·보정·샘플·문항별 화면(인쇄 포함) |
+| 공식 평가 요소 근거 표기 | 완료 | `rubrics/interview.ts` source |
+| AI 엔진 계층 + 2단계 분석 | 완료 | `src/lib/ai/*` |
+| ChatGPT 플랜(SIWC, local) | 완료 | `src/lib/ai/chatgpt.ts`, `/api/ai/chatgpt`, `EnginePicker` |
+| 단위 테스트·CI | 완료 | `test/*.test.mjs`(`npm test`), CI에 `npm test`·`npm run eval` 추가, e2e `29-engines` |
+
+### 남은 일 (우선순위 순)
+1. **실제 키로 한 번씩 확인**: ChatGPT 플랜 연결(실제 OpenAI 계정), OpenAI·Claude·Grok 채점, hosted 로그인 3종(각 콘솔에 앱 등록 필요). 이 브랜치의 검증은 가짜 서버·서명한 테스트 토큰으로 했음.
+2. **실제 AI 응답을 `evals/recorded/`에 모으기** — 같은 영상을 지시문 버전별로 넣고 `npm run eval -- --max-issues N`을 CI 기준으로.
+3. **서버 기록 동기화(hosted)** — `history/merge.ts` 재사용, 사용자별 JSON 한 덩어리.
+4. **꼬리 질문 연습** — 리포트의 꼬리 질문을 실전 모드(소리로 읽기)로 바로 연습.
+5. **지도안·수업나눔 모드** — 별도 채점표 필요.
+6. ChatGPT 플랜 여러 계정 고르기(지금은 한 계정), hosted ChatGPT 플랜(OpenAI 승인 후).
+7. 2단계 채점 엔진의 가격표(`models.ts`) — 서버 키로 OpenAI·Claude·Grok을 쓸 때 월 예산에 반영.

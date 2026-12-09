@@ -34,6 +34,10 @@ jobs:
         run: npm ci
       - name: 린트
         run: npm run lint
+      - name: 단위 테스트(설정·요청 검사·할당량·AI 엔진·ChatGPT 연결·피드백 품질)
+        run: npm test
+      - name: 피드백 평가셋(망친 리포트 잡아내기·지시문 계약)
+        run: npm run eval
       - name: 빌드
         run: npm run build
       - name: 타입 검사(빌드가 만든 타입 포함)

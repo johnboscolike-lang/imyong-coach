@@ -1,7 +1,7 @@
 # 임용 2차 AI 코치 (imyong-coach)
 
 심층면접(구상형·즉답형)·수업실연 연습 영상을 **브라우저에서 압축 → Gemini 멀티모달 분석 → 루브릭 리포트**로 보여 주는 로컬 실행용 웹 도구입니다.
-별도 백엔드 서버·DB 없이 Next.js 하나로 동작합니다.
+별도 백엔드 서버·DB 없이 Next.js 하나로 동작합니다(기본 local 모드). 여러 사람이 쓰는 서버로 열 때만 로그인·사용량 DB를 켭니다(아래 hosted).
 
 ## 실행 방법
 
@@ -53,6 +53,8 @@ npm run dev                 # http://localhost:3000 (이 컴퓨터에서만 접�
 | `npm run dev` | 개발 서버 — `127.0.0.1`에만 열려 같은 와이파이의 다른 기기에서는 접속할 수 없음 (API 키 보호) |
 | `npm run build` / `npm start` | 실사용(프로덕션) 빌드 / 실행 — `시작하기.bat` 이 쓰는 방식, 역시 `127.0.0.1`에만 열림 |
 | `npm run lint` · `npm run typecheck` | 코드 검사 |
+| `npm test` | 단위 테스트(몇 초, 브라우저 없이) — 설정 검증·요청 검사·할당량·AI 엔진·ChatGPT 연결·피드백 품질 |
+| `npm run eval` | 피드백 평가셋 — 일부러 망친 리포트를 자동 점검이 잡아내는지, 지시문 핵심 규칙이 남아 있는지, `evals/recorded/`의 실제 AI 응답 품질 |
 | `npm run e2e` | 자동 점검 — 가짜 Gemini로 주요 기능 전체를 확인(실제 API·비용 없음). 자세한 내용은 [`e2e/README.md`](e2e/README.md) |
 
 ## 기술 스택
@@ -68,6 +70,8 @@ imyong-coach/
 ├─ scripts/build-stamp.mjs       # 시작하기.bat 도우미: 다시 설치·빌드해야 하는지 내용 비교로 판단
 ├─ 시작하기.bat · 업데이트.bat   # Windows 더블클릭 실행 · ZIP 폴더 업데이트
 ├─ e2e/                          # 자동 점검: 실행기·가짜 Gemini·점검(specs) — npm run e2e
+├─ evals/                        # 피드백 평가셋(cases.mjs) · 실제 AI 응답 회귀(recorded/) — npm run eval
+├─ test/                         # node:test 단위 테스트 — npm test
 └─ src/
    ├─ app/
    │  ├─ page.tsx                # ① 입력 화면 (모드·문제·영상)
@@ -80,6 +84,8 @@ imyong-coach/
    │     ├─ gemini/             # upload(분석용 영상 → Files API) · analyze(구조화 분석 → 검증된 리포트) ·
    │     │                      # job(결과 복구) · practice(구간 확인) · check(연결 점검) · config(설정 상태)
    │     └─ version/route.ts    # 새 버전 알림용 (GitHub 최신 버전 확인)
+   │  ├─ api/auth/[...all]       # hosted 로그인(better-auth: Google·카카오·네이버) · api/session(로그인 상태)
+   │  ├─ api/ai/chatgpt/         # ChatGPT 플랜 연결(상태·연결·해제·모델) · callback(OpenAI 로그인에서 돌아오는 곳)
    ├─ components/
    │  ├─ layout/                 # 머리글·내비게이션, 창 닫기 경고, 결과 복구 감시, 새 버전 알림, 폴더 동기화 배지
    │  ├─ ui/                     # Card · Tabs 등 공용 UI
@@ -113,6 +119,11 @@ imyong-coach/
       ├─ check/                  # 연결 점검 결과 형식·마지막 결과 기억
       ├─ mock/sampleReport.ts    # 레이아웃 확인용 샘플 리포트
       ├─ ffmpeg/                 # 브라우저 전처리: client(로더) · capture(프레임 캡처) · preprocess
+      ├─ server/                 # 플랫폼(서버 전용): env(설정 검증) · log(구조화 로그) · guard(모든 API 입구 검사)
+      │                          #   quota·db(hosted: 할당량·예산·사용량, node:sqlite) · auth(better-auth) · secretBox(토큰 암호화)
+      ├─ ai/                     # AI 제공자 계층: types(엔진·결제 주체) · engines(목록·채점기) · chatgpt(SIWC)
+      │                          #   judges(Responses·Claude 스트리밍) · twoStage(Gemini 인식 → 채점)
+      ├─ quality/reportLint.ts   # 피드백 자동 점검 (서버 로그·리포트 카드·평가셋 공용)
       └─ gemini/
          ├─ api.ts               # 브라우저 → API 라우트 호출 (스트리밍 응답 읽기)
          ├─ events.ts            # 스트리밍 이벤트·요청 형식 (브라우저·서버 공용)
@@ -159,6 +170,39 @@ imyong-coach/
 - **자동 재시도**: Gemini 서버 혼잡(5xx)·분당 한도(429)·연결 끊김이면 잠시(5→15초, 또는 서버가 알려 준 시간) 기다렸다가 최대 2번 다시 요청합니다. 하루 한도·무료 등급 불가·키 오류는 다시 해도 같으므로 바로 안내합니다.
 - **로컬 전용 보호**: 서버는 `127.0.0.1`에만 열리고, API는 이 컴퓨터의 화면(`localhost`)에서 온 요청만 받습니다. 브라우저로 연 다른 웹사이트가 이 주소로 요청을 보내 내 키로 분석을 시키는 경우(크로스 사이트 요청·DNS 리바인딩)를 거부합니다.
 
+## 채점 엔진 · 내 ChatGPT 플랜으로 쓰기
+
+입력 화면 1단계 **채점 엔진**에서 고릅니다. 이번 분석 비용을 누가 내는지(내 Gemini 키 / 내 ChatGPT 플랜 / 운영자)가 항상 함께 보입니다.
+
+| 엔진 | 방식 | 필요한 것 |
+| --- | --- | --- |
+| **Gemini** (기본) | 영상을 직접 보고 한 번에 분석 — 가장 정확 | `GEMINI_API_KEY` |
+| **내 ChatGPT 플랜** | 2단계: ① Gemini가 영상에서 발화 기록·행동 관찰만 적음(저렴, 무료 등급 Hydrogen 가능) → ② ChatGPT가 같은 채점표·지시문으로 채점 | ChatGPT Plus·Pro + `GEMINI_API_KEY`(인식용) |
+| OpenAI · Claude · Grok | 2단계 (위와 같음) | `.env.local`에 `OPENAI_API_KEY`+`OPENAI_MODEL` 등 |
+
+- **ChatGPT 연결**: 'ChatGPT로 계속하기' → OpenAI 로그인·앱 허용 → 입력 화면으로 돌아옵니다. OpenAI 공식 [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) 방식(오픈소스·내 컴퓨터 실행 앱용)이고, 토큰은 이 컴퓨터의 `.data/chatgpt-credentials.json`에만 암호화해 저장합니다(브라우저·로그에 남기지 않음, 1시간마다 자동 갱신). '연결 해제'는 OpenAI 쪽 폐기까지 요청합니다.
+- 처음 연결하면 "ChatGPT 플랜을 사용하고 있어요" 안내가 한 번 나오고, 연결 카드에 **사용량 관리**(chatgpt.com/settings/usage) 링크가 있습니다. Plus는 5시간 사용 한도를 다른 앱과 함께 쓰고, ChatGPT 설정에서 이 앱의 주간 한도(10~100%)를 정할 수 있습니다.
+- **한도에 걸리면** 분석이 멈추고 '사용량 관리'와 'Gemini로 다시 분석(내 Gemini 키)'을 보여 줍니다. OpenAI 지침대로 다른 결제 경로로 **저절로 바꾸지 않습니다.**
+- ChatGPT가 영상을 직접 못 보는 이유: OpenAI 공식 제한으로 플랜 사용 요청에는 오디오·비디오 입력과 전사 API를 쓸 수 없습니다([Preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)). 그래서 비언어(자세·시선) 평가는 Gemini 직접 분석보다 덜 정확할 수 있다고 화면에 안내합니다.
+- 여러 사람이 쓰는 서버(hosted)에서는 OpenAI 파트너 승인 전까지 ChatGPT 플랜 연결이 꺼져 있습니다. Claude·Gemini 구독 로그인은 각 회사 약관상 제3자 앱에서 쓸 수 없어 지원하지 않습니다(API 키만).
+
+## 여러 사람이 쓰는 서버로 열기 (hosted)
+
+기본(시작하기.bat)은 지금처럼 이 컴퓨터 전용입니다. 스터디·학원처럼 여러 사람이 쓰게 하려면 서버 한 대(VM·컨테이너)에서:
+
+1. Node.js **22.13 이상**(24 LTS 권장) 설치 → `npm ci && npm run build`
+2. `.env.local`(또는 환경변수): `APP_MODE=hosted`, `APP_URL=https://내주소`, `APP_SECRET=`(`openssl rand -base64 48`), `GEMINI_API_KEY`, 로그인 제공자 키(아래), 할당량(`QUOTA_ANALYSES_PER_DAY` 등)·월 예산(`BUDGET_USD_PER_MONTH`)
+3. `npx next start -H 0.0.0.0 -p 3000` 앞에 HTTPS 리버스 프록시(Caddy·nginx). 사용자·세션·사용량 표는 첫 실행 때 `.data/app.db`(Node 내장 SQLite)에 자동으로 만들어집니다.
+
+필수 값이 빠지면 서버가 그 이유를 로그에 남기고 요청을 거부합니다. 로그는 한 줄 JSON(`event`·`user` 등)입니다.
+
+**로그인(OAuth) 앱 등록** — 콜백 주소는 모두 `{APP_URL}/api/auth/callback/{제공자}`
+- **Google**: [Google Cloud 콘솔](https://console.cloud.google.com/apis/credentials) → 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션) → 승인된 리디렉션 URI에 `{APP_URL}/api/auth/callback/google` → `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`. OAuth 동의 화면을 '프로덕션'으로 게시해야 외부 사용자가 로그인할 수 있습니다.
+- **카카오**: [Kakao Developers](https://developers.kakao.com) → 내 애플리케이션 추가 → 플랫폼(Web)에 사이트 도메인 → 카카오 로그인 활성화, Redirect URI `{APP_URL}/api/auth/callback/kakao` → 동의항목에서 **카카오계정(이메일)** 을 필수 동의로(비즈 앱 전환 필요할 수 있음 — 이메일이 없으면 가입이 거부됨) → 보안에서 Client Secret 생성·활성화 → `KAKAO_CLIENT_ID`(REST API 키)·`KAKAO_CLIENT_SECRET`
+- **네이버**: [네이버 개발자센터](https://developers.naver.com/apps) → 애플리케이션 등록(네이버 로그인, 이메일 제공 필수) → 서비스 URL·Callback URL `{APP_URL}/api/auth/callback/naver` → `NAVER_CLIENT_ID`·`NAVER_CLIENT_SECRET`. 검수 전에는 등록한 테스트 계정만 로그인됩니다.
+
+같은 이메일로 다른 제공자에 로그인하면, 제공자가 이메일을 확인해 준 경우에만 같은 계정으로 이어집니다(계정 탈취 방지). 분석 기록은 hosted에서도 각자의 브라우저에 저장되므로 공용 컴퓨터에서는 백업 후 로그아웃하도록 로그인 화면에 안내합니다.
+
 ## 시간 조건 (입력 화면 2단계)
 
 - 수업실연: **실연 제한 시간** / 심층면접: **구상형 답변 시간**(구상형 문항 전체 합계)·**즉답형 답변 시간** / 공통: **시도교육청 조건 메모**
@@ -169,6 +213,8 @@ imyong-coach/
 
 ## 말하기 지표 · 자기 채점 · 인쇄
 
+- **문항별 두괄식·꼬리 질문 (심층면접)**: 문항마다 답변 첫 문장을 그대로 인용해 **두괄식 ○/×** 와 고쳐 쓴 첫 문장, 평가위원이 이어 물을 만한 **꼬리 질문 1~2개**(확인하려는 평가 요소 — 교사로서의 적성·교직관·인격 및 소양 — 와 두괄식 답변 방향)를 보여 줍니다(문항별 탭·인쇄).
+- **자동 점검** (`src/lib/quality/reportLint.ts`, AI 비용 없음): AI 피드백이 원칙을 지켰는지 코드로 확인합니다 — 인용이 발화 기록에 실제로 있는지, 시각이 영상 길이 안인지, '반드시 보완' 장면의 기준 점수가 2점 이하인지(잘한 점은 3점 이상), 근거가 막연하지 않은지, 두괄식·꼬리 질문이 빠지지 않았는지. 걸리면 종합 탭에 '확인해 볼 곳'으로 보여 줍니다. 지시문 버전(`PROMPT_VERSION`)은 리포트·기록에 남습니다.
 - **구간 피드백 (장면 8~14개)**: 장면마다 단계(도입·전개·정리 / 문항)와 관련 세부 기준, **실제 발화 인용 → 관찰 → 왜 중요한지 → 개선 방법 → 그대로 해 볼 대사·행동 예시**를 보여 줍니다. 잘한 점/개선/반드시 보완, 단계별로 걸러 볼 수 있습니다.
 - **대체 발문·답변 (4~8개)**: 장면 상황 → 기존 표현과 문제점 → 추천 대체 발문과 더 나은 이유. 수업실연은 **학생 수준별 발문**(구어·AAC·몸짓 등, 수업 조건의 학생 특성 반영)과 **학생이 반응하지 않을 때의 촉진 단계**, 심층면접은 **핵심 한 문장·근거·실천 방안으로 나눈 답변**과 **꼬리 질문 대비 문장**까지 제시합니다. (예전 기록은 자세한 항목 없이 보입니다. 자세해진 만큼 출력이 늘어 분석 비용이 조금 오를 수 있습니다.)
 - **다음 연습에서 집중할 점**: 종합 탭 맨 위에 보완이 가장 시급한 3가지를 장면 바로가기와 함께 보여 줍니다(반드시 보완 장면 → 수업 조건·수업 흐름에서 빠진 단계/자기점검표 → 낮은 점수 기준 순). '지난 피드백 반영 확인'과 같은 기준으로 고르므로, 다음에 같은 문제로 연습하면 이 점들이 고쳐졌는지 확인됩니다. 인쇄에도 들어갑니다.
@@ -297,4 +343,7 @@ imyong-coach/
 - [x] **실전 모드** — 보관함 문제 무작위 뽑기, 구상 타이머(카메라 꺼짐) → 자동 녹화·자동 종료, 심층면접 즉답형 숨김·소리로 읽기, 끝나면 새 분석 화면에 바로 연결
 - [x] **백업 알림** — 기록이 7일 넘게 쌓였는데 폴더 동기화·백업이 없으면 알림(백업 뒤에는 30일 + 새 기록일 때만), 일주일 미루기
 - [x] **휴대폰·접근성 보강** — 휴대폰 너비 가로 넘침 없음, 누르는 곳 32px 이상, 이름 없는 버튼 없음, 글자 대비 4.5:1, '동작 줄이기' 반영, 탭 키보드 조작(←/→/Home/End)
+- [x] **대규모 사용 준비** — 설정 검증·구조화 로그·요청 검사 일원화, hosted 모드(Google·카카오·네이버 로그인, 분당 제한·일일 할당량·월 예산, 작업 소유자 확인), AI 호출 제한 시간 (계획: [`docs/PLAN.md`](../docs/PLAN.md))
+- [x] **채점 엔진 · 구독으로 쓰기** — 내 ChatGPT 플랜(Sign in with ChatGPT), OpenAI·Claude·Grok 키, 2단계 분석, 결제 주체 표시, 한도 도달 안내
+- [x] **피드백 품질 2** — 두괄식 판정·꼬리 질문, 지시문 버전, 자동 점검·평가셋(`npm run eval`), 단위 테스트(`npm test`)
 - [x] **휴대폰 녹화** — 카메라 앱으로 바로 찍기, 앞/뒤 카메라 전환, 준비 시간 3초/10초, 화면 꺼짐 방지, 세로 영상 비율, 끊김 안내
