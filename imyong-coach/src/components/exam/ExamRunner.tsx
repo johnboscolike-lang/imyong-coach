@@ -1,12 +1,21 @@
 "use client";
 
+import { LoadingBlock } from "@/components/ui/Loading";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { Bell, FileText, LoaderCircle, NotebookPen, Square, Timer, Volume2, X } from "lucide-react";
+import { Bell, ChevronDown, FileText, LoaderCircle, NotebookPen, Play, Timer, Volume2, X } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
+import { Theme } from "@astryxdesign/core/theme";
+import { defaultThemeSlug, themes } from "@/astryx-themes";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { useBeforeUnload } from "@/components/layout/UnloadGuard";
 import { ExamDone, type ExamResult } from "@/components/exam/ExamDone";
 import { ExamSetup, type ExamSetupResult } from "@/components/exam/ExamSetup";
+import { LiveWaveform } from "@/components/exam/LiveWaveform";
+import { TONE_TEXT, TimerRing, timeTone } from "@/components/exam/TimerRing";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { attachmentKind } from "@/lib/attachments";
 import { cameraConstraints, cameraUnavailableReason, describeCameraError, useWakeLock } from "@/lib/camera";
 import { MAX_VIDEO_SECONDS, MODE_META } from "@/lib/constants";
@@ -57,7 +66,11 @@ const subscribeNothing = () => () => {};
  * 시간은 시작 시각 기준으로 계산해 다른 화면에 다녀와도 어긋나지 않습니다.
  */
 export function ExamRunner() {
-  const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   const [phase, setPhase] = useState<Phase>("setup");
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,6 +86,12 @@ export function ExamRunner() {
   const [reading, setReading] = useState(false);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [lastPickId, setLastPickId] = useState<string | null>(null);
+  /** 물결 그림용 (녹화 스트림과 같은 것) */
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
+  /** 큰 구상 타이머가 화면 밖으로 나가면 위에 작은 시계를 띄움 */
+  const [heroOut, setHeroOut] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const phone = useIsPhone();
 
   // 구상·녹화 중에 휴대폰 화면이 꺼지지 않게
   useWakeLock(phase === "planning" || phase === "countdown" || phase === "recording");
@@ -95,6 +114,7 @@ export function ExamRunner() {
   const stopStream = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    setLiveStream(null);
   };
   const releaseWake = () => {
     void wakeRef.current?.release().catch(() => {});
@@ -135,6 +155,18 @@ export function ExamRunner() {
     }
   }, [phase]);
 
+  // 구상 타이머(큰 고리)가 위로 스크롤되어 사라지면 작은 시계를 위에 띄움
+  useEffect(() => {
+    const el = heroRef.current;
+    if (phase !== "planning" || !el) {
+      setHeroOut(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setHeroOut(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: "-56px 0px 0px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [phase]);
+
   /* ───────────── 시작 ───────────── */
 
   async function start(setup: ExamSetupResult) {
@@ -145,7 +177,10 @@ export function ExamRunner() {
       if (unavailable) throw new Error(unavailable);
       // 권한만 먼저 확인 (구상하는 동안은 카메라를 꺼 둠)
       try {
-        const test = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const test = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true,
+        });
         test.getTracks().forEach((t) => t.stop());
       } catch (err) {
         throw new Error(describeCameraError(err));
@@ -172,7 +207,11 @@ export function ExamRunner() {
       }
       const split = setup.mode === "interview" ? splitInstant(text) : { prepared: text.trim(), instant: "" };
       urlsRef.current.forEach((u) => URL.revokeObjectURL(u));
-      const attachments = files.map((f) => ({ url: URL.createObjectURL(f), name: f.name, kind: attachmentKind(f) ?? ("image" as const) }));
+      const attachments = files.map((f) => ({
+        url: URL.createObjectURL(f),
+        name: f.name,
+        kind: attachmentKind(f) ?? ("image" as const),
+      }));
       urlsRef.current = attachments.map((a) => a.url);
       saveExamPrefs(setup.mode, setup.times.planMin, setup.autoStop, setup.readAloud);
       const readAloud = setup.mode === "interview" && setup.readAloud && Boolean(split.instant);
@@ -184,7 +223,13 @@ export function ExamRunner() {
         audioRef.current = null;
       }
       try {
-        const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+        const wl = (
+          navigator as Navigator & {
+            wakeLock?: {
+              request: (t: "screen") => Promise<{ release: () => Promise<void> }>;
+            };
+          }
+        ).wakeLock;
         wakeRef.current = (await wl?.request("screen")) ?? null;
       } catch {
         wakeRef.current = null;
@@ -237,6 +282,7 @@ export function ExamRunner() {
     stopStream();
     try {
       streamRef.current = await navigator.mediaDevices.getUserMedia(cameraConstraints());
+      setLiveStream(streamRef.current);
       const el = previewRef.current;
       if (el) {
         el.srcObject = streamRef.current;
@@ -251,7 +297,9 @@ export function ExamRunner() {
     const stream = streamRef.current;
     if (!stream) return;
     const mimeType = MIME_CANDIDATES.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
-    const options: MediaRecorderOptions & { videoKeyFrameIntervalDuration?: number } = {
+    const options: MediaRecorderOptions & {
+      videoKeyFrameIntervalDuration?: number;
+    } = {
       ...(mimeType ? { mimeType } : {}),
       videoBitsPerSecond: 2_000_000,
       audioBitsPerSecond: 96_000,
@@ -323,10 +371,13 @@ export function ExamRunner() {
     u.onerror = finish;
     tracks.forEach((t) => (t.enabled = false));
     // 끝 알림이 오지 않는 경우에도 마이크가 꺼진 채로 남지 않게 (글자 수로 넉넉히 잡은 시간 뒤 다시 켬)
-    speechTimerRef.current = setTimeout(() => {
-      synth.cancel();
-      finish();
-    }, 4000 + text.length * 250);
+    speechTimerRef.current = setTimeout(
+      () => {
+        synth.cancel();
+        finish();
+      },
+      4000 + text.length * 250,
+    );
     setSpeechNote(null);
     setReading(true);
     synth.speak(u);
@@ -355,7 +406,14 @@ export function ExamRunner() {
     if (run.problem) await loadProblemIntoSession(run.problem);
     else s.setMode(run.mode);
     s.setTimeLimits(examTimeLimits(run.mode, run.times));
-    s.setVideo({ file, durationSec, source: "webcam", decodable: true, width: settings?.width ?? 1280, height: settings?.height ?? 720 });
+    s.setVideo({
+      file,
+      durationSec,
+      source: "webcam",
+      decodable: true,
+      width: settings?.width ?? 1280,
+      height: settings?.height ?? 720,
+    });
     setResult({
       mode: run.mode,
       title: run.title,
@@ -394,8 +452,7 @@ export function ExamRunner() {
     else if (phase === "countdown" && t >= countEndsAt + 8000 && !streamRef.current && !error) {
       // 다른 메뉴에 다녀오는 사이 카메라가 꺼진 경우 등
       setError("카메라가 켜지지 않았어요. '녹화 다시 시도'를 눌러 주세요.");
-    }
-    else if (phase === "recording" && run) {
+    } else if (phase === "recording" && run) {
       const sec = (t - recStartedAt) / 1000;
       if (run.mode === "interview" && run.instant && run.times.preparedMin && sec >= run.times.preparedMin * 60) reveal();
       if (sec >= MAX_VIDEO_SECONDS || (run.autoStop && run.limitSec && sec >= run.limitSec)) stopRecording();
@@ -407,11 +464,11 @@ export function ExamRunner() {
     return () => clearInterval(id);
   }, [phase]);
 
-  if (!mounted) return <p className="text-sm text-slate-500">불러오는 중…</p>;
+  if (!mounted) return <LoadingBlock label="불러오는 중…" lines={[28, 56, 56, 160]} />;
 
   if (phase === "setup" || !run) {
     return (
-      <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-label="실전 준비">
+      <section className="max-w-3xl sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-6 sm:shadow-sm" aria-label="실전 준비">
         <ExamSetup onStart={start} busy={busy} error={error} />
       </section>
     );
@@ -433,80 +490,136 @@ export function ExamRunner() {
 
   if (phase === "planning") {
     const total = run.times.planMin * 60;
-    const left = (planEndsAt - now) / 1000;
+    const left = Math.max(0, (planEndsAt - now) / 1000);
+    const tone = timeTone(left, total);
     return (
       <div className="space-y-4">
-        <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
-          <Timer className="size-6 text-indigo-600" aria-hidden />
-          {/* basis: 좁은 화면에서 글이 눌리지 않고 버튼이 다음 줄로 내려가게 */}
-          <div className="min-w-0 flex-1 basis-56">
+        {/* 작은 시계: 큰 고리가 화면 위로 사라졌을 때만, 머리글 바로 아래 한 줄(불투명) — 문제 글을 덮지 않을 만큼 얇게 */}
+        {typeof document !== "undefined" &&
+          createPortal(
+            <AnimatePresence>
+              {heroOut && (
+                <motion.div
+                  aria-hidden
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                  className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-20 border-b border-slate-200 bg-white shadow-sm print:hidden"
+                >
+                  <div className="mx-auto flex h-11 max-w-7xl items-center gap-2.5 px-4 sm:px-6">
+                    <TimerRing remaining={left / total} tone={tone} size={26} stroke={4} />
+                    <span className="text-sm text-slate-500">구상</span>
+                    <span className={clsx("font-mono text-lg font-bold tabular-nums", TONE_TEXT[tone])}>{clock(left)}</span>
+                    <span className="ml-auto truncate text-xs text-slate-500">{run.title}</span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>,
+            document.body,
+          )}
+
+        <section
+          ref={heroRef}
+          aria-label="구상 타이머"
+          className="flex flex-col items-center gap-4 rounded-3xl border border-slate-200 bg-white px-5 py-6 shadow-sm sm:flex-row sm:gap-8 sm:px-8"
+        >
+          <TimerRing remaining={left / total} tone={tone} size={208} stroke={12} className="sm:hidden">
+            <p className={clsx("font-mono text-5xl font-bold tabular-nums tracking-tight", TONE_TEXT[tone])} role="timer" aria-label="남은 구상 시간">
+              {clock(left)}
+            </p>
+            <p className="mt-1 text-xs font-medium text-slate-500">남은 구상 시간</p>
+          </TimerRing>
+          <TimerRing remaining={left / total} tone={tone} size={148} stroke={10} className="hidden sm:grid">
+            <Timer className={clsx("size-7", TONE_TEXT[tone])} aria-hidden />
+          </TimerRing>
+          <div className="min-w-0 text-center sm:text-left">
             <p className="text-sm font-medium text-slate-500">
               구상 시간 · {MODE_META[run.mode].label} · {run.title}
             </p>
             <p
-              className={clsx("font-mono text-4xl font-bold tabular-nums", left <= 60 ? "text-rose-600" : "text-slate-900")}
+              className={clsx("hidden font-mono text-6xl font-bold tabular-nums tracking-tight sm:block", TONE_TEXT[tone])}
               role="timer"
               aria-label="남은 구상 시간"
             >
               {clock(left)}
             </p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full bg-indigo-500" style={{ width: `${Math.min(100, ((total - left) / total) * 100)}%` }} />
-            </div>
+            <p className="mt-1 text-sm text-slate-600">
+              {tone === "calm"
+                ? "시간이 끝나면 카메라가 켜지고 5초 뒤 녹화돼요."
+                : tone === "warn"
+                  ? "곧 구상이 끝나요. 첫 문장을 정해 두세요."
+                  : "구상 마무리 — 곧 녹화가 시작돼요."}
+            </p>
           </div>
-          <div className="flex gap-2">
-            <Button label="구상 끝 — 바로 시작" variant="primary" onClick={endPlanning} />
-            <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
-          </div>
-        </div>
+        </section>
+
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
           <ProblemView run={run} />
           <MemoBox memo={memo} onChange={setMemo} />
         </div>
+
+        <ActionBar label="구상 마치기">
+          <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
+          <span className="ml-auto" />
+          <Button label="구상 끝 — 바로 시작" variant="primary" size="lg" icon={<Play className="size-4 fill-current" aria-hidden />} onClick={endPlanning} />
+        </ActionBar>
       </div>
     );
   }
 
-  /* ───────────── 카운트다운 · 녹화 ───────────── */
+  /* ───────────── 카운트다운 · 녹화 ─────────────
+     휴대폰: 화면 전체를 쓰는 녹화 모드(영상 위에 시간 고리·소리 물결·큰 정지 버튼, 문제는 아래 접기).
+     큰 화면: 왼쪽 영상, 오른쪽 시간·버튼·문제. 같은 요소를 화면 너비에 따라 다르게 배치(한 벌만 있음). */
 
   const elapsed = phase === "recording" ? (now - recStartedAt) / 1000 : 0;
   const limit = run.limitSec;
   const over = limit !== null && elapsed > limit;
   const preparedSec = run.times.preparedMin ? run.times.preparedMin * 60 : null;
   const revealed = revealedAtSec !== null;
+  const recTone = limit !== null ? timeTone(limit - elapsed, limit) : "calm";
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className="space-y-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-900">
+    // 휴대폰 녹화 화면은 늘 어두운 바탕 — Astryx 버튼도 어두운 테마로 (큰 화면은 앱 밝기 그대로)
+    <DarkOnPhone phone={phone}>
+      <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-slate-950 text-white sm:static sm:z-auto sm:grid sm:gap-4 sm:overflow-visible sm:bg-transparent sm:text-inherit lg:grid-cols-[3fr_2fr]">
+        {/* 영상: 휴대폰은 화면 전체 바탕 */}
+        <div className="absolute inset-0 sm:relative sm:inset-auto sm:space-y-3">
+          <div className="relative size-full overflow-hidden bg-slate-900 sm:aspect-video sm:h-auto sm:rounded-xl">
             <video ref={previewRef} muted playsInline className="size-full -scale-x-100 object-cover" />
+            {/* 휴대폰: 위아래 글자가 잘 보이게 어둡게 */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80 sm:hidden" aria-hidden />
             {phase === "countdown" && (
-              <div className="absolute inset-0 grid place-items-center bg-black/50 text-center text-white">
+              <div className="absolute inset-0 grid place-items-center bg-black/55 text-center text-white">
                 <div>
-                  <p className="text-sm font-medium opacity-90">곧 녹화가 시작돼요 · 자세를 갖추세요</p>
-                  <p className="mt-1 text-7xl font-bold tabular-nums drop-shadow" role="timer">
+                  <p className="text-sm font-medium text-white/90">곧 녹화가 시작돼요 · 자세를 갖추세요</p>
+                  <p className="mt-1 text-8xl font-bold tabular-nums text-white drop-shadow" role="timer">
                     {Math.max(1, Math.ceil((countEndsAt - now) / 1000))}
                   </p>
                 </div>
               </div>
             )}
             {(phase === "recording" || phase === "saving") && (
-              <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white">
-                <span className={clsx("size-2.5 rounded-full bg-rose-500", phase === "recording" && "animate-pulse")} />
+              <div className="absolute left-3 top-[calc(0.75rem+env(safe-area-inset-top))] flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-sm font-medium text-white sm:top-3">
+                <span className={clsx("size-2.5 rounded-full bg-rose-500", phase === "recording" && "animate-pulse")} aria-hidden />
                 <span className="font-mono tabular-nums">녹화 {clock(elapsed, { up: true })}</span>
               </div>
             )}
             {phase === "saving" && (
-              <div className="absolute inset-0 grid place-items-center bg-black/50 text-sm text-white">
+              <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white">
                 <span className="flex items-center gap-2">
                   <LoaderCircle className="size-4 animate-spin" aria-hidden /> 녹화 파일 저장 중…
                 </span>
               </div>
             )}
           </div>
+          {/* 큰 화면: 영상 아래 소리 물결 */}
+          <div className="hidden rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 sm:block">
+            <p className="text-xs font-medium text-slate-500">마이크 소리</p>
+            {phase === "recording" && <LiveWaveform stream={liveStream} color="#3a5cae" className="h-12" />}
+          </div>
           {error && (
-            <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <div role="alert" className="relative z-10 m-3 flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:m-0">
               {error}
               <Button
                 label="녹화 다시 시도"
@@ -520,26 +633,47 @@ export function ExamRunner() {
           )}
         </div>
 
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">{run.mode === "demo" ? "수업실연" : "답변"} 시간</p>
-            <p className={clsx("font-mono text-4xl font-bold tabular-nums", over ? "text-rose-600" : "text-slate-900")} role="timer" aria-label="녹화 시간">
-              {clock(elapsed, { up: true })}
-              {limit !== null && <span className="text-xl font-medium text-slate-500"> / {clock(limit)}</span>}
-            </p>
-            {limit !== null && (
-              <>
-                <p className={clsx("mt-1 text-sm", over ? "font-medium text-rose-600" : limit - elapsed <= 60 ? "font-medium text-amber-700" : "text-slate-500")}>
-                  {over ? `제한 시간 ${clock(elapsed - limit, { up: true })} 초과` : `남은 시간 ${clock(limit - elapsed)}`}
-                  {run.autoStop && !over && " · 끝나면 자동 종료"}
+        <div className="relative mt-auto flex max-h-full flex-col gap-3 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:mt-0 sm:px-0 sm:pb-0">
+          {/* 시간 + 버튼 */}
+          <div className="order-3 sm:order-none sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-4 sm:shadow-sm">
+            <div className="flex items-center gap-4">
+              <TimerRing
+                remaining={limit ? 1 - elapsed / limit : 1}
+                tone={recTone}
+                size={64}
+                stroke={6}
+                track="stroke-white/20 sm:stroke-slate-100"
+                className="shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white/80 sm:text-slate-500">{run.mode === "demo" ? "수업실연" : "답변"} 시간</p>
+                <p
+                  className={clsx("font-mono text-4xl font-bold tabular-nums", over ? "text-rose-400 sm:text-rose-600" : "text-white sm:text-slate-900")}
+                  role="timer"
+                  aria-label="녹화 시간"
+                >
+                  {clock(elapsed, { up: true })}
+                  {limit !== null && <span className="text-xl font-medium text-white/70 sm:text-slate-500"> / {clock(limit)}</span>}
                 </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                  <div className={clsx("h-full", over ? "bg-rose-500" : "bg-indigo-500")} style={{ width: `${Math.min(100, (elapsed / limit) * 100)}%` }} />
-                </div>
-              </>
+              </div>
+            </div>
+            {limit !== null && (
+              <p
+                className={clsx(
+                  "mt-1 text-sm",
+                  over
+                    ? "font-medium text-rose-300 sm:text-rose-600"
+                    : limit - elapsed <= 60
+                      ? "font-medium text-amber-300 sm:text-amber-700"
+                      : "text-white/80 sm:text-slate-500",
+                )}
+              >
+                {over ? `제한 시간 ${clock(elapsed - limit, { up: true })} 초과` : `남은 시간 ${clock(limit - elapsed)}`}
+                {run.autoStop && !over && " · 끝나면 자동 종료"}
+              </p>
             )}
             {run.mode === "interview" && phase === "recording" && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-white/70 sm:text-slate-500">
                 {revealed
                   ? `즉답형 ${clock(elapsed - (revealedAtSec ?? 0), { up: true })} 경과${run.times.instantMin ? ` / ${clock(run.times.instantMin * 60)}` : ""}`
                   : preparedSec
@@ -547,20 +681,45 @@ export function ExamRunner() {
                     : "구상형 답변 중"}
               </p>
             )}
-            <div className="mt-3 flex flex-wrap gap-2">
+            {/* 휴대폰: 소리 물결 */}
+            <div className="mt-3 h-10 sm:hidden">
+              {phase === "recording" && <LiveWaveform stream={liveStream} color="rgba(255,255,255,0.85)" className="h-10" />}
+            </div>
+            <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:flex sm:justify-start">
+              <span className="justify-self-start">
+                <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
+              </span>
               {phase === "recording" && (
-                <Button label="녹화 종료" variant="primary" icon={<Square className="size-3.5 fill-current" aria-hidden />} onClick={stopRecording} />
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className="press group mx-auto grid size-20 place-items-center rounded-full bg-white/15 ring-4 ring-white/70 outline-none focus-visible:ring-indigo-300 sm:mx-0 sm:size-auto sm:rounded-xl sm:bg-rose-600 sm:px-5 sm:py-2.5 sm:ring-0 sm:focus-visible:ring-4 sm:focus-visible:ring-rose-300"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="size-8 rounded-lg bg-rose-500 sm:size-3.5 sm:rounded-sm sm:bg-white" aria-hidden />
+                    <span className="sr-only font-semibold text-white sm:not-sr-only">녹화 종료</span>
+                  </span>
+                </button>
               )}
-              {phase === "recording" && run.mode === "interview" && run.instant && !revealed && (
-                <Button label="구상형 끝 — 즉답형 보기" icon={<Bell className="size-4" aria-hidden />} onClick={reveal} />
-              )}
-              <Button label="그만두기" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={quit} />
+              <span className="justify-self-end">
+                {phase === "recording" && run.mode === "interview" && run.instant && !revealed && (
+                  <Button
+                    label="즉답형 보기"
+                    tooltip="구상형 답변을 마치고 즉답형 문항 띄우기"
+                    icon={<Bell className="size-4" aria-hidden />}
+                    onClick={reveal}
+                  />
+                )}
+              </span>
             </div>
           </div>
 
-          <div aria-live="assertive">
+          <div aria-live="assertive" className="order-1 sm:order-none">
             {revealed && (
-              <section className="animate-[pulse_1s_ease-in-out_2] rounded-2xl border-2 border-amber-400 bg-amber-50 p-4" aria-label="즉답형 문항">
+              <section
+                className="animate-[pulse_1s_ease-in-out_2] rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-slate-900"
+                aria-label="즉답형 문항"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="flex items-center gap-1.5 text-sm font-bold text-amber-900">
                     <Bell className="size-4" aria-hidden /> 즉답형 문항
@@ -572,71 +731,108 @@ export function ExamRunner() {
                           <Volume2 className="size-3.5 animate-pulse" aria-hidden /> 읽는 중 · 녹화 소리 잠시 꺼짐
                         </span>
                       )}
-                      <Button label="다시 듣기" size="sm" isDisabled={reading} icon={<Volume2 className="size-3.5" aria-hidden />} onClick={() => void speakInstant()} />
+                      <Button
+                        label="다시 듣기"
+                        size="sm"
+                        isDisabled={reading}
+                        icon={<Volume2 className="size-3.5" aria-hidden />}
+                        onClick={() => void speakInstant()}
+                      />
                     </span>
                   )}
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-slate-900">{run.instant}</p>
+                <p className="mt-2 max-h-[30vh] overflow-y-auto whitespace-pre-wrap text-base leading-relaxed text-slate-900 sm:max-h-none">{run.instant}</p>
                 {speechNote && <p className="mt-2 text-xs text-amber-800">{speechNote}</p>}
               </section>
             )}
           </div>
 
-          <details className="rounded-2xl border border-slate-200 bg-white p-4" open={run.mode === "interview" && !revealed}>
-            <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-slate-700">
-              <FileText className="size-4 text-indigo-600" aria-hidden /> {run.mode === "demo" ? "수업 조건" : "구상형 문항"}
-            </summary>
-            <p className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{run.shown || "(문제 글 없음)"}</p>
-          </details>
-          {memo.trim() && (
-            <details className="rounded-2xl border border-slate-200 bg-white p-4" open>
-              <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-slate-700">
-                <NotebookPen className="size-4 text-indigo-600" aria-hidden /> 구상 메모
+          {/* 문제·메모: 휴대폰은 접어서 영상 위 유리판에 */}
+          <div className="order-2 space-y-3 sm:order-none">
+            <details
+              className="group rounded-2xl bg-black/45 p-3 backdrop-blur sm:border sm:border-slate-200 sm:bg-white sm:p-4"
+              open={run.mode === "interview" && !revealed}
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-white sm:text-slate-700">
+                <FileText className="size-4 text-indigo-200 sm:text-indigo-600" aria-hidden /> {run.mode === "demo" ? "수업 조건" : "구상형 문항"}
+                <ChevronDown className="ml-auto size-4 transition-transform group-open:rotate-180" aria-hidden />
               </summary>
-              <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{memo}</p>
+              <p className="mt-2 max-h-[22vh] overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-white/90 sm:max-h-72 sm:text-slate-700">
+                {run.shown || "(문제 글 없음)"}
+              </p>
             </details>
-          )}
+            {memo.trim() && (
+              <details className="group rounded-2xl bg-black/45 p-3 backdrop-blur sm:border sm:border-slate-200 sm:bg-white sm:p-4" open>
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-white sm:text-slate-700">
+                  <NotebookPen className="size-4 text-indigo-200 sm:text-indigo-600" aria-hidden /> 구상 메모
+                  <ChevronDown className="ml-auto size-4 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="mt-2 max-h-[18vh] overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-white/90 sm:max-h-60 sm:text-slate-700">
+                  {memo}
+                </p>
+              </details>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </DarkOnPhone>
+  );
+}
+
+function DarkOnPhone({ phone, children }: { phone: boolean; children: React.ReactNode }) {
+  return phone ? (
+    <Theme theme={themes[defaultThemeSlug]} mode="dark">
+      {children}
+    </Theme>
+  ) : (
+    children
   );
 }
 
 function ProblemView({ run }: { run: Run }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="문제">
-      <h2 className="flex items-center gap-1.5 font-semibold">
-        <FileText className="size-4 text-indigo-600" aria-hidden /> {run.mode === "demo" ? "수업 조건" : "구상형 문항"}
-      </h2>
-      {run.shown ? (
-        <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800">{run.shown}</p>
-      ) : (
-        <p className="text-sm text-slate-500">문제 글이 없어요. 아래 문제지를 보세요.</p>
-      )}
-      {run.mode === "interview" && run.instant && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">즉답형 문항은 녹화 중에 화면에 나와요.</p>
-      )}
-      {run.attachments.length > 0 && (
-        <div className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-medium text-slate-500">문제지 {run.attachments.length}개</p>
-          {run.attachments.map((a) =>
-            a.kind === "image" ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 이 컴퓨터의 파일(blob)이라 next/image를 쓰지 않음
-              <img key={a.url} src={a.url} alt={a.name} className="w-full rounded-lg border border-slate-200" />
-            ) : (
-              <a
-                key={a.url}
-                href={a.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-indigo-700 ring-1 ring-slate-200 hover:bg-indigo-50"
-              >
-                <FileText className="size-4" aria-hidden /> {a.name} (PDF 새 창으로 열기)
-              </a>
-            ),
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="문제">
+      {/* 타이머 바로 아래에서 접고 펼 수 있게 (처음엔 펼침) */}
+      <details open className="group">
+        <summary className="press flex min-h-12 cursor-pointer list-none items-center gap-1.5 px-5 py-3 font-semibold">
+          <FileText className="size-4 text-indigo-600" aria-hidden /> {run.mode === "demo" ? "수업 조건" : "구상형 문항"}
+          <span className="ml-auto flex items-center gap-1 text-xs font-medium text-slate-500">
+            <span className="group-open:hidden">펼치기</span>
+            <span className="hidden group-open:inline">접기</span>
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+          </span>
+        </summary>
+        <div className="space-y-3 px-5 pb-5">
+          {run.shown ? (
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800">{run.shown}</p>
+          ) : (
+            <p className="text-sm text-slate-500">문제 글이 없어요. 아래 문제지를 보세요.</p>
+          )}
+          {run.mode === "interview" && run.instant && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">즉답형 문항은 녹화 중에 화면에 나와요.</p>
+          )}
+          {run.attachments.length > 0 && (
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <p className="text-xs font-medium text-slate-500">문제지 {run.attachments.length}개</p>
+              {run.attachments.map((a) =>
+                a.kind === "image" ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- 이 컴퓨터의 파일(blob)이라 next/image를 쓰지 않음
+                  <img key={a.url} src={a.url} alt={a.name} className="w-full rounded-lg border border-slate-200" />
+                ) : (
+                  <Button
+                    key={a.url}
+                    label={`${a.name} (PDF 새 창으로 열기)`}
+                    href={a.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    icon={<FileText className="size-4" aria-hidden />}
+                  />
+                ),
+              )}
+            </div>
           )}
         </div>
-      )}
+      </details>
     </section>
   );
 }

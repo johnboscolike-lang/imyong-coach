@@ -17,6 +17,10 @@
 | lucide-react | 1.88.0 | ISC | 아이콘 |
 | Pretendard | 1.3.9 | SIL OFL 1.1 | 글꼴 |
 | Radix Colors (@radix-ui/colors) | 3.0.0 | MIT | 다크 모드 색 단계 (빌드 때 CSS로 생성) |
+| wavesurfer.js | 8.1.1 | BSD-3-Clause | 실전 녹화 중 마이크 소리 물결 |
+| Astryx (@astryxdesign/core · theme-neutral) · StyleX | 0.7.21 · 0.19.2 | MIT | 화면 컴포넌트·테마 |
+| Motion | 15.0.2 | MIT | 화면 전환·탭 표시 움직임 |
+| Recharts | 3.11.3 | MIT | 리포트 레이더·기록 추이 그래프 |
 
 ## OpenAI 'Sign in with ChatGPT' DevKit
 

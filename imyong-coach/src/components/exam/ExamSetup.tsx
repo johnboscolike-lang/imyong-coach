@@ -1,9 +1,12 @@
 "use client";
 
+import { LoadingBlock } from "@/components/ui/Loading";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Archive, Play, Shuffle } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { SelectableCard } from "@astryxdesign/core/SelectableCard";
 import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
 import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
@@ -63,7 +66,7 @@ function NumberField({
             const n = Number(e.target.value);
             onChange(e.target.value === "" || !Number.isFinite(n) || n <= 0 ? null : Math.min(max, n));
           }}
-          className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+          className="h-10 w-20 rounded-lg border border-slate-300 bg-white px-2.5 text-base tabular-nums sm:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
         />
         <span className="text-sm text-slate-500">분</span>
         {presets && (
@@ -141,7 +144,7 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
           <Archive className="size-4 text-indigo-600" aria-hidden /> 문제
         </label>
         {status !== "ready" && status !== "error" ? (
-          <p className="text-sm text-slate-500">문제 보관함을 불러오는 중…</p>
+          <LoadingBlock label="문제 보관함을 불러오는 중…" lines={[44]} />
         ) : list.length === 0 && !inputOk ? (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {MODE_META[mode].label} 문제가 보관함에 없어요.{" "}
@@ -156,7 +159,7 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
               id={selectId}
               value={value}
               onChange={(e) => changePick(e.target.value)}
-              className="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-11 w-full max-w-md rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
             >
               {list.length > 0 && <option value={RANDOM}>무작위로 뽑기 (보관함 {list.length}문제 중)</option>}
               {inputOk && <option value={INPUT}>새 분석 화면에 입력한 문제</option>}
@@ -212,29 +215,24 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
       )}
 
       {mode === "interview" && (
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} className="mt-0.5 size-4 accent-indigo-600" />
-          <span>
-            <span className="font-medium text-slate-700">즉답형 문항을 소리로 읽어 주기</span>
-            <span className="block text-xs text-slate-500">
-              면접관처럼 이 컴퓨터의 한국어 음성으로 읽어 줘요(비용 없음). 읽는 몇 초 동안은 녹화 소리만 잠깐 꺼서, AI가 읽어 준 목소리를 내
-              답변으로 착각하지 않게 해요.
-            </span>
-          </span>
-        </label>
+        <CheckboxInput
+          label="즉답형 문항을 소리로 읽어 주기"
+          description="면접관처럼 이 컴퓨터의 한국어 음성으로 읽어 줘요(비용 없음). 읽는 몇 초 동안은 녹화 소리만 잠깐 꺼서, AI가 읽어 준 목소리를 내 답변으로 착각하지 않게 해요."
+          value={readAloud}
+          onChange={setReadAloud}
+        />
       )}
 
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={autoStop} onChange={(e) => setAutoStop(e.target.checked)} className="mt-0.5 size-4 accent-indigo-600" />
-        <span>
-          <span className="font-medium text-slate-700">제한 시간이 되면 녹화 자동 종료</span>
-          <span className="block text-xs text-slate-500">
-            {limit.sec
-              ? `${koreanDuration(limit.sec)}에 끝나요${limit.capped ? " (분석할 수 있는 최대 길이 15분으로 맞춤)" : ""}. 끄면 시간이 넘어도 계속 녹화하고 초과 시간을 보여 줘요.`
-              : "답변 시간을 넣으면 그 시간에 끝나요. 없으면 직접 종료하세요(최대 15분)."}
-          </span>
-        </span>
-      </label>
+      <CheckboxInput
+        label="제한 시간이 되면 녹화 자동 종료"
+        description={
+          limit.sec
+            ? `${koreanDuration(limit.sec)}에 끝나요${limit.capped ? " (분석할 수 있는 최대 길이 15분으로 맞춤)" : ""}. 끄면 시간이 넘어도 계속 녹화하고 초과 시간을 보여 줘요.`
+            : "답변 시간을 넣으면 그 시간에 끝나요. 없으면 직접 종료하세요(최대 15분)."
+        }
+        value={autoStop}
+        onChange={setAutoStop}
+      />
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
         시작하면 카메라·마이크 권한을 먼저 확인해요. 구상하는 동안에는 카메라가 꺼져 있고, 구상 시간이 끝나면 5초 뒤 자동으로 녹화가 시작돼요.
@@ -247,17 +245,20 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
         </p>
       )}
 
-      <div>
+      <ActionBar label="실전 시작하기">
+        <p className="min-w-0 flex-1 truncate text-sm text-slate-600">
+          {MODE_META[mode].label} · 구상 {times.planMin}분{limit.sec ? ` · 답변 ${koreanDuration(limit.sec)}` : ""}
+        </p>
         <Button
           label={busy ? "카메라 확인 중…" : "실전 시작"}
           variant="primary"
           size="lg"
           isDisabled={!canStart}
           isLoading={busy}
-          icon={<Play className="size-4" aria-hidden />}
+          icon={<Play className="size-4 fill-current" aria-hidden />}
           onClick={start}
         />
-      </div>
+      </ActionBar>
     </div>
   );
 }
