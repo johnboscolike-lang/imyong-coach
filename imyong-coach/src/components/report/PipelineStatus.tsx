@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { MoreMenu } from "@astryxdesign/core/MoreMenu";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Check, CircleAlert, CircleCheck, ClipboardCopy, Download, FileJson, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { SaveRecordingButton } from "@/components/input/SaveRecordingButton";
 import { copyText } from "@/lib/errorReport";
@@ -94,14 +98,12 @@ function ErrorInfoCopy({ info }: { info: string }) {
   return (
     <div className="mt-3 rounded-lg bg-white/80 px-3 py-2.5 text-xs text-slate-700 ring-1 ring-rose-100">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <button
-          type="button"
+        <Button
+          label={state === "copied" ? "복사했어요" : "오류 정보 복사"}
+          size="sm"
+          icon={state === "copied" ? <Check className="size-3.5 text-emerald-600" aria-hidden /> : <ClipboardCopy className="size-3.5" aria-hidden />}
           onClick={() => void handleCopy()}
-          className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          {state === "copied" ? <Check className="size-3.5 text-emerald-600" aria-hidden /> : <ClipboardCopy className="size-3.5" aria-hidden />}
-          {state === "copied" ? "복사했어요" : "오류 정보 복사"}
-        </button>
+        />
         <span role="status" className="text-slate-500">
           {state === "copied"
             ? "도움을 요청할 때 메시지 창에 붙여 넣어(Ctrl+V) 보내 주세요."
@@ -134,68 +136,47 @@ export function PipelineStatus() {
   if (pipeline.status === "error" || pipeline.status === "cancelled") {
     const isError = pipeline.status === "error";
     return (
-      <div
-        role={isError ? "alert" : "status"}
-        className={clsx(
-          "rounded-2xl border px-4 py-3.5",
-          isError ? "border-rose-200 bg-rose-50 text-rose-800" : "border-slate-200 bg-white text-slate-700",
-        )}
-      >
+      <div role={isError ? "alert" : "status"}>
+      <Card variant={isError ? "red" : "default"} elevation="low" padding={4} className={isError ? "text-rose-800" : "text-slate-700"}>
         <div className="flex items-start gap-3">
           <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">{isError ? "분석 중 문제가 생겼어요" : "분석을 취소했어요"}</p>
             {pipeline.error && <p className="mt-1 break-words text-sm opacity-90">{pipeline.error}</p>}
           </div>
-          {hasVideo && (
-            <button
-              type="button"
-              onClick={startAnalysis}
-              className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-            >
-              <RotateCcw className="size-3.5" aria-hidden /> 다시 시도
-            </button>
-          )}
+          {hasVideo && <Button label="다시 시도" icon={<RotateCcw className="size-3.5" aria-hidden />} onClick={startAnalysis} />}
         </div>
         {hasVideo &&
           (pipeline.errorCode === "PAID_ONLY" || pipeline.errorCode === "MODEL_NOT_FOUND") &&
           modelChoice !== MODEL_OPTIONS[0].id && (
-            <button
-              type="button"
-              onClick={() => {
-                const fallback = MODEL_OPTIONS[0].id;
-                useSessionStore.getState().setModelChoice(fallback);
-                saveModelChoice(fallback);
-                startAnalysis();
-              }}
-              className="mt-3 flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              <RotateCcw className="size-3.5" aria-hidden /> {MODEL_OPTIONS[0].label}(으)로 바꿔 다시 분석
-            </button>
+            <div className="mt-3">
+              <Button
+                label={`${MODEL_OPTIONS[0].label}(으)로 바꿔 다시 분석`}
+                variant="primary"
+                icon={<RotateCcw className="size-3.5" aria-hidden />}
+                onClick={() => {
+                  const fallback = MODEL_OPTIONS[0].id;
+                  useSessionStore.getState().setModelChoice(fallback);
+                  saveModelChoice(fallback);
+                  startAnalysis();
+                }}
+              />
+            </div>
           )}
         {(pipeline.errorCode === "PLAN_LIMIT" || pipeline.errorCode === "PLAN_UNAVAILABLE") && (
           // OpenAI 지침: 한도 도달 시 '사용량 관리'가 1순위, 다른 결제 경로는 사용자가 고를 때만
           <div className="mt-3 flex flex-wrap gap-2">
-            <a
-              href={CHATGPT_USAGE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1 rounded-lg bg-black px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800"
-            >
-              ChatGPT 사용량 관리
-            </a>
+            <Button label="ChatGPT 사용량 관리" variant="primary" href={CHATGPT_USAGE_URL} target="_blank" rel="noreferrer" />
             {hasVideo && (
-              <button
-                type="button"
+              <Button
+                label="Gemini로 다시 분석 (내 Gemini 키 사용)"
+                icon={<RotateCcw className="size-3.5" aria-hidden />}
                 onClick={() => {
                   useSessionStore.getState().setEngine("gemini");
                   saveEngine("gemini");
                   startAnalysis();
                 }}
-                className="flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-              >
-                <RotateCcw className="size-3.5" aria-hidden /> Gemini로 다시 분석 (내 Gemini 키 사용)
-              </button>
+              />
             )}
           </div>
         )}
@@ -213,6 +194,7 @@ export function PipelineStatus() {
           </div>
         )}
         {isError && pipeline.errorInfo && <ErrorInfoCopy key={pipeline.errorInfo} info={pipeline.errorInfo} />}
+      </Card>
       </div>
     );
   }
@@ -221,7 +203,7 @@ export function PipelineStatus() {
     const total = pipeline.startedAt && pipeline.finishedAt ? (pipeline.finishedAt - pipeline.startedAt) / 1000 : null;
     const cost = meta && !meta.mock ? estimateCostUsd(meta.model, meta.usage) : null;
     return (
-      <div className={clsx("rounded-2xl border bg-white shadow-sm", meta?.mock ? "border-amber-200" : "border-emerald-200")}>
+      <Card elevation="low" padding={0}>
         <div className="flex flex-wrap items-start gap-3 px-4 py-3.5">
           <CircleCheck className={clsx("mt-0.5 size-5 shrink-0", meta?.mock ? "text-amber-500" : "text-emerald-500")} aria-hidden />
           {/* 최소 폭: 휴대폰에서 글이 한 단어씩 세로로 쌓이지 않고 버튼이 아래 줄로 내려가게 */}
@@ -261,22 +243,34 @@ export function PipelineStatus() {
           </div>
           <div className="flex shrink-0 flex-wrap items-start gap-1.5">
             <SaveRecordingButton />
-            <button
-              type="button"
-              onClick={exportCurrentReport}
-              title="다른 컴퓨터의 '기록 불러오기'로 가져올 수 있는 파일로 저장합니다"
-              className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-            >
-              <FileJson className="size-3.5" aria-hidden /> JSON 내보내기
-            </button>
-            <button
-              type="button"
-              onClick={startAnalysis}
-              title="같은 영상으로 다시 분석합니다 (압축·업로드는 재사용, AI 분석 비용은 다시 발생)"
-              className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-            >
-              <RotateCcw className="size-3.5" aria-hidden /> 다시 분석
-            </button>
+            {/* 휴대폰: 자주 쓰지 않는 동작은 ⋯ 메뉴(아래 시트로 열림) */}
+            <span className="sm:hidden">
+              <MoreMenu
+                label="분석 결과 더 보기"
+                presentation="adaptive"
+                alignment="end"
+                items={[
+                  { label: "JSON 내보내기", icon: <FileJson className="size-4" aria-hidden />, onClick: exportCurrentReport },
+                  { label: "다시 분석 (AI 비용 다시 발생)", icon: <RotateCcw className="size-4" aria-hidden />, onClick: startAnalysis },
+                ]}
+              />
+            </span>
+            <span className="hidden gap-1.5 sm:flex">
+              <Button
+                label="JSON 내보내기"
+                size="sm"
+                tooltip="다른 컴퓨터의 '기록 불러오기'로 가져올 수 있는 파일로 저장합니다"
+                icon={<FileJson className="size-3.5" aria-hidden />}
+                onClick={exportCurrentReport}
+              />
+              <Button
+                label="다시 분석"
+                size="sm"
+                tooltip="같은 영상으로 다시 분석합니다 (압축·업로드는 재사용, AI 분석 비용은 다시 발생)"
+                icon={<RotateCcw className="size-3.5" aria-hidden />}
+                onClick={startAnalysis}
+              />
+            </span>
           </div>
         </div>
 
@@ -306,25 +300,20 @@ export function PipelineStatus() {
             ))}
           </details>
         )}
-      </div>
+      </Card>
     );
   }
 
   // running
   const activeIndex = STEPS.findIndex((s) => s.id === pipeline.step);
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-white px-4 py-4 shadow-sm" role="status" aria-live="polite">
+    <div role="status" aria-live="polite">
+    <Card elevation="low" padding={4}>
       <div className="flex items-center gap-3">
         <LoaderCircle className="size-5 shrink-0 animate-spin text-indigo-500" aria-hidden />
         <p className="flex-1 font-semibold">분석 진행 중</p>
         <span className="font-mono text-xs tabular-nums text-slate-500">{formatSeconds(elapsed)}</span>
-        <button
-          type="button"
-          onClick={cancelAnalysis}
-          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50"
-        >
-          <X className="size-3.5" aria-hidden /> 취소
-        </button>
+        <Button label="취소" size="sm" variant="ghost" icon={<X className="size-3.5" aria-hidden />} onClick={cancelAnalysis} />
       </div>
       <ol className="mt-3 space-y-2.5">
         {STEPS.map((step, i) => {
@@ -346,11 +335,8 @@ export function PipelineStatus() {
               </div>
               {active && (
                 <>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-indigo-500 transition-[width] duration-300"
-                      style={{ width: `${pipeline.progress * 100}%` }}
-                    />
+                  <div className="mt-1.5">
+                    <ProgressBar label={`${step.label} 진행률`} isLabelHidden value={Math.round(pipeline.progress * 100)} />
                   </div>
                   {pipeline.detail && <p className="mt-1 text-xs text-slate-500">{pipeline.detail}</p>}
                 </>
@@ -361,18 +347,13 @@ export function PipelineStatus() {
       </ol>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
         <p className="text-xs text-slate-600">기다리는 동안 같은 채점표로 먼저 자기 채점을 해 보세요.</p>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent("report:open-tab", { detail: "self" }))}
-          className="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
-        >
-          자기 채점하기
-        </button>
+        <Button label="자기 채점하기" size="sm" onClick={() => window.dispatchEvent(new CustomEvent("report:open-tab", { detail: "self" }))} />
       </div>
       <p className="mt-2 text-xs text-slate-500">
         원본 영상은 브라우저 안에서 압축되고, Gemini에는 압축된 분석용 영상만 전송됩니다.
         {pipeline.step === "analyze" && " AI 분석 중에 창이 닫혀도 분석은 계속되고, 다시 열면 결과를 기록에 저장해요."}
       </p>
+    </Card>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Circle, LoaderCircle, Square, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Camera, Circle, Square, X } from "lucide-react";
 import { cameraConstraints, cameraUnavailableReason, describeCameraError, useWakeLock } from "@/lib/camera";
 import { formatSeconds, timeStamp } from "@/lib/format";
 
@@ -113,15 +114,9 @@ export function ClipRecorder({ onClip }: { onClip: (file: File, durationSec: num
   return (
     <div className="space-y-2">
       {phase === "idle" || phase === "requesting" ? (
-        <button
-          type="button"
-          onClick={() => void open()}
-          disabled={phase === "requesting"}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-sm font-medium text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-700"
-        >
-          {phase === "requesting" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Camera className="size-4" aria-hidden />}
-          카메라 켜기
-        </button>
+        <div className="grid place-items-center rounded-xl border border-dashed border-slate-300 px-4 py-6">
+          <Button label="카메라 켜기" size="lg" isLoading={phase === "requesting"} icon={<Camera className="size-4" aria-hidden />} onClick={() => void open()} />
+        </div>
       ) : (
         <div className="relative overflow-hidden rounded-xl bg-slate-900">
           <video ref={videoRef} autoPlay muted playsInline className="aspect-video w-full -scale-x-100 object-cover" />
@@ -133,18 +128,12 @@ export function ClipRecorder({ onClip }: { onClip: (file: File, durationSec: num
           <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-gradient-to-t from-black/60 p-3">
             {phase === "preview" && (
               <>
-                <button type="button" onClick={start} className="flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">
-                  <Circle className="size-3 fill-current" aria-hidden /> 녹화 시작
-                </button>
-                <button type="button" onClick={close} className="flex items-center gap-1 rounded-full bg-white/90 px-3 py-2 text-sm text-slate-700">
-                  <X className="size-4" aria-hidden /> 끄기
-                </button>
+                <Button label="녹화 시작" variant="destructive" size="lg" icon={<Circle className="size-3 fill-current" aria-hidden />} onClick={start} />
+                <Button label="끄기" size="lg" icon={<X className="size-4" aria-hidden />} onClick={close} />
               </>
             )}
             {phase === "recording" && (
-              <button type="button" onClick={stop} className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-800">
-                <Square className="size-3 fill-current" aria-hidden /> 녹화 종료
-              </button>
+              <Button label="녹화 종료" size="lg" icon={<Square className="size-3 fill-current" aria-hidden />} onClick={stop} />
             )}
             {phase === "saving" && <span className="text-sm text-white">저장하는 중…</span>}
           </div>

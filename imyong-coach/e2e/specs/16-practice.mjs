@@ -35,7 +35,7 @@ export default async function run(t) {
   await visible('[role=tab]:has-text("파일로 올리기")').click();
   await page.setInputFiles('input[type=file][accept^="video"]', t.assets.video);
   await page.locator('video[aria-label="이번 연습 영상"]').waitFor();
-  await visible('button:has-text("AI로 확인하기")').click();
+  await page.getByRole("button", { name: "AI로 확인하기", exact: true }).filter({ visible: true }).click();
   const result = visible('section[aria-label="확인 결과"]');
   await result.waitFor({ timeout: 180000 });
   t.ok((await result.innerText()).includes("일부 개선") && (await result.innerText()).includes("기다림은 좋아졌지만"), "verdict + summary shown");
@@ -49,11 +49,11 @@ export default async function run(t) {
   await page.screenshot({ path: t.shot("practice-result.png"), fullPage: true });
 
   t.step("4. 한 번 더 → 개선됨, 연습 기록 2회");
-  await result.locator('button:has-text("한 번 더 찍기")').click();
+  await result.getByRole("button", { name: "한 번 더 찍기", exact: true }).click();
   await visible('[role=tab]:has-text("파일로 올리기")').click();
   await page.setInputFiles('input[type=file][accept^="video"]', t.assets.video);
   await page.locator('video[aria-label="이번 연습 영상"]').waitFor();
-  await visible('button:has-text("AI로 확인하기")').click();
+  await page.getByRole("button", { name: "AI로 확인하기", exact: true }).filter({ visible: true }).click();
   await visible('section[aria-label="확인 결과"] >> text=개선됨').waitFor({ timeout: 180000 });
   const attempts = visible('section:has(h2:text("이 장면 연습 기록")) ol > li');
   await attempts.nth(1).waitFor();
@@ -85,13 +85,13 @@ export default async function run(t) {
   await v3('[role=tab]:has-text("구간 피드백")').click();
   await v3('section:has(h2:text("구간별 피드백")) button:has-text("이 장면 다시 연습")').first().click();
   await p3.waitForURL("**/practice");
-  await v3('button:has-text("카메라 켜기")').click();
-  await v3('button:has-text("녹화 시작")').click();
+  await p3.getByRole("button", { name: "카메라 켜기", exact: true }).filter({ visible: true }).click();
+  await p3.getByRole("button", { name: "녹화 시작", exact: true }).filter({ visible: true }).click();
   await p3.waitForTimeout(3000);
-  await v3('button:has-text("녹화 종료")').click();
+  await p3.getByRole("button", { name: "녹화 종료", exact: true }).filter({ visible: true }).click();
   await p3.locator('video[aria-label="이번 연습 영상"]').waitFor({ timeout: 15000 });
   t.ok((await v3("text=practice-").count()) === 1, "camera clip recorded");
-  await v3('button:has-text("AI로 확인하기")').click();
+  await p3.getByRole("button", { name: "AI로 확인하기", exact: true }).filter({ visible: true }).click();
   await v3('section[aria-label="확인 결과"]').waitFor({ timeout: 180000 });
   t.ok(true, "camera clip checked");
 

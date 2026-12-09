@@ -132,6 +132,8 @@ interface SessionState {
   video: SelectedVideo | null;
   /** 웹캠 녹화 원본을 파일로 저장했는지 (안 했으면 창을 닫을 때 경고) */
   videoSaved: boolean;
+  /** 웹캠이 켜져 있는지 — 켜진 동안은 녹화 버튼이 아래 동작 막대를 씀(분석 시작 막대는 숨김) */
+  cameraLive: boolean;
   timeLimits: TimeLimits;
   /** 저장된 시간 조건을 이번 세션에 불러왔는지 */
   timeLimitsLoaded: boolean;
@@ -184,6 +186,7 @@ interface SessionState {
   loadRequests: (all: Record<EvalMode, string>) => void;
   setVideo: (video: Omit<SelectedVideo, "url"> | null) => void;
   setVideoSaved: (saved: boolean) => void;
+  setCameraLive: (live: boolean) => void;
   setPipeline: (patch: Partial<PipelineState>) => void;
   setProcessed: (media: Omit<ProcessedMedia, "url"> | null) => void;
   setUploaded: (uploaded: UploadedMedia | null) => void;
@@ -204,6 +207,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   promptFiles: [],
   video: null,
   videoSaved: false,
+  cameraLive: false,
   timeLimits: EMPTY_TIME_LIMITS,
   timeLimitsLoaded: false,
   modelChoice: null,
@@ -282,6 +286,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   setVideoSaved: (videoSaved) => set({ videoSaved }),
+  setCameraLive: (cameraLive) => set({ cameraLive }),
   setPipeline: (patch) => set((s) => ({ pipeline: { ...s.pipeline, ...patch } })),
 
   setProcessed: (media) => {

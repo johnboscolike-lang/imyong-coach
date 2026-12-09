@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
+import { Button } from "@astryxdesign/core/Button";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import {
   ArrowLeft,
   Check,
@@ -18,7 +21,9 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { Tabs } from "@/components/ui/Tabs";
 import { ClipRecorder } from "@/components/practice/ClipRecorder";
 import { MODE_META } from "@/lib/constants";
 import { formatBytes, formatSeconds } from "@/lib/format";
@@ -67,9 +72,9 @@ export function PracticeWorkbench() {
         <p className="mt-1 text-sm text-slate-500">
           리포트의 &lsquo;구간 피드백&rsquo;이나 &lsquo;대체 발문·답변&rsquo;에서 &lsquo;이 장면 다시 연습&rsquo;을 누르면 여기서 그 장면만 다시 찍어 확인할 수 있어요.
         </p>
-        <Link href="/report" className="mt-5 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-          리포트로 가기
-        </Link>
+        <div className="mt-5">
+          <Button label="리포트로 가기" variant="primary" size="lg" href="/report" as={Link} />
+        </div>
       </Card>
     );
   }
@@ -171,6 +176,7 @@ function TakeCard({ practice }: { practice: PracticeSession }) {
   const [outcome, setOutcome] = useState<{ result: PracticeResult; meta: PracticeMeta; costUsd: number | null; saved: boolean } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const clipVideoRef = useRef<HTMLVideoElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const requests = useSessionStore((s) => s.requests[practice.mode]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -242,38 +248,38 @@ function TakeCard({ practice }: { practice: PracticeSession }) {
       <div className="space-y-4 p-5">
         {!clip ? (
           <>
-            <div role="tablist" aria-label="연습 영상 넣는 방법" className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
-              {(["camera", "file"] as const).map((s) => (
-                <button
-                  key={s}
-                  role="tab"
-                  type="button"
-                  aria-selected={source === s}
-                  onClick={() => setSource(s)}
-                  className={clsx("flex-1 rounded-md px-3 py-1.5 font-medium", source === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}
-                >
-                  {s === "camera" ? "카메라로 찍기" : "파일로 올리기"}
-                </button>
-              ))}
+            <Tabs
+              tabs={[
+                { id: "camera", label: "카메라로 찍기" },
+                { id: "file", label: "파일로 올리기" },
+              ]}
+              value={source}
+              onChange={setSource}
+              label="연습 영상 넣는 방법"
+              idPrefix="practice-source"
+            />
+            <div role="tabpanel" id="practice-source-panel" aria-labelledby={`practice-source-tab-${source}`}>
+              {source === "camera" ? (
+                <ClipRecorder onClip={(file, sec) => takeClip(file, sec, true)} />
+              ) : (
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center">
+                  <Button label="연습 영상 고르기" size="lg" icon={<Upload className="size-4" aria-hidden />} onClick={() => fileRef.current?.click()} />
+                  <span className="text-xs text-slate-500">그 장면만 찍은 짧은 영상 (6분 이하)</span>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="video/*,.mp4,.mov,.webm,.m4v"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden
+                    onChange={(e) => {
+                      void pickFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+              )}
             </div>
-            {source === "camera" ? (
-              <ClipRecorder onClip={(file, sec) => takeClip(file, sec, true)} />
-            ) : (
-              <label className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-sm font-medium text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/40">
-                <Upload className="size-5" aria-hidden />
-                연습 영상 고르기
-                <span className="text-xs font-normal text-slate-500">그 장면만 찍은 짧은 영상 (6분 이하)</span>
-                <input
-                  type="file"
-                  accept="video/*,.mp4,.mov,.webm,.m4v"
-                  className="sr-only"
-                  onChange={(e) => {
-                    void pickFile(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            )}
           </>
         ) : (
           <div className="space-y-2">
@@ -282,41 +288,32 @@ function TakeCard({ practice }: { practice: PracticeSession }) {
               <span>
                 {clip.file.name} · {clip.durationSec ? formatSeconds(clip.durationSec) : "길이 확인 중"} · {formatBytes(clip.file.size)}
               </span>
-              <button
-                type="button"
-                disabled={running}
+              <Button
+                label="다시 찍기"
+                size="sm"
+                isDisabled={running}
+                icon={<Repeat2 className="size-3.5" aria-hidden />}
                 onClick={() => {
                   setClip(null);
                   setOutcome(null);
                 }}
-                className="flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
-              >
-                <Repeat2 className="size-3.5" aria-hidden /> 다시 찍기
-              </button>
+              />
             </div>
           </div>
         )}
 
-        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <legend className="sr-only">확인할 모델</legend>
-          <span className="text-slate-600">모델</span>
+        <RadioList label="확인할 모델" orientation="horizontal" value={model} onChange={setModel} htmlName="practice-model">
           {MODEL_OPTIONS.map((m, i) => (
-            <label key={m.id} className="flex items-center gap-1.5">
-              <input type="radio" name="practice-model" value={m.id} checked={model === m.id} onChange={() => setModel(m.id)} />
-              {m.label}
-              {i === 0 && <span className="text-xs text-slate-500">(권장 · 빠르고 저렴)</span>}
-            </label>
+            <RadioListItem key={m.id} value={m.id} label={i === 0 ? `${m.label} (권장 · 빠르고 저렴)` : m.label} />
           ))}
-        </fieldset>
+        </RadioList>
 
         {running && step ? (
           <div className="rounded-xl border border-indigo-200 px-4 py-3" role="status" aria-live="polite">
             <div className="flex items-center gap-2">
               <LoaderCircle className="size-4 animate-spin text-indigo-500" aria-hidden />
               <p className="flex-1 text-sm font-medium">{STEPS[activeIndex]?.label} 중</p>
-              <button type="button" onClick={() => abortRef.current?.abort()} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 ring-1 ring-slate-200">
-                <X className="size-3.5" aria-hidden /> 취소
-              </button>
+              <Button label="취소" size="sm" variant="ghost" icon={<X className="size-3.5" aria-hidden />} onClick={() => abortRef.current?.abort()} />
             </div>
             <ol className="mt-2 flex gap-3 text-xs">
               {STEPS.map((s, i) => (
@@ -326,20 +323,16 @@ function TakeCard({ practice }: { practice: PracticeSession }) {
                 </li>
               ))}
             </ol>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-indigo-500 transition-[width]" style={{ width: `${Math.round(((activeIndex + Math.min(1, step.progress)) / STEPS.length) * 100)}%` }} />
+            <div className="mt-2">
+              <ProgressBar label="확인 진행률" isLabelHidden value={Math.round(((activeIndex + Math.min(1, step.progress)) / STEPS.length) * 100)} />
             </div>
             <p className="mt-1 text-xs text-slate-500">{step.detail}</p>
           </div>
-        ) : outcome ? null : (
-          <button
-            type="button"
-            disabled={!clip || running}
-            onClick={() => void check()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            <Sparkles className="size-4" aria-hidden /> AI로 확인하기
-          </button>
+        ) : outcome || !clip ? null : (
+          // 영상을 넣었으면 다음 할 일은 확인 — 엄지가 닿는 아래 막대에
+          <ActionBar label="연습 확인하기">
+            <Button label="AI로 확인하기" variant="primary" size="lg" width="100%" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void check()} />
+          </ActionBar>
         )}
         {error && (
           <p role="alert" className="text-sm text-rose-600">
@@ -431,10 +424,8 @@ function ResultView({
           <summary className="cursor-pointer select-none text-xs font-medium text-slate-600">이번에 한 말 ({result.transcript.length}줄)</summary>
           <ul className="mt-1.5 space-y-1">
             {result.transcript.map((c, i) => (
-              <li key={i} className="flex gap-2">
-                <button type="button" onClick={() => onSeek(toSec(c.at))} className="shrink-0 font-mono text-xs text-indigo-600 hover:underline">
-                  {c.at}
-                </button>
+              <li key={i} className="flex items-baseline gap-2">
+                <Button label={c.at} size="sm" variant="ghost" aria-label={`${c.at} 장면 보기`} onClick={() => onSeek(toSec(c.at))} />
                 <span className="text-slate-700">{c.text}</span>
               </li>
             ))}
@@ -442,9 +433,7 @@ function ResultView({
         </details>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-        <button type="button" onClick={onRetry} className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
-          <Repeat2 className="size-3.5" aria-hidden /> 한 번 더 찍기
-        </button>
+        <Button label="한 번 더 찍기" variant="primary" size="sm" icon={<Repeat2 className="size-3.5" aria-hidden />} onClick={onRetry} />
         <span className="text-xs text-slate-500">
           {saved ? "이 결과를 분석 기록에 남겼어요." : meta.mock ? "모의 결과는 기록에 남기지 않아요." : hasRecord ? "기록에 남기지 못했어요." : "이 리포트는 기록에 저장되지 않아 결과를 남기지 않았어요."}
         </span>

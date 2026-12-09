@@ -111,7 +111,7 @@ export default async function run(t) {
 
   t.step("5. 전체 화면 녹화: 화면을 덮고 소리 물결 · 큰 정지 버튼");
   await endBar.getByRole("button", { name: "구상 끝 — 바로 시작" }).click();
-  const stop = visible('button:has-text("녹화 종료")');
+  const stop = page.getByRole("button", { name: "녹화 종료", exact: true }).filter({ visible: true });
   await stop.waitFor({ timeout: 20000 });
   const sb = await box(stop);
   t.ok(sb.width >= 64 && sb.height >= 64, `big stop button ${Math.round(sb.width)}x${Math.round(sb.height)}`);

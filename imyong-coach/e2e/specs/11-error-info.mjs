@@ -20,7 +20,7 @@ export default async function run(t) {
   t.ok(!alertText.includes("AIzaSy") && !alertText.includes("SECRET123") && alertText.includes("[API 키 숨김]"), "on-screen message redacts the key");
 
   t.step("2. 오류 정보 복사");
-  await visible('button:has-text("오류 정보 복사")').click();
+  await page.getByRole("button", { name: "오류 정보 복사", exact: true }).filter({ visible: true }).click();
   await visible("text=복사했어요").waitFor();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   t.ok(clip.startsWith("[임용 2차 AI 코치 오류 정보]"), "clipboard has the report header");
@@ -35,10 +35,10 @@ export default async function run(t) {
 
   t.step("3. 다시 시도 → 다른 오류면 내용도 바뀜");
   await t.fake.mode("bad-key");
-  await visible('button:has-text("다시 시도")').click();
+  await page.getByRole("button", { name: "다시 시도", exact: true }).filter({ visible: true }).click();
   await page.waitForFunction(() => document.body.innerText.includes("API 키가 올바르지 않습니다"), null, { timeout: 120000 });
   t.ok((await visible("text=복사했어요").count()) === 0, "copied state reset for the new error");
-  await visible('button:has-text("오류 정보 복사")').click();
+  await page.getByRole("button", { name: "오류 정보 복사", exact: true }).filter({ visible: true }).click();
   await visible("text=복사했어요").waitFor();
   const clip2 = await page.evaluate(() => navigator.clipboard.readText());
   t.ok(clip2.includes("오류 종류: INVALID_KEY") && clip2.includes("API key not valid"), "new error copied");

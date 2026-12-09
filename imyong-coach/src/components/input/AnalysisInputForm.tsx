@@ -36,6 +36,8 @@ export function AnalysisInputForm() {
   const hasTime = useSessionStore((s) => hasLimits(limitsForMode(s.timeLimits, s.mode)));
   const running = useSessionStore((s) => s.pipeline.status === "running");
   const comparing = useSessionStore((s) => s.compareWith !== null);
+  // 웹캠이 켜진 동안 다음 할 일은 '녹화' — 그 버튼이 아래 막대를 쓰므로 분석 시작 막대는 숨김
+  const cameraLive = useSessionStore((s) => s.cameraLive);
   // 마지막 분석과 입력(모드·문제·영상)이 같으면 다시 분석하지 않고 리포트로 이동 (불필요한 API 비용 방지)
   const unchanged = useSessionStore(
     (s) =>
@@ -118,6 +120,7 @@ export function AnalysisInputForm() {
         </Card>
       </div>
 
+      {!cameraLive && (
       <ActionBar label="분석 시작하기" className="justify-between">
           {/* 휴대폰: 화면을 덜 가리도록 한 줄 (꼭 필요한 영상 상태만) */}
           <p className={clsx("flex items-center gap-1.5 text-sm sm:hidden", hasVideo ? "text-slate-700" : "text-slate-500")}>
@@ -132,12 +135,9 @@ export function AnalysisInputForm() {
             <Check done={hasVideo} label={hasVideo ? "영상 준비됨" : "영상 필요"} icon={Video} />
           </ul>
           <div className="flex items-center gap-2">
-            <Link
-              href="/report"
-              className="hidden rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 sm:block"
-            >
-              샘플 리포트 보기
-            </Link>
+            <span className="hidden sm:block">
+              <Button label="샘플 리포트 보기" variant="ghost" size="lg" href="/report" as={Link} />
+            </span>
             <Button
               label={running ? "진행 상황 보기" : unchanged ? "리포트 보기" : "AI 분석 시작"}
               variant="primary"
@@ -148,6 +148,7 @@ export function AnalysisInputForm() {
             />
           </div>
       </ActionBar>
+      )}
     </div>
   );
 }

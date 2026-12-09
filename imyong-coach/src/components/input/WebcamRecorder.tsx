@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { Button } from "@astryxdesign/core/Button";
+import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
 import { Camera, CameraOff, Circle, CircleAlert, LoaderCircle, Mic, RotateCcw, Square, SwitchCamera, Trash2, Video } from "lucide-react";
 import { SaveRecordingButton } from "@/components/input/SaveRecordingButton";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { useBeforeUnload } from "@/components/layout/UnloadGuard";
 import {
   cameraConstraints,
@@ -72,6 +75,12 @@ export function WebcamRecorder() {
   useBeforeUnload(phase === "countdown" || phase === "recording" || phase === "saving");
   // 휴대폰 화면이 저절로 꺼지지 않게
   useWakeLock(phase === "preview" || phase === "countdown" || phase === "recording");
+  // 카메라가 켜진 동안은 녹화 버튼이 화면 아래 동작 막대를 씀
+  const cameraOn = phase === "preview" || phase === "countdown" || phase === "recording" || phase === "saving";
+  useEffect(() => {
+    useSessionStore.getState().setCameraLive(cameraOn);
+  }, [cameraOn]);
+  useEffect(() => () => useSessionStore.getState().setCameraLive(false), []);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((t) => {
@@ -284,24 +293,17 @@ export function WebcamRecorder() {
               {recorded.durationSec !== null && ` · ${formatSeconds(recorded.durationSec)}`}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            label="다시 녹화"
+            size="sm"
+            variant="ghost"
+            icon={<RotateCcw className="size-3.5" aria-hidden />}
             onClick={() => {
               discard();
               void openCamera();
             }}
-            className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
-          >
-            <RotateCcw className="size-3.5" aria-hidden /> 다시 녹화
-          </button>
-          <button
-            type="button"
-            onClick={discard}
-            aria-label="녹화 영상 삭제"
-            className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <Trash2 className="size-4" />
-          </button>
+          />
+          <Button label="녹화 영상 삭제" tooltip="녹화 영상 삭제" size="sm" variant="ghost" isIconOnly icon={<Trash2 className="size-4" aria-hidden />} onClick={discard} />
         </div>
         {notice && (
           <p role="status" className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -349,14 +351,16 @@ export function WebcamRecorder() {
             />
 
             {phase === "preview" && canSwitch && (
-              <button
-                type="button"
-                onClick={switchCamera}
-                aria-label={facing === "user" ? "뒤쪽 카메라로 바꾸기" : "앞쪽 카메라로 바꾸기"}
-                className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70"
-              >
-                <SwitchCamera className="size-5" aria-hidden />
-              </button>
+              <span className="absolute right-3 top-3">
+                <Button
+                  label={facing === "user" ? "뒤쪽 카메라로 바꾸기" : "앞쪽 카메라로 바꾸기"}
+                  size="lg"
+                  isIconOnly
+                  elevation="med"
+                  icon={<SwitchCamera className="size-5" aria-hidden />}
+                  onClick={switchCamera}
+                />
+              </span>
             )}
 
             {phase === "countdown" && (
@@ -410,13 +414,9 @@ export function WebcamRecorder() {
                     휴대폰은 거치대나 책에 기대어 세워 두면 편해요
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void openCamera()}
-                  className="mt-1 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-100"
-                >
-                  카메라 켜기
-                </button>
+                <span className="mt-1">
+                  <Button label="카메라 켜기" variant="primary" size="lg" icon={<Camera className="size-4" aria-hidden />} onClick={() => void openCamera()} />
+                </span>
               </>
             )}
           </div>
@@ -430,74 +430,47 @@ export function WebcamRecorder() {
       )}
 
       {phase === "preview" && (
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={startCountdown}
-              className="flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700"
-            >
-              <Circle className="size-3.5 fill-current" aria-hidden /> 녹화 시작
-            </button>
-            <button
-              type="button"
-              onClick={closeCamera}
-              className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
-            >
-              <CameraOff className="size-4" aria-hidden /> 카메라 끄기
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-            <span id="prep-label">시작 전 준비 시간</span>
-            <div role="group" aria-labelledby="prep-label" className="inline-flex rounded-lg bg-slate-100 p-0.5">
-              {[false, true].map((long) => (
-                <button
-                  key={String(long)}
-                  type="button"
-                  aria-pressed={longPrep === long}
-                  onClick={() => setLongPrep(long)}
-                  className={clsx(
-                    "min-h-8 rounded-md px-3 py-1 text-xs font-medium transition-colors",
-                    longPrep === long ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-800",
-                  )}
-                >
-                  {long ? "10초" : "3초"}
-                </button>
-              ))}
-            </div>
-            {facing === "user" && <span className="sm:ml-auto">미리보기는 거울처럼 보여요</span>}
-          </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+          <span aria-hidden>시작 전 준비 시간</span>
+          <ToggleButtonGroup
+            label="시작 전 준비 시간"
+            value={longPrep ? "10" : "3"}
+            onChange={(v) => typeof v === "string" && setLongPrep(v === "10")}
+            size="sm"
+            className="rounded-xl bg-slate-100 p-0.5"
+          >
+            <ToggleButton value="3" label="3초" />
+            <ToggleButton value="10" label="10초" />
+          </ToggleButtonGroup>
+          {facing === "user" && <span className="sm:ml-auto">미리보기는 거울처럼 보여요</span>}
         </div>
       )}
 
-      {phase === "countdown" && (
-        <button
-          type="button"
-          onClick={cancelCountdown}
-          className="min-h-11 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
-        >
-          카운트다운 취소
-        </button>
-      )}
-
       {phase === "recording" && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => stopRecording()}
-              className="flex min-h-11 items-center gap-2 rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-            >
-              <Square className="size-3.5 fill-current" aria-hidden /> 녹화 종료
-            </button>
-            <span className={clsx("text-xs", remaining < 60 ? "font-medium text-rose-600" : "text-slate-500")}>
-              {remaining < 60 ? `${Math.ceil(remaining)}초 후 자동 종료` : `남은 시간 ${formatSeconds(remaining)}`}
-            </span>
-          </div>
+        <div className="space-y-1.5">
+          <p className={clsx("text-xs", remaining < 60 ? "font-medium text-rose-600" : "text-slate-500")}>
+            {remaining < 60 ? `${Math.ceil(remaining)}초 후 자동 종료` : `남은 시간 ${formatSeconds(remaining)}`}
+          </p>
           <div className="h-1 overflow-hidden rounded-full bg-slate-100">
             <div className="h-full bg-rose-500" style={{ width: `${(elapsed / MAX_VIDEO_SECONDS) * 100}%` }} />
           </div>
         </div>
+      )}
+
+      {/* 카메라가 켜진 동안 다음 할 일(녹화 시작·종료)은 엄지가 닿는 아래 막대에 */}
+      {(phase === "preview" || phase === "countdown" || phase === "recording") && (
+        <ActionBar label="녹화" className="flex-wrap">
+          {phase === "preview" && (
+            <>
+              <Button label="녹화 시작" variant="destructive" size="lg" icon={<Circle className="size-3.5 fill-current" aria-hidden />} onClick={startCountdown} />
+              <Button label="카메라 끄기" variant="ghost" size="lg" icon={<CameraOff className="size-4" aria-hidden />} onClick={closeCamera} />
+            </>
+          )}
+          {phase === "countdown" && <Button label="카운트다운 취소" variant="secondary" size="lg" onClick={cancelCountdown} />}
+          {phase === "recording" && (
+            <Button label="녹화 종료" variant="primary" size="lg" icon={<Square className="size-3.5 fill-current" aria-hidden />} onClick={() => stopRecording()} />
+          )}
+        </ActionBar>
       )}
     </div>
   );
