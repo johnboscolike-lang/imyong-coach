@@ -15,7 +15,8 @@ import { GeminiError, isMediaResolutionRejection, toGeminiError, transientRetryD
 import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { parseModelJson } from "@/lib/gemini/server/normalize";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
-import { NO_KEY_MESSAGE, forbiddenNdjson, foreignRequestReason, sleep, withRetry } from "@/lib/gemini/server/util";
+import { NO_KEY_MESSAGE, sleep, withRetry } from "@/lib/gemini/server/util";
+import { guardFailNdjson, guardRequest, meterAi } from "@/lib/server/guard";
 import { MODEL_OPTIONS, estimateCostUsd, modelLabel } from "@/lib/models";
 
 /**
@@ -41,8 +42,8 @@ const videoAnswerSchema = z.object({
 const secs = (t0: number) => ((Date.now() - t0) / 1000).toFixed(1);
 
 export async function POST(request: Request) {
-  const foreign = foreignRequestReason(request);
-  if (foreign) return forbiddenNdjson(foreign);
+  const guard = await guardRequest(request);
+  if (!guard.ok) return guardFailNdjson(guard);
   const config = getGeminiConfig();
   let payload: CheckPayload = { model: null };
   try {
@@ -55,6 +56,8 @@ export async function POST(request: Request) {
   const label = modelLabel(model);
   const probe = MODEL_OPTIONS.find((m) => m.paidOnly);
   const freeModel = MODEL_OPTIONS.find((m) => !m.paidOnly);
+  const metered = config.mock ? null : await meterAi(guard.caller, { kind: "check", engine: "gemini", paidBy: "server", model });
+  if (metered && !metered.ok) return guardFailNdjson(metered);
 
   return ndjsonResponse<CheckEvent>(request, async (send, signal) => {
     const started = Date.now();
@@ -73,8 +76,10 @@ export async function POST(request: Request) {
       step(id, "fail", e.message, { code: e.code, detail: e.detail });
       return e;
     };
-    const finish = () =>
+    const finish = () => {
+      metered?.ticket.finish({ ok: !failed, model, usage: null });
       send({ type: "done", ok: !failed, model, tier, mock: config.mock, elapsedMs: Date.now() - started, costUsd: costKnown ? cost : null });
+    };
     const addUsage = (m: string, res: GenerateContentResponse) => {
       const u = res.usageMetadata;
       const c = estimateCostUsd(

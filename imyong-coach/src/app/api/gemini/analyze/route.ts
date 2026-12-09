@@ -21,7 +21,10 @@ import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { parseModelJson, toReport } from "@/lib/gemini/server/normalize";
 import { buildSystemInstruction, buildUserPrompt } from "@/lib/gemini/server/prompt";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
-import { NO_KEY_MESSAGE, forbiddenNdjson, foreignRequestReason, sleep, withRetry } from "@/lib/gemini/server/util";
+import { NO_KEY_MESSAGE, sleep, withRetry, withTimeout } from "@/lib/gemini/server/util";
+import { getEnv } from "@/lib/server/env";
+import { guardFailNdjson, guardRequest, meterAi } from "@/lib/server/guard";
+import { log } from "@/lib/server/log";
 import {
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_TOTAL,
@@ -43,8 +46,9 @@ import { mergeRuns } from "@/lib/consistency";
  */
 
 export async function POST(request: Request) {
-  const foreign = foreignRequestReason(request);
-  if (foreign) return forbiddenNdjson(foreign);
+  const guard = await guardRequest(request);
+  if (!guard.ok) return guardFailNdjson(guard);
+  const caller = guard.caller;
   const config = getGeminiConfig();
   let payload: AnalyzePayload | null = null;
   let files: File[] = [];
@@ -66,14 +70,21 @@ export async function POST(request: Request) {
   // 화면에서 고른 모델 (허용 목록에 없으면 기본 모델)
   const model = resolveModel(config, payload?.model);
   // 작업 번호가 있으면 창이 닫혀(연결이 끊겨)도 분석을 계속하고 결과를 보관. 사용자가 '취소'할 때만 멈춤
-  const jobId = payload?.jobId ?? null;
-  const jobSignal = jobId ? startJob(jobId) : null;
+  const metered = payload && !config.mock ? await meterAi(caller, { kind: "analyze", engine: "gemini", paidBy: "server", model }) : null;
+  if (metered && !metered.ok) return guardFailNdjson(metered);
+  const ticket = metered?.ticket;
+  let jobId = payload?.jobId ?? null;
+  const jobSignal = jobId ? startJob(jobId, caller.id) : null;
+  if (jobId && !jobSignal) jobId = null; // 다른 사용자의 작업 번호 → 복구 없이 진행
 
   return ndjsonResponse<AnalyzeEvent>(request, async (sendToClient, clientSignal) => {
-    const signal = jobSignal ?? clientSignal;
+    // 사용자 취소(또는 창 닫힘) + 전체 제한 시간
+    const { signal, timedOut } = withTimeout(jobSignal ?? clientSignal, getEnv().AI_TIMEOUT_MS);
     const send = (event: AnalyzeEvent) => {
       sendToClient(event);
       if (jobId) recordJobEvent(jobId, event);
+      if (event.type === "done") ticket?.finish({ ok: true, model: event.meta.model, usage: event.meta.usage });
+      if (event.type === "error") ticket?.finish({ ok: false, model, usage: null });
     };
     const started = Date.now();
     try {
@@ -250,9 +261,16 @@ export async function POST(request: Request) {
         },
       });
     } catch (err) {
-      if (signal.aborted) return;
+      if (timedOut()) {
+        send({ type: "error", code: "SERVER_BUSY", message: "AI 응답이 제한 시간 안에 끝나지 않았어요. 잠시 뒤 다시 분석해 주세요." });
+        return;
+      }
+      if (signal.aborted) {
+        ticket?.finish({ ok: false, model, usage: null });
+        return;
+      }
       const e = toGeminiError(err, model, "analyze");
-      console.error("[api/gemini/analyze]", e.code, err);
+      log.error("analyze.failed", { user: caller.id, code: e.code, model, err });
       send({ type: "error", code: e.code, message: e.message, detail: e.detail });
     }
   });

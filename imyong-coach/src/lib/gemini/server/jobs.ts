@@ -16,6 +16,8 @@ export type JobStatus = "running" | "done" | "error" | "cancelled";
 
 export interface JobSnapshot {
   id: string;
+  /** 작업을 시작한 사용자 (local = "local"). 예전 파일에는 없음 → "local"로 봄 */
+  owner?: string;
   status: JobStatus;
   startedAt: number;
   finishedAt?: number;
@@ -73,11 +75,13 @@ function cleanup() {
 }
 
 /** 작업 시작 (같은 번호로 다시 시작하면 이전 작업은 멈춤 — 업로드 만료로 다시 요청할 때) */
-export function startJob(id: string): AbortSignal {
+export function startJob(id: string, owner: string): AbortSignal | null {
   cleanup();
   const prev = jobs.get(id);
+  // 다른 사용자의 작업 번호로는 시작할 수 없음 (번호 충돌·추측 방지)
+  if (prev && (prev.owner ?? "local") !== owner) return null;
   if (prev?.status === "running") prev.controller.abort();
-  const job: Job = { id, status: "running", startedAt: Date.now(), controller: new AbortController() };
+  const job: Job = { id, owner, status: "running", startedAt: Date.now(), controller: new AbortController() };
   jobs.set(id, job);
   return job.controller.signal;
 }
@@ -95,19 +99,23 @@ export function recordJobEvent(id: string, event: AnalyzeEvent) {
   }
 }
 
-export async function getJob(id: string): Promise<JobSnapshot | null> {
+const ownedBy = (job: JobSnapshot, owner: string) => (job.owner ?? "local") === owner;
+
+/** 내 작업만 보임 (다른 사용자의 작업은 없는 것처럼) */
+export async function getJob(id: string, owner: string): Promise<JobSnapshot | null> {
   const job = jobs.get(id);
-  if (job) return snapshot(job);
+  if (job) return ownedBy(job, owner) ? snapshot(job) : null;
   try {
     const saved = JSON.parse(await fs.readFile(fileOf(id), "utf8")) as JobSnapshot;
-    return saved.id === id ? saved : null;
+    return saved.id === id && ownedBy(saved, owner) ? saved : null;
   } catch {
     return null;
   }
 }
 
 /** 사용자가 취소함 → 분석 멈춤 */
-export async function cancelJob(id: string) {
+export async function cancelJob(id: string, owner: string) {
+  if (!(await getJob(id, owner))) return;
   const job = jobs.get(id);
   if (job?.status === "running") {
     job.controller.abort();
@@ -117,7 +125,8 @@ export async function cancelJob(id: string) {
 }
 
 /** 브라우저가 결과를 받아 저장함 → 보관 끝 */
-export async function forgetJob(id: string) {
+export async function forgetJob(id: string, owner: string) {
+  if (!(await getJob(id, owner))) return;
   const job = jobs.get(id);
   if (job && job.status !== "running") jobs.delete(id);
   await fs.unlink(fileOf(id)).catch(() => undefined);

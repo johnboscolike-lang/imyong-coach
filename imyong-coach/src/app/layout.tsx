@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { AuthGate } from "@/components/layout/AuthGate";
 import { RecoveryWatcher } from "@/components/layout/RecoveryWatcher";
 import { UnloadGuard } from "@/components/layout/UnloadGuard";
 import { UpdateNotice } from "@/components/layout/UpdateNotice";
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <UnloadGuard />
         <RecoveryWatcher />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
-          {children}
+          <AuthGate>{children}</AuthGate>
         </main>
       </body>
     </html>

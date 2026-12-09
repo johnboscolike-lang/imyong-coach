@@ -4,7 +4,8 @@ import type { UploadEvent } from "@/lib/gemini/events";
 import { createGeminiClient, getGeminiConfig } from "@/lib/gemini/server/config";
 import { GeminiError, toGeminiError, transientRetryDelay } from "@/lib/gemini/server/errors";
 import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
-import { NO_KEY_MESSAGE, forbiddenNdjson, foreignRequestReason, sleep, withRetry } from "@/lib/gemini/server/util";
+import { NO_KEY_MESSAGE, sleep, withRetry } from "@/lib/gemini/server/util";
+import { guardFailNdjson, guardRequest, rateLimitOnly } from "@/lib/server/guard";
 
 /**
  * POST /api/gemini/upload  (multipart: file)
@@ -16,8 +17,10 @@ const PROCESSING_TIMEOUT_MS = 10 * 60 * 1000;
 const POLL_INTERVAL_MS = 2000;
 
 export async function POST(request: Request) {
-  const foreign = foreignRequestReason(request);
-  if (foreign) return forbiddenNdjson(foreign);
+  const guard = await guardRequest(request);
+  if (!guard.ok) return guardFailNdjson(guard);
+  const limited = rateLimitOnly(guard.caller);
+  if (limited) return guardFailNdjson(limited);
   const config = getGeminiConfig();
   let file: File | null = null;
   try {

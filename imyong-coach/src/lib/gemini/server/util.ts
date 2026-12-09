@@ -67,6 +67,15 @@ export async function withRetry<T>(
   }
 }
 
+/**
+ * 취소 신호 + 전체 제한 시간. timedOut()으로 '시간 초과로 멈춘 것'과 '사용자가 취소한 것'을 구분합니다.
+ */
+export function withTimeout(signal: AbortSignal, ms: number): { signal: AbortSignal; timedOut: () => boolean } {
+  if (!ms) return { signal, timedOut: () => false };
+  const timeout = AbortSignal.timeout(ms);
+  return { signal: AbortSignal.any([signal, timeout]), timedOut: () => timeout.aborted && !signal.aborted };
+}
+
 /** abort되면 즉시 끝나는 sleep */
 export function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CircleHelp, GraduationCap, Timer } from "lucide-react";
+import { AccountMenu } from "@/components/layout/AuthGate";
 import { FolderSyncBadge } from "@/components/layout/FolderSyncBadge";
 import { NavLink } from "@/components/layout/NavLink";
 
@@ -30,6 +31,7 @@ export function AppHeader() {
             <CircleHelp className="size-4 sm:hidden" aria-hidden />
             <span className="sr-only sm:not-sr-only">사용 안내</span>
           </NavLink>
+          <AccountMenu />
         </nav>
       </div>
     </header>

@@ -21,6 +21,14 @@ export type GeminiErrorCode =
   | "BAD_RESPONSE"
   | "TRUNCATED"
   | "BLOCKED"
+  /** hosted: 로그인이 필요함 */
+  | "AUTH_REQUIRED"
+  /** hosted: 분당 제한·일일 할당량·월 예산 */
+  | "QUOTA"
+  /** ChatGPT 플랜(또는 앱별) 사용 한도 도달 — 다른 결제 경로로 자동 전환하지 않음 */
+  | "PLAN_LIMIT"
+  /** ChatGPT 플랜 사용 불가(계정·지역·연결 해제 등) — 다시 연결 필요 */
+  | "PLAN_UNAVAILABLE"
   | "UNKNOWN";
 
 export interface UploadedFileInfo {

@@ -4,7 +4,8 @@ import { GeminiError, isMediaResolutionRejection, toGeminiError, transientRetryD
 import { ndjsonResponse } from "@/lib/gemini/server/ndjson";
 import { parseModelJson } from "@/lib/gemini/server/normalize";
 import { toGeminiJsonSchema } from "@/lib/gemini/server/schema";
-import { NO_KEY_MESSAGE, forbiddenNdjson, foreignRequestReason, sleep, withRetry } from "@/lib/gemini/server/util";
+import { NO_KEY_MESSAGE, sleep, withRetry } from "@/lib/gemini/server/util";
+import { guardFailNdjson, guardRequest, meterAi } from "@/lib/server/guard";
 import { buildPracticeSystem, buildPracticeUser } from "@/lib/practice/prompt";
 import {
   practicePayloadSchema,
@@ -42,8 +43,8 @@ function toResult(raw: unknown): PracticeResult {
 }
 
 export async function POST(request: Request) {
-  const foreign = foreignRequestReason(request);
-  if (foreign) return forbiddenNdjson(foreign);
+  const guard = await guardRequest(request);
+  if (!guard.ok) return guardFailNdjson(guard);
   const config = getGeminiConfig();
   let payload: PracticePayload | null = null;
   try {
@@ -52,6 +53,9 @@ export async function POST(request: Request) {
     payload = null;
   }
   const model = resolveModel(config, payload?.model);
+  const metered = payload && !config.mock ? await meterAi(guard.caller, { kind: "practice", engine: "gemini", paidBy: "server", model }) : null;
+  if (metered && !metered.ok) return guardFailNdjson(metered);
+  const ticket = metered?.ticket;
 
   return ndjsonResponse<PracticeEvent>(request, async (send, signal) => {
     const started = Date.now();
@@ -108,19 +112,18 @@ export async function POST(request: Request) {
       const text = response.text ?? "";
       if (!text.trim()) throw new GeminiError("BAD_RESPONSE", "AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.");
       const u = response.usageMetadata;
+      const usage = u
+        ? { prompt: u.promptTokenCount ?? null, output: u.candidatesTokenCount ?? null, thoughts: u.thoughtsTokenCount ?? null, total: u.totalTokenCount ?? null }
+        : null;
+      const result = toResult(parseModelJson(text));
+      ticket?.finish({ ok: true, model, usage });
       send({
         type: "done",
-        result: toResult(parseModelJson(text)),
-        meta: {
-          model,
-          mock: false,
-          elapsedMs: Date.now() - started,
-          usage: u
-            ? { prompt: u.promptTokenCount ?? null, output: u.candidatesTokenCount ?? null, thoughts: u.thoughtsTokenCount ?? null, total: u.totalTokenCount ?? null }
-            : null,
-        },
+        result,
+        meta: { model, mock: false, elapsedMs: Date.now() - started, usage },
       });
     } catch (err) {
+      ticket?.finish({ ok: false, model, usage: null });
       if (signal.aborted) return;
       const e = toGeminiError(err, model, "analyze");
       console.error("[api/gemini/practice]", e.code, err);
