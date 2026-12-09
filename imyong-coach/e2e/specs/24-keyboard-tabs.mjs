@@ -18,7 +18,7 @@ export default async function run(t) {
   await page.keyboard.press("ArrowLeft");
   t.ok((await selected()) === "말하기", "← on the first tab wraps to the last");
   await page.keyboard.press("Home");
-  t.ok((await selected()) === "종합" && (await focused()) === "종합", "Home → first tab");
+  t.ok((await selected()) === "종합" && (await focused()).startsWith("종합"), "Home → first tab"); // Astryx 탭은 굵은 글자 폭용 숨은 글자를 한 번 더 둠
   const tabStops = await page.locator('[role=tablist][aria-label="리포트 항목"] [role=tab][tabindex="0"]').count();
   t.ok(tabStops === 1, "only the selected tab is in the Tab order");
   await page.keyboard.press("Tab");

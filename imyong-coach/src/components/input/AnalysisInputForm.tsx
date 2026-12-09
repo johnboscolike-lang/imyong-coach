@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@astryxdesign/core/Button";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { CircleCheck, FileText, History, Sparkles, Timer, Video } from "lucide-react";
@@ -93,7 +94,7 @@ export function AnalysisInputForm() {
           </div>
         </Card>
 
-        <Card className="lg:sticky lg:top-20">
+        <Card outerClassName="lg:sticky lg:top-20 lg:self-start">
           <CardHeader step={3} title="연습 영상" description="파일을 올리거나 웹캠으로 바로 녹화하세요." />
           <div className="space-y-3 p-5">
             <VideoInput />
@@ -132,15 +133,14 @@ export function AnalysisInputForm() {
             >
               샘플 리포트 보기
             </Link>
-            <button
-              type="button"
+            <Button
+              label={running ? "진행 상황 보기" : unchanged ? "리포트 보기" : "AI 분석 시작"}
+              variant="primary"
+              size="lg"
+              isDisabled={!hasVideo}
               onClick={handleStart}
-              disabled={!hasVideo}
-              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-            >
-              <Sparkles className={clsx("size-4", running && "animate-pulse")} aria-hidden />
-              {running ? "진행 상황 보기" : unchanged ? "리포트 보기" : "AI 분석 시작"}
-            </button>
+              icon={<Sparkles className={clsx("size-4", running && "animate-pulse")} aria-hidden />}
+            />
           </div>
         </div>
       </div>

@@ -34,7 +34,7 @@ export function FolderSyncCard() {
   const syncing = status === "syncing";
 
   return (
-    <Card id="folder-sync" className="scroll-mt-20">
+    <Card id="folder-sync" outerClassName="scroll-mt-20">
       <div className="flex flex-wrap items-start gap-4 px-5 py-4">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
           <FolderSync className="size-5" aria-hidden />

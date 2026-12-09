@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import clsx from "clsx";
 import { Camera, Upload } from "lucide-react";
 import { useSessionStore, type VideoSource } from "@/lib/store";
 import { VideoDropzone } from "@/components/input/VideoDropzone";
 import { WebcamRecorder } from "@/components/input/WebcamRecorder";
+import { Tabs } from "@/components/ui/Tabs";
 
 const TABS: { id: VideoSource; label: string; icon: typeof Upload }[] = [
   { id: "upload", label: "파일 업로드", icon: Upload },
@@ -24,40 +24,14 @@ export function VideoInput() {
 
   return (
     <div className="space-y-4">
-      <div
-        role="tablist"
-        aria-label="영상 입력 방식"
-        className="inline-flex rounded-lg bg-slate-100 p-1"
-        onKeyDown={(e) => {
-          // ←/→, Home/End로 탭 바꾸기 (두 개라 어느 쪽이든 다른 탭으로)
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-          e.preventDefault();
-          const next: VideoSource = e.key === "Home" ? "upload" : e.key === "End" ? "webcam" : tab === "upload" ? "webcam" : "upload";
-          setTab(next);
-          document.getElementById(`video-tab-${next}`)?.focus();
-        }}
-      >
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`video-tab-${id}`}
-            aria-selected={tab === id}
-            tabIndex={tab === id ? 0 : -1}
-            aria-controls={`video-panel-${id}`}
-            onClick={() => setTab(id)}
-            className={clsx(
-              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-              tab === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-800",
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`video-panel-${tab}`} aria-labelledby={`video-tab-${tab}`}>
+      <Tabs
+        tabs={TABS.map(({ id, label, icon: Icon }) => ({ id, label, icon: <Icon className="size-4" aria-hidden /> }))}
+        value={tab}
+        onChange={setTab}
+        label="영상 입력 방식"
+        idPrefix="video"
+      />
+      <div role="tabpanel" id="video-panel" aria-labelledby={`video-tab-${tab}`}>
         {tab === "upload" ? <VideoDropzone /> : <WebcamRecorder />}
       </div>
     </div>

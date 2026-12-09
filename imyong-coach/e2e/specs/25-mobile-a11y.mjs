@@ -23,6 +23,7 @@ function scanLayout() {
 
   const named = [...document.querySelectorAll("button, a, input, select, textarea")].filter((e) => {
     if (e.type === "hidden") return false;
+    if (e.closest('[aria-hidden="true"]')) return false; // 화면 읽기에서 빠진 장식(예: 탭 줄 옆 밀기 화살표, tabindex=-1)
     const text = (e.textContent || "").trim(); // 접힌 영역 안은 innerText가 비므로 textContent로
     return !text && !e.getAttribute("aria-label") && !e.getAttribute("aria-labelledby") && !e.getAttribute("title") && !(e.labels && e.labels.length) && !e.closest("label");
   });
