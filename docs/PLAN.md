@@ -281,6 +281,7 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 | 가장 약한 영역 추이 | Recharts 꺾은선(계열 하나라 범례 없음, 제목이 이름, 2px 선·8px 점·목표 4점 점선, 휴대폰 높이 176px). 색 `--chart-accent` 밝게 #3a5cae · 어둡게 #7c93e6(어두운 바탕 명도 범위·대비 검사 통과) | PLAN 9절 남은 일 1 | [Recharts](https://recharts.org) |
 | 움직임 | `MotionConfig reducedMotion="user"`, 화면 전환은 `app/template.tsx`(처음 연 화면은 움직이지 않음 — 서버 그림 그대로), 아래 탭의 알약은 `layoutId`, 누름은 `.press`(scale .96). '동작 줄이기'면 globals.css의 규칙이 CSS 움직임도 끔 | — | — |
 | 휴대폰 글자·여백 | 본문 16px 바탕·keep-all·줄 간격 1.6 유지, 휴대폰 h1 26px, 제목 `text-wrap: balance`, 숫자 입력칸 16px(아이폰 확대 방지), `overflow-x: clip`(sticky 유지), 머리글 safe-area | — | — |
+| 점검 결과(v1.3.0) | 브랜치 CI 48426367571(전체 e2e 32개 · 웹판 점검) 통과 후 main으로. 릴리스 실행 48428240021: Windows 설치·실행·제거와 macOS(Apple 실리콘) 실행 모두 통과, 맥 실행기가 배정되어 맥 대체 경로는 쓰지 않음. 설치본 창: `docs/screenshots/windows-installed-v1.3.0.png`. 맥 로컬 e2e는 헤드리스 가짜 카메라가 멈춰서 하네스가 캔버스·사인파 카메라로 대신(`E2E_REAL_CAMERA=1`이면 장치 사용) | — | — |
 | 아직 손대지 않은 손수 만든 버튼 | 문제 보관함(ProblemBar)·웹캠 녹화·진행 카드·다시 연습 화면·휴대폰 쪽 화면 등 약 70개. 저장 공간 일괄 정리 확인은 아직 `window.confirm` | 점검 선택자가 많이 걸려 있어 다음 판에서 화면별로 | — |
 
 ### 남은 일 (v1.4 이후)
