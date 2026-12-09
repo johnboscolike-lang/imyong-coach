@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
@@ -9,18 +8,25 @@ import {
   FileJson,
   FolderOpen,
   History,
+  Sparkles,
   Trash2,
   Upload,
   Video,
   VideoOff,
 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { LoadingBlock } from "@/components/ui/Loading";
+import { useConfirm } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { BackupReminder } from "@/components/history/BackupReminder";
 import { CriterionTrendCard } from "@/components/history/CriterionTrendCard";
 import { Delta } from "@/components/history/Delta";
+import { PracticeCalendar } from "@/components/history/PracticeCalendar";
 import { PracticePlanCard } from "@/components/history/PracticePlanCard";
+import { WeakestAreaChart } from "@/components/history/WeakestAreaChart";
 import { FolderSyncCard, FolderSyncHint } from "@/components/history/FolderSyncCard";
 import { ScoreTrendChart, Sparkline } from "@/components/history/ScoreTrendChart";
 import { StorageCard, useVideoSizes } from "@/components/history/StorageCard";
@@ -34,6 +40,7 @@ import { openRecord, removeStoredVideos } from "@/lib/history/viewer";
 import { useProblemsStore } from "@/lib/problems/store";
 import { SCORE_MAX, TONE_CLASS, areaAverage, getRubric, overallScore, toneFor100 } from "@/lib/rubrics";
 import { EVAL_MODES, type EvalMode } from "@/lib/schema/report";
+import { loadSampleQuestion } from "@/lib/sample";
 import { selfOverall } from "@/lib/selfScore";
 import { COST_NOTE, PRICING_AS_OF, estimateCostUsd, formatUsd, modelLabel } from "@/lib/models";
 
@@ -61,6 +68,7 @@ export function HistoryPage() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const thisMonth = useThisMonth();
+  const [confirm, confirmUi] = useConfirm();
   const origin = useOrigin();
 
   useEffect(() => {
@@ -108,7 +116,13 @@ export function HistoryPage() {
   }
 
   async function handleDelete(r: HistoryRecord) {
-    if (!window.confirm(`${fmtDate(r.createdAt)} 기록("${r.title}")을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    const ok = await confirm({
+      title: "이 기록을 삭제할까요?",
+      description: `${fmtDate(r.createdAt)} · ${r.title}. 리포트·점수·영상이 모두 지워지고 되돌릴 수 없어요.`,
+      actionLabel: "삭제",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await useHistoryStore.getState().remove(r.id);
       setNotice({ tone: "ok", text: "기록을 삭제했어요." });
@@ -118,7 +132,13 @@ export function HistoryPage() {
   }
 
   async function handleRemoveVideo(r: HistoryRecord) {
-    if (!window.confirm(`${fmtDate(r.createdAt)} 기록의 분석용 영상만 지울까요? 리포트·점수는 그대로 남아요.`)) return;
+    const ok = await confirm({
+      title: "영상만 지울까요?",
+      description: `${fmtDate(r.createdAt)} · ${r.title}. 분석용 영상만 지우고 리포트·점수는 그대로 남아요.`,
+      actionLabel: "영상 지우기",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await removeStoredVideos([r.id]);
       setNotice({ tone: "ok", text: "영상을 지웠어요. 리포트·점수는 그대로 남아 있어요." });
@@ -196,8 +216,8 @@ export function HistoryPage() {
         </div>
       </div>
 
-      <FolderSyncHint />
-      <BackupReminder records={records} />
+
+      <FolderSyncHint urgentOnly />
 
       {notice && (
         <p
@@ -218,20 +238,41 @@ export function HistoryPage() {
       )}
 
       {status !== "ready" && status !== "error" ? (
-        <p className="py-16 text-center text-sm text-slate-500">기록을 불러오는 중…</p>
+        <LoadingBlock label="기록을 불러오는 중…" lines={[28, 360, 220, 160]} />
       ) : records.length === 0 ? (
-        <Card className="px-6 py-16 text-center">
-          <History className="mx-auto size-10 text-slate-300" aria-hidden />
-          <p className="mt-3 font-semibold">아직 저장된 기록이 없어요</p>
-          <p className="mt-1 text-sm text-slate-500">
-            AI 분석이 끝나면 자동으로 여기에 저장됩니다. 다른 컴퓨터에서 만든 백업 파일은 &lsquo;기록 불러오기&rsquo;로 가져올 수 있어요.
-          </p>
-          <div className="mt-5">
-            <Button label="새 분석 시작하기" variant="primary" href="/" as={Link} />
-          </div>
+        <Card className="px-4 py-12">
+          <EmptyState
+            headingLevel={2}
+            icon={
+              <span className="relative mx-auto grid size-24 place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-amber-50">
+                <History className="size-10 text-indigo-600" aria-hidden />
+                <Sparkles className="absolute right-3 top-3 size-5 text-amber-500" aria-hidden />
+              </span>
+            }
+            title="아직 저장된 기록이 없어요"
+            description="샘플 문제로 한 번 연습해 보면 분석이 끝날 때 여기에 저장되고, 연습 달력과 점수 변화가 채워져요. 다른 기기에서 만든 백업은 '기록 불러오기'로 가져올 수 있어요."
+            actions={
+              <>
+                <Button
+                  label="샘플 문제로 바로 연습하기"
+                  variant="primary"
+                  size="lg"
+                  icon={<Sparkles className="size-4" aria-hidden />}
+                  onClick={() => {
+                    loadSampleQuestion();
+                    router.push("/");
+                  }}
+                />
+                <Button label="기록 불러오기" size="lg" icon={<Upload className="size-4" aria-hidden />} onClick={() => importRef.current?.click()} />
+              </>
+            }
+          />
         </Card>
       ) : (
         <div className="space-y-6">
+          {/* 두 모드를 합친 연습 달력 · 연속 연습일 (모드 탭 위, 휴대폰 첫 화면) */}
+          <PracticeCalendar records={records} onOpen={(id) => void handleOpen(id)} />
+          <BackupReminder records={records} />
           {/* 필터는 차트 위 한 줄: 아래 모든 카드에 적용 */}
           <Tabs
             tabs={EVAL_MODES.map((m) => ({ id: m, label: MODE_META[m].label, count: records.filter((r) => r.mode === m).length }))}
@@ -351,6 +392,8 @@ export function HistoryPage() {
                   </Card>
                 </div>
 
+                <WeakestAreaChart rubric={rubric} rounds={rows.map((r) => ({ round: r.round, areas: r.areas, date: fmtShort(r.record.createdAt) }))} />
+
                 <CriterionTrendCard
                   rubric={rubric}
                   records={list}
@@ -405,8 +448,25 @@ export function HistoryPage() {
                             <span className="text-sm text-slate-500">점 </span>
                             <span className={clsx("text-xs font-semibold", TONE_CLASS[grade.tone].text)}>{grade.label}</span>
                           </span>
-                          <div className="flex shrink-0 gap-1">
+                          <div className="flex shrink-0 items-center gap-1">
                             <Button label="열기" variant="primary" size="sm" icon={<FolderOpen className="size-3.5" aria-hidden />} onClick={() => void handleOpen(record.id)} />
+                            {/* 휴대폰: 나머지 동작은 ⋯ 메뉴(아래 시트로 열림) */}
+                            <span className="sm:hidden">
+                              <MoreMenu
+                                label={`${round}회 기록 더 보기`}
+                                presentation="adaptive"
+                                alignment="end"
+                                items={[
+                                  { label: "JSON 내보내기", icon: <FileJson className="size-4" aria-hidden />, onClick: () => downloadHistoryFile([record], `imyong-report-${record.mode}`) },
+                                  ...(record.hasVideo
+                                    ? [{ label: "영상만 지우기", icon: <VideoOff className="size-4" aria-hidden />, onClick: () => void handleRemoveVideo(record) }]
+                                    : []),
+                                  { type: "divider" as const },
+                                  { label: "기록 삭제", variant: "destructive" as const, icon: <Trash2 className="size-4" aria-hidden />, onClick: () => void handleDelete(record) },
+                                ]}
+                              />
+                            </span>
+                            <span className="hidden gap-1 sm:flex">
                             <Button
                               label={`${round}회 기록 JSON 내보내기`}
                               tooltip="JSON 내보내기"
@@ -433,6 +493,7 @@ export function HistoryPage() {
                               icon={<Trash2 className="size-4" aria-hidden />}
                               onClick={() => void handleDelete(record)}
                             />
+                            </span>
                           </div>
                         </li>
                       );
@@ -468,6 +529,7 @@ export function HistoryPage() {
           </div>
         )}
       </section>
+      {confirmUi}
     </div>
   );
 }

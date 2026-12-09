@@ -132,7 +132,8 @@ export function FolderSyncCard() {
  * 기록 화면 맨 위의 한 줄 안내 — 폴더 동기화 카드는 아래 '백업 · 동기화' 영역에 있고,
  * 연결 전·다시 허용 필요·오류일 때만 여기서 알려 줌 (연결되어 잘 되면 머리글 표시로 충분)
  */
-export function FolderSyncHint() {
+/** urgentOnly: 연결 안 됨 안내는 빼고 '허용 필요·오류'만 (휴대폰 첫 화면을 달력에 양보) */
+export function FolderSyncHint({ urgentOnly = false }: { urgentOnly?: boolean }) {
   const { status, error } = useFolderSync();
   const link = (text: string) => (
     <a href="#folder-sync" className="shrink-0 font-medium underline-offset-2 hover:underline">
@@ -140,6 +141,7 @@ export function FolderSyncHint() {
     </a>
   );
   if (status === "disconnected") {
+    if (urgentOnly) return null;
     return (
       <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
         <FolderSync className="size-4 shrink-0 text-indigo-500" aria-hidden />
