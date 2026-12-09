@@ -56,10 +56,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  launch-check:
+    name: 설치본 실행 점검
+    needs: build
+    # 맥 실행기를 못 받아 맥 빌드가 실패해도 Windows 점검은 진행
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/launch-check.yml
+    with:
+      mac: ${{ needs.build.result == 'success' }}
+
   release:
     name: GitHub Release에 올리기
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, launch-check]
+    # Windows 실행 점검(맥 파일이 있으면 맥 점검까지)이 통과해야 올림
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.launch-check.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -75,8 +85,16 @@ jobs:
           ls -la installers
           notes="docs/release-notes/${TAG}.md"
           [ -f "$notes" ] || notes="docs/release-notes/template.md"
+          # 맥 실행기를 못 받아 dmg가 없으면 초안(draft)으로만 만듦 → 맥에서 직접 빌드해 올린 뒤 공개 (docs/PLAN.md 9절)
+          draft=""
+          shopt -s nullglob
+          dmgs=(installers/*.dmg)
+          if [ "${#dmgs[@]}" -lt 2 ]; then
+            draft="--draft"
+            echo "::warning::macOS 설치 파일이 없어 초안으로 만듭니다. 맥에서 npm run dist:mac → gh release upload ${TAG} … → gh release edit ${TAG} --draft=false"
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" installers/* --clobber
           else
-            gh release create "$TAG" installers/* --title "임용 2차 AI 코치 ${TAG}" --notes-file "$notes"
+            gh release create "$TAG" installers/* $draft --title "임용 2차 AI 코치 ${TAG}" --notes-file "$notes"
           fi

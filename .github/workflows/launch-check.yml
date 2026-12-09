@@ -1,0 +1,108 @@
+name: 설치본 실행 점검
+
+# 설치 파일을 실제로 설치·실행해 봅니다: 조용히 설치 → 임시 사용자 폴더로 실행 → 내장 서버가 200 + 앱 제목으로 답하는지
+# → 화면 사진 → 끄기 → 제거(Windows). 한 단계라도 실패하면 작업이 실패합니다.
+#  - 설치 파일 배포(release.yml)가 만든 설치 파일로 자동 실행 (workflow_call)
+#  - 직접 실행(workflow_dispatch): 올라간 릴리스의 설치 파일로 (태그를 비우면 최신 릴리스)
+# macOS 실행기는 GitHub 용량 문제로 배정이 안 될 때가 있어, 그때는 맥에서 같은 스크립트를 직접 돌림(docs/PLAN.md 9절).
+on:
+  workflow_call:
+    inputs:
+      artifacts:
+        description: 이번 실행에서 만든 설치 파일(아티팩트)로 점검
+        type: boolean
+        default: true
+      mac:
+        description: macOS 설치 파일도 점검 (만들어졌을 때만)
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 점검할 릴리스 태그 (비우면 최신 릴리스)
+        type: string
+        default: ""
+      mac:
+        description: macOS(Apple 실리콘) 설치 파일도 점검
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows 설치·실행·제거
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: imyong-coach/desktop/scripts
+      - name: 설치 파일 받기 (이번 실행에서 만든 것)
+        if: inputs.artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: installers-windows-latest
+          path: installers
+      - name: 설치 파일 받기 (릴리스)
+        if: ${{ !inputs.artifacts }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $tagArg = if ($env:TAG) { @($env:TAG) } else { @() }
+          gh release download @tagArg -R $env:GITHUB_REPOSITORY -p "*-win-x64.exe" -D installers
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: 설치 → 실행 → 서버 응답 → 종료 → 제거
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem installers -Filter "*-win-x64.exe" | Select-Object -First 1
+          if (-not $exe) { throw "설치 파일(*-win-x64.exe)이 없어요" }
+          Write-Host "SHA-256 $((Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower())  $($exe.Name)"
+          ./imyong-coach/desktop/scripts/launch-check.ps1 -Installer $exe.FullName -Out launch-check
+      - name: 결과 올리기 (화면 사진·서버 기록)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-check-windows
+          path: launch-check/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  mac:
+    name: macOS 실행 (Apple 실리콘)
+    if: inputs.mac
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: imyong-coach/desktop/scripts
+      - name: 설치 파일 받기 (이번 실행에서 만든 것)
+        if: inputs.artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: installers-macos-latest
+          path: installers
+      - name: 설치 파일 받기 (릴리스)
+        if: ${{ !inputs.artifacts }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download ${TAG:+"$TAG"} -R "$GITHUB_REPOSITORY" -p "*-mac-arm64.dmg" -D installers
+      - name: dmg 열기 → 실행 → 서버 응답 → 종료
+        run: |
+          dmgs=(installers/*-mac-arm64.dmg)
+          dmg=${dmgs[0]}
+          shasum -a 256 "$dmg"
+          bash imyong-coach/desktop/scripts/launch-check.sh "$dmg" launch-check
+      - name: 결과 올리기 (화면 사진·서버 기록)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-check-mac
+          path: launch-check/
+          if-no-files-found: ignore
+          retention-days: 14
