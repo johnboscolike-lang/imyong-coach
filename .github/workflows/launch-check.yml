@@ -47,14 +47,11 @@ jobs:
           path: installers
       - name: 설치 파일 받기 (릴리스)
         if: ${{ !inputs.artifacts }}
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: |
-          $tagArg = if ($env:TAG) { @($env:TAG) } else { @() }
-          gh release download @tagArg -R $env:GITHUB_REPOSITORY -p "*-win-x64.exe" -D installers
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: gh release download ${TAG:+"$TAG"} -R "$GITHUB_REPOSITORY" -p "*-win-x64.exe" -D installers
       - name: 설치 → 실행 → 서버 응답 → 종료 → 제거
         shell: pwsh
         run: |
