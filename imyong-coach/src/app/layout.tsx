@@ -22,12 +22,12 @@ export const metadata: Metadata = {
     "심층면접·수업실연 연습 영상을 AI로 분석하고 피드백을 받는 로컬 웹 도구",
 };
 
-/** 휴대폰: 노치·홈 표시줄까지 화면을 쓰고(safe-area로 여백), 주소창 색을 앱 색으로 */
+/** 휴대폰: 노치·홈 표시줄까지 화면을 쓰고(safe-area로 여백), 주소창·상태 표시줄 색을 머리글과 같게(틈이 보이지 않게) */
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#284795" },
-    { media: "(prefers-color-scheme: dark)", color: "#111113" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#17181a" },
   ],
 };
 

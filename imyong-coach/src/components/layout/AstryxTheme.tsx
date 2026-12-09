@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { MotionConfig } from "motion/react";
 import { Theme } from "@astryxdesign/core/theme";
 import { defaultThemeSlug, themes } from "@/astryx-themes";
 
@@ -21,7 +22,8 @@ export function AstryxTheme({ children }: { children: ReactNode }) {
   }, []);
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={mode}>
-      {children}
+      {/* Motion 움직임 전체: 운영체제 '동작 줄이기'를 켜면 위치·크기 움직임 없이 바로 */}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </Theme>
   );
 }

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import clsx from "clsx";
+import { motion } from "motion/react";
 import { BarChart3, FileText, Plug, Timer, Video } from "lucide-react";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
 
-/** 휴대폰 아래 탭 막대 (640px 미만): Astryx TabList(주요 화면 navigation), 엄지로 누르기 쉬운 5개, 홈 표시줄 여백 포함 */
+/** 휴대폰 아래 탭 막대 (640px 미만): 엄지로 누르기 쉬운 5개, 지금 화면은 아이콘 뒤 알약이 미끄러져 옴(Motion), 홈 표시줄 여백 포함 */
 const TABS = [
   { href: "/", label: "연습", icon: Video },
   { href: "/exam", label: "실전", icon: Timer },
@@ -17,20 +18,40 @@ const TABS = [
 export function MobileTabBar() {
   const path = usePathname();
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden print:hidden">
-      <TabList value={path} onChange={() => {} /* 링크가 이동 */} aria-label="주요 화면" layout="fill" size="lg">
-        {TABS.map(({ href, label, icon: Icon }) => (
-          <Tab
-            key={href}
-            value={href}
-            href={href}
-            as={Link}
-            label={label}
-            icon={<Icon className="size-5" aria-hidden />}
-            className="!h-16 !flex-col !gap-0.5 !text-xs"
-          />
-        ))}
-      </TabList>
-    </div>
+    <nav
+      aria-label="주요 화면"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden print:hidden"
+    >
+      <ul className="grid h-16 grid-cols-5">
+        {TABS.map(({ href, label, icon: Icon }) => {
+          const active = href === "/" ? path === "/" : path.startsWith(href);
+          return (
+            <li key={href} className="contents">
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={clsx(
+                  "press flex flex-col items-center justify-center gap-1 text-xs outline-none focus-visible:bg-indigo-50",
+                  active ? "font-semibold text-indigo-700" : "font-medium text-slate-500",
+                )}
+              >
+                <span className="relative grid h-8 w-14 place-items-center">
+                  {active && (
+                    <motion.span
+                      layoutId="tab-pill"
+                      className="absolute inset-0 rounded-full bg-indigo-100"
+                      transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                      aria-hidden
+                    />
+                  )}
+                  <Icon className="relative size-5" strokeWidth={active ? 2.4 : 2} aria-hidden />
+                </span>
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

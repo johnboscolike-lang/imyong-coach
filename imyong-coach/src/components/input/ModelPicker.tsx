@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingBlock } from "@/components/ui/Loading";
 import { fetchClientConfig } from "@/lib/clientConfig";
 import { useEffect } from "react";
 import { CircleAlert, Cpu } from "lucide-react";
@@ -33,7 +34,7 @@ export function ModelPicker() {
     };
   }, [config, setServerConfig, setModelChoice]);
 
-  if (!config) return <p className="text-xs text-slate-500">분석 모델 정보를 불러오는 중…</p>;
+  if (!config) return <LoadingBlock label="분석 모델 정보를 불러오는 중…" lines={[20, 64]} />;
 
   return (
     <div className="space-y-2">
