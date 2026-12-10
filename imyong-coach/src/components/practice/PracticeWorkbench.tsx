@@ -246,6 +246,11 @@ function TakeCard({ practice }: { practice: PracticeSession }) {
     <Card>
       <CardHeader title="다시 찍기" description="카메라로 바로 찍거나, 따로 찍은 영상을 올리세요." />
       <div className="space-y-4 p-5">
+        <RadioList label="확인할 모델" value={model} onChange={setModel} htmlName="practice-model" isDisabled={running}>
+          {MODEL_OPTIONS.map((m, i) => (
+            <RadioListItem key={m.id} value={m.id} label={i === 0 ? `${m.label} (권장 · 빠르고 저렴)` : m.label} />
+          ))}
+        </RadioList>
         {!clip ? (
           <>
             <Tabs
@@ -301,12 +306,6 @@ function TakeCard({ practice }: { practice: PracticeSession }) {
             </div>
           </div>
         )}
-
-        <RadioList label="확인할 모델" orientation="horizontal" value={model} onChange={setModel} htmlName="practice-model">
-          {MODEL_OPTIONS.map((m, i) => (
-            <RadioListItem key={m.id} value={m.id} label={i === 0 ? `${m.label} (권장 · 빠르고 저렴)` : m.label} />
-          ))}
-        </RadioList>
 
         {running && step ? (
           <div className="rounded-xl border border-indigo-200 px-4 py-3" role="status" aria-live="polite">

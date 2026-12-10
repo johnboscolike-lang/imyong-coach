@@ -128,7 +128,7 @@ export function ClipRecorder({ onClip }: { onClip: (file: File, durationSec: num
           <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-gradient-to-t from-black/60 p-3">
             {phase === "preview" && (
               <>
-                <Button label="녹화 시작" variant="destructive" size="lg" icon={<Circle className="size-3 fill-current" aria-hidden />} onClick={start} />
+                <Button label="녹화 시작" variant="primary" size="lg" icon={<Circle className="size-3 fill-rose-500 text-rose-500" aria-hidden />} onClick={start} />
                 <Button label="끄기" size="lg" icon={<X className="size-4" aria-hidden />} onClick={close} />
               </>
             )}

@@ -207,7 +207,7 @@ export function PipelineStatus() {
         <div className="flex flex-wrap items-start gap-3 px-4 py-3.5">
           <CircleCheck className={clsx("mt-0.5 size-5 shrink-0", meta?.mock ? "text-amber-500" : "text-emerald-500")} aria-hidden />
           {/* 최소 폭: 휴대폰에서 글이 한 단어씩 세로로 쌓이지 않고 버튼이 아래 줄로 내려가게 */}
-          <div className="min-w-[14rem] flex-1">
+          <div className="min-w-[11rem] flex-1 sm:min-w-[14rem]">
             <p className="font-semibold">{meta?.mock ? "모의 분석 완료 (실제 AI 분석 아님)" : "AI 분석 완료"}</p>
             <p className="mt-0.5 text-sm text-slate-600">
               {meta && !meta.mock && <>{modelLabel(meta.model)} · </>}

@@ -59,7 +59,7 @@ npm run e2e -- --no-build      # 빌드 확인 건너뛰기
 
 ```bash
 npm run build && node e2e/phone-shots.mjs                                   # → ../docs/screenshots/phone/ (390px 밝게·어둡게)
-node e2e/phone-shots.mjs --out /tmp/qa --widths 360,390,430 --screens home,exam  # 너비·화면 골라서
+node e2e/phone-shots.mjs --out /tmp/qa --widths 360,390,430 --screens home,exam  # 너비·화면 골라서 (v1.4: problems·webcam·progress·practice)
 ```
 
 최근 5주에 흩어진 샘플 기록을 불러와 첫 화면 · 시트 · 실전(구상·녹화) · 리포트 · 기록(연습 달력)을 찍습니다.

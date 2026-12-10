@@ -76,7 +76,7 @@ export function chosenValue(page, group) {
 
 /** 확인 창(큰 화면 Astryx AlertDialog · 휴대폰 아래 시트)에서 동작 버튼 누르기 */
 export async function confirmAction(page, name) {
-  const box = page.locator('[role=alertdialog], [role=dialog]').filter({ visible: true }).last();
+  const box = page.locator("[role=alertdialog], [role=dialog], dialog[open]").filter({ visible: true }).last();
   await box.waitFor();
   await box.getByRole("button", { name, exact: true }).click();
 }
@@ -88,7 +88,7 @@ export async function loadProblem(page, title) {
     .filter({ visible: true })
     .getByRole("button", { name: /^(다시 )?불러오기$/ })
     .click();
-  const ask = page.locator("[role=alertdialog], [role=dialog]").filter({ hasText: "입력한 문제를 바꿀까요?" }).filter({ visible: true });
+  const ask = page.locator("[role=alertdialog], [role=dialog], dialog[open]").filter({ hasText: "입력한 문제를 바꿀까요?" }).filter({ visible: true });
   const done = page.locator("text=을(를) 불러왔어요").filter({ visible: true });
   await Promise.race([ask.waitFor().catch(() => {}), done.waitFor().catch(() => {})]);
   if (await ask.count()) await ask.getByRole("button", { name: "바꾸기", exact: true }).click();

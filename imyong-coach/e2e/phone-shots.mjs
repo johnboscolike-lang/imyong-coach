@@ -2,6 +2,7 @@
 // 휴대폰 화면 사진 (디자인 점검·README 휴대폰 갤러리용) — 먼저 npm run build
 //   node e2e/phone-shots.mjs                          → ../docs/screenshots/phone/ (390px 밝게·어둡게)
 //   node e2e/phone-shots.mjs --out /tmp/qa --widths 360,390,430 --screens home,exam
+//   v1.4 화면: problems(문제 보관함) · webcam(웹캠 녹화) · progress(진행 카드) · practice(다시 연습)
 // 가짜 Gemini + 실사용 모드 서버, 기록은 최근 5주에 흩어진 샘플 기록을 불러와서 찍음 (비용 없음)
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -22,7 +23,7 @@ const arg = (name, dflt) => {
 const OUT = path.resolve(arg("out", path.resolve(ROOT, "..", "docs", "screenshots", "phone")));
 const WIDTHS = arg("widths", "390").split(",").map(Number);
 const SCHEMES = arg("schemes", "light,dark").split(",");
-const SCREENS = new Set(arg("screens", "home,sheet,exam,recording,report,history").split(","));
+const SCREENS = new Set(arg("screens", "home,sheet,exam,recording,report,history,problems,webcam,progress,practice").split(","));
 const PORT = 3161;
 const FAKE = 3997;
 fs.mkdirSync(OUT, { recursive: true });
@@ -142,6 +143,88 @@ try {
           await page.waitForTimeout(400);
           await shot("sheet");
           await page.keyboard.press("Escape");
+        }
+      }
+
+      const btn = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true }).first();
+      const sheet = () => page.locator("dialog[open], [role=dialog]").filter({ visible: true }).last();
+      if (SCREENS.has("problems")) {
+        await page.goto(`${base}/`);
+        await page.getByRole("button", { name: "샘플 문항으로 시작" }).click();
+        await btn("이 문제 보관하기").scrollIntoViewIfNeeded();
+        await page.evaluate(() => window.scrollBy(0, -120));
+        await shot("problems");
+        await btn("이 문제 보관하기").click();
+        await sheet().waitFor();
+        await shot("problems-save");
+        await sheet().getByRole("button", { name: "보관하기", exact: true }).click();
+        await page.locator("text=을(를) 저장했어요.").filter({ visible: true }).waitFor();
+        await btn("다른 문제").click();
+        await sheet().waitFor();
+        await shot("problems-list");
+        await sheet().getByRole("button", { name: /삭제$/ }).first().click();
+        await page.locator("dialog[open], [role=dialog], [role=alertdialog]").filter({ hasText: "지울까요?" }).filter({ visible: true }).waitFor();
+        await shot("problems-confirm");
+        await page.locator("dialog[open], [role=dialog], [role=alertdialog]").filter({ hasText: "지울까요?" }).filter({ visible: true }).getByRole("button", { name: "취소", exact: true }).click();
+        await page.keyboard.press("Escape");
+      }
+      if (SCREENS.has("webcam")) {
+        await page.goto(`${base}/`);
+        await page.getByRole("tab", { name: /웹캠 녹화/ }).filter({ visible: true }).click();
+        await btn("카메라 켜기").click();
+        await btn("녹화 시작").waitFor();
+        await page.locator("video").filter({ visible: true }).first().scrollIntoViewIfNeeded();
+        await shot("webcam");
+        await btn("녹화 시작").click();
+        await btn("녹화 종료").waitFor({ timeout: 15_000 });
+        await page.waitForTimeout(1500);
+        await shot("webcam-recording");
+        await btn("녹화 종료").click();
+        await btn("다시 녹화").waitFor({ timeout: 15_000 });
+        await btn("다시 녹화").scrollIntoViewIfNeeded();
+        await shot("webcam-done");
+      }
+      if (SCREENS.has("progress") || SCREENS.has("practice")) {
+        await page.goto(`${base}/`);
+        await page.setInputFiles('input[type=file][accept^="video"]', assets.video);
+        await page.locator("text=test-40s.mp4 >> visible=true").first().waitFor();
+        await fetch(`${fake.url}/__mode/slow`);
+        await btn("AI 분석 시작").click();
+        await page.waitForURL("**/report");
+        const card = page.locator("[role=status]").filter({ hasText: "분석 진행 중" });
+        await card.waitFor({ timeout: 60_000 });
+        await card.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(1500);
+        if (SCREENS.has("progress")) await shot("progress");
+        await page.locator("text=AI 분석 완료").first().waitFor({ timeout: 180_000 });
+        await fetch(`${fake.url}/__reset`);
+        if (SCREENS.has("progress")) {
+          await page.locator("text=AI 분석 완료").first().scrollIntoViewIfNeeded();
+          await page.evaluate(() => window.scrollBy(0, 200));
+          await shot("progress-done");
+          const more = page.getByRole("button", { name: "분석 결과 더 보기" }).filter({ visible: true });
+          if (await more.count()) {
+            await more.click();
+            await page.waitForTimeout(500);
+            await shot("progress-menu");
+            await page.keyboard.press("Escape");
+          }
+        }
+        if (SCREENS.has("practice")) {
+          await page.getByRole("tab", { name: /구간 피드백/ }).filter({ visible: true }).first().click();
+          await page.getByRole("button", { name: "이 장면 다시 연습" }).filter({ visible: true }).first().click();
+          await page.waitForURL("**/practice");
+          await page.waitForTimeout(800);
+          await shot("practice");
+          await page.getByRole("tab", { name: "파일로 올리기" }).click();
+          await page.setInputFiles('input[type=file][accept^="video"]', assets.video);
+          await page.locator('video[aria-label="이번 연습 영상"]').waitFor();
+          await page.locator('video[aria-label="이번 연습 영상"]').scrollIntoViewIfNeeded();
+          await shot("practice-ready");
+          await btn("AI로 확인하기").click();
+          await page.locator('section[aria-label="확인 결과"]').waitFor({ timeout: 120_000 });
+          await page.locator('section[aria-label="확인 결과"]').scrollIntoViewIfNeeded();
+          await shot("practice-result");
         }
       }
 

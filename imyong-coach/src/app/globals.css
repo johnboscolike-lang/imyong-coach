@@ -100,14 +100,22 @@ body {
 }
 
 /* 제목은 줄 길이를 고르게, 본문은 마지막 줄에 한 글자만 남지 않게 */
+/* text-wrap 묶음 대신 style만: 묶음은 줄바꿈 방식(mode)까지 되돌려 truncate·whitespace-nowrap을 풀어 버림 */
 h1,
 h2,
 h3 {
-  text-wrap: balance;
+  text-wrap-style: balance;
 }
 p,
 li {
-  text-wrap: pretty;
+  text-wrap-style: pretty;
+}
+
+/* 격자 칸은 내용(말줄임한 긴 파일 이름 등)만큼 넓어지지 않게 — 기본 min-width:auto면 휴대폰에서 칸이 화면 밖으로 밀림 */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
 }
 
 /* Astryx 켜기 단추(ToggleButton): 고른 것이 한눈에 보이게 남색 바탕 + 흰 글자 (기본 회색 바탕은 휴대폰 햇빛 아래에서 구분이 어려움) */

@@ -31,9 +31,9 @@ function pickMimeType(): string {
   return MIME_CANDIDATES.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
 }
 
-/** 영상 비율에 맞춘 틀. 세로 영상도 화면(높이 70%)을 넘지 않게 폭을 줄임 */
+/** 영상 비율에 맞춘 틀. 세로 영상도 화면 높이 55%를 넘지 않게 폭을 줄임 (휴대폰에서 아래 녹화 막대가 미리보기·마이크 표시를 덮지 않게) */
 function frameStyle(aspect: number): React.CSSProperties {
-  return { aspectRatio: String(aspect), width: `min(100%, calc(70dvh * ${aspect}))` };
+  return { aspectRatio: String(aspect), width: `min(100%, calc(55dvh * ${aspect}))` };
 }
 
 /**
@@ -462,7 +462,7 @@ export function WebcamRecorder() {
         <ActionBar label="녹화" className="flex-wrap">
           {phase === "preview" && (
             <>
-              <Button label="녹화 시작" variant="destructive" size="lg" icon={<Circle className="size-3.5 fill-current" aria-hidden />} onClick={startCountdown} />
+              <Button label="녹화 시작" variant="primary" size="lg" icon={<Circle className="size-3.5 fill-rose-500 text-rose-500" aria-hidden />} onClick={startCountdown} />
               <Button label="카메라 끄기" variant="ghost" size="lg" icon={<CameraOff className="size-4" aria-hidden />} onClick={closeCamera} />
             </>
           )}

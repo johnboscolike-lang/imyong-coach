@@ -200,7 +200,7 @@ export function ProblemBar() {
               <span className="block text-xs text-slate-500">같은 문제를 다시 연습할 때 문제지까지 한 번에 불러오고, 기록을 문제별로 모아 봐요.</span>
             </span>
           </p>
-          <div className="flex shrink-0 flex-wrap gap-1.5">
+          <div className="grid w-full gap-2 sm:flex sm:w-auto sm:shrink-0 sm:gap-1.5">
             <Button
               label={`보관함에서 불러오기 (${modeProblems.length})`}
               size="sm"
