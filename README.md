@@ -4,7 +4,7 @@
 
 **[⬇️ 설치 파일 받기 (Windows · Mac)](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)** · **[📱 웹·휴대폰에서 바로](https://imyong-coach-ten.vercel.app)** · [문제 알리기](https://github.com/johnboscolike-lang/imyong-coach/issues)
 
-### 📱 휴대폰에서 (v1.3)
+### 📱 휴대폰에서 (v1.4)
 <p>
   <img src="docs/screenshots/phone/home-390-light.png" alt="휴대폰 첫 화면: 연습 흐름, 평가 모드, 아래 AI 분석 시작 막대와 탭 막대" width="16%">
   <img src="docs/screenshots/phone/sheet-390-light.png" alt="아래에서 올라온 AI 분석 설정 시트: 분석 모델과 채점 엔진 고르기" width="16%">
@@ -12,6 +12,14 @@
   <img src="docs/screenshots/phone/recording-390-dark.png" alt="전체 화면 녹화: 시간 고리, 마이크 소리 물결, 큰 정지 버튼" width="16%">
   <img src="docs/screenshots/phone/report-390-light.png" alt="휴대폰 리포트: 점수, 가장 보완할 영역과 다음 연습, 옆으로 넘기는 탭" width="16%">
   <img src="docs/screenshots/phone/history-390-dark.png" alt="기록: 연습 달력과 연속 연습일(어두운 화면)" width="16%">
+</p>
+<p>
+  <img src="docs/screenshots/phone/problems-list-390-light.png" alt="문제 보관함: 아래에서 올라온 시트에 보관한 문제와 불러오기·이름 바꾸기·삭제" width="16%">
+  <img src="docs/screenshots/phone/problems-confirm-390-dark.png" alt="보관함 삭제 확인 시트: 빨간 지우기 버튼과 취소(어두운 화면)" width="16%">
+  <img src="docs/screenshots/phone/webcam-390-light.png" alt="웹캠 녹화: 카메라 미리보기 아래 녹화 시작·카메라 끄기 막대" width="16%">
+  <img src="docs/screenshots/phone/progress-390-dark.png" alt="분석 진행 카드: 단계별 진행 막대와 기다리며 자기 채점하기(어두운 화면)" width="16%">
+  <img src="docs/screenshots/phone/progress-menu-390-light.png" alt="분석 완료 카드의 ⋯ 메뉴 시트: JSON 내보내기·다시 분석" width="16%">
+  <img src="docs/screenshots/phone/practice-ready-390-light.png" alt="구간 다시 연습: 확인할 모델 고르기, 다시 찍은 영상, 아래 'AI로 확인하기' 막대" width="16%">
 </p>
 
 <p>

@@ -282,10 +282,52 @@ test/               node:test 단위 테스트(Playwright 없이 몇 초)
 | 움직임 | `MotionConfig reducedMotion="user"`, 화면 전환은 `app/template.tsx`(처음 연 화면은 움직이지 않음 — 서버 그림 그대로), 아래 탭의 알약은 `layoutId`, 누름은 `.press`(scale .96). '동작 줄이기'면 globals.css의 규칙이 CSS 움직임도 끔 | — | — |
 | 휴대폰 글자·여백 | 본문 16px 바탕·keep-all·줄 간격 1.6 유지, 휴대폰 h1 26px, 제목 `text-wrap: balance`, 숫자 입력칸 16px(아이폰 확대 방지), `overflow-x: clip`(sticky 유지), 머리글 safe-area | — | — |
 | 점검 결과(v1.3.0) | 브랜치 CI 48426367571(전체 e2e 32개 · 웹판 점검) 통과 후 main으로. 릴리스 실행 48428240021: Windows 설치·실행·제거와 macOS(Apple 실리콘) 실행 모두 통과, 맥 실행기가 배정되어 맥 대체 경로는 쓰지 않음. 설치본 창: `docs/screenshots/windows-installed-v1.3.0.png`. 맥 로컬 e2e는 헤드리스 가짜 카메라가 멈춰서 하네스가 캔버스·사인파 카메라로 대신(`E2E_REAL_CAMERA=1`이면 장치 사용) | — | — |
-| 아직 손대지 않은 손수 만든 버튼 | 문제 보관함(ProblemBar)·웹캠 녹화·진행 카드·다시 연습 화면·휴대폰 쪽 화면 등 약 70개. 저장 공간 일괄 정리 확인은 아직 `window.confirm` | 점검 선택자가 많이 걸려 있어 다음 판에서 화면별로 | — |
+| 아직 손대지 않은 손수 만든 버튼 | ~~문제 보관함(ProblemBar)·웹캠 녹화·진행 카드·다시 연습 화면·휴대폰 쪽 화면 등 약 70개. 저장 공간 일괄 정리 확인은 아직 `window.confirm`~~ → v1.4.0에서 옮김(11절) | 점검 선택자가 많이 걸려 있어 다음 판에서 화면별로 | — |
 
 ### 남은 일 (v1.4 이후)
-1. 위 '아직 손대지 않은 손수 만든 버튼'을 Astryx Button으로 (e2e 선택자 함께)
+1. ~~위 '아직 손대지 않은 손수 만든 버튼'을 Astryx Button으로 (e2e 선택자 함께)~~ → v1.4.0(11절)
 2. 리포트 영상: 휴대폰에서 근거 칩을 누르면 아래로 스크롤하는 대신 떠 있는 작은 플레이어
 3. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
 4. 서명·자동 업데이트(비용이 생기면)
+
+## 11. v1.4.0 결정 (2026-12-10, Astryx 남은 버튼 마무리)
+
+| 결정 | 고른 것 | 이유 | 출처 |
+| --- | --- | --- | --- |
+| 문제 보관함 | 모든 동작을 Astryx **Button**(아이콘만 있는 이름 바꾸기·삭제는 `isIconOnly` + `label`), 문제 이름·찾기는 **TextInput**, 지난 기록 묶기는 **CheckboxInput**. **휴대폰은 목록과 '이 문제 보관하기' 폼을 아래 시트**로, 큰 화면은 지금처럼 바로 아래 펼침. 첫 줄 두 버튼은 휴대폰에서 위아래로 꽉 차게(한 줄이면 두 번째 버튼이 카드 밖으로 잘려 눌리지 않았음 — 이번 점검에서 찾음) | 한 손으로 고르고, 첫 화면 길이가 늘지 않게 | [Astryx](https://astryx.atmeta.com) |
+| 확인 창 | 보관함 불러오기('입력한 문제를 바꿀까요?')·보관함 삭제·**저장 공간 일괄 정리**의 `window.confirm` → `useConfirm`(휴대폰 아래 시트 · 큰 화면 AlertDialog). 이제 앱에 `window.confirm/alert/prompt`가 없음 | 휴대폰 브라우저의 회색 시스템 창 대신 같은 디자인, 위험한 동작은 빨간 버튼 | — |
+| 시트 위 시트 | `ui/Sheet`의 '뒤로'로 닫기가 기록마다 번호를 달아, **보관함 목록 시트 위에 삭제 확인 시트**가 떠도 위 시트만 닫힘(예전 방식은 위 시트를 닫을 때 되돌린 기록 때문에 아래 시트까지 닫혔음) | — | [MDN popstate](https://developer.mozilla.org/docs/Web/API/Window/popstate_event) |
+| 웹캠 녹화 | 카메라가 켜진 동안은 **녹화 시작 · 카메라 끄기 / 카운트다운 취소 / 녹화 종료가 아래 동작 막대**(`ui/ActionBar`, 그동안 '분석 시작' 막대는 숨김 — 세션 상태 `cameraLive`, 화면당 막대 하나). 녹화 시작은 남색 Button + 빨간 점(Astryx `destructive`는 옅은 분홍이라 '못 누르는 버튼'처럼 보였음). 준비 시간 3초/10초는 **ToggleButtonGroup**, 미리보기는 화면 높이 55%까지(세로 영상에서 막대가 마이크 표시를 덮지 않게) | 다음 할 일이 엄지 아래에 | — |
+| 진행 카드 | 분석 중·완료·오류 카드를 Astryx **Card**(오류는 `variant="red"`), 단계 진행은 **ProgressBar**, 동작은 Button(ChatGPT 사용량 관리 링크도 Button `href`). **휴대폰은 완료 카드의 JSON 내보내기·다시 분석을 ⋯ 메뉴(MoreMenu adaptive → 아래 시트)** 로, 녹화 영상 저장은 그대로 보임 | 자주 쓰지 않는 동작으로 첫 화면을 채우지 않게 | — |
+| 다시 연습 | 영상 넣는 방법은 **TabList**(`ui/Tabs`), 확인할 모델은 **RadioList**(세로 — 가로면 360~390px에서 'Neon'이 두 줄로 쪼개졌음, 카드 맨 위로 옮겨 아래 막대가 가리지 않게), 진행은 ProgressBar, 영상을 넣으면 **'AI로 확인하기'가 아래 동작 막대**, 녹화·파일 고르기·한 번 더 찍기·말한 시각은 Button | — | — |
+| 앱 전체 정리 | 연결 점검·복구 알림·문제지 빼기·모범 예시 빼기·로그아웃·테마 바꾸기·업데이트 알림·휴대폰 연결·지난 기록 열기·자기 채점·구간 필터(ToggleButton)·영상 시각 버튼·폴더 동기화 배지·OpenRouter 복귀를 Button으로. 인쇄 메뉴는 **Popover `presentation="adaptive"`**(휴대폰 아래 시트). 흰 카드 틀(사용 안내·영상 패널·실전 타이머·문제·메모·실전 결과·입력 요약·휴대폰 연결)을 Astryx **Card**로 | — | — |
+| 글자 줄바꿈 | 전역 `p, li { text-wrap: pretty }` → **`text-wrap-style: pretty`**(h1~h3은 `balance`). `text-wrap`은 묶음 속성이라 줄바꿈 방식까지 되돌려 Tailwind `truncate`가 앱 전체에서 안 먹고 있었음(웹캠 파일 이름이 세 줄로 쌓인 원인). 말줄임이 살아나자 격자 칸이 긴 이름만큼 넓어져 화면 밖으로 밀려서, **`.grid > * { min-width: 0 }`**(`@layer base`)도 함께 | — | [MDN text-wrap](https://developer.mozilla.org/docs/Web/CSS/text-wrap) |
+| e2e 선택자 | 바뀐 화면의 점검을 `getByRole("button", { name, exact: true })`·`getByRole("textbox", { name })`·`pressed: true`로. 도우미 `loadProblem`(보관함에서 불러오기 + '바꿀까요?' 확인), `confirmAction`은 네이티브 `<dialog open>`(Astryx 시트)도 찾음. 휴대폰 사진 `e2e/phone-shots.mjs`에 `problems`·`webcam`·`progress`·`practice` 화면 추가 | 화면 구조가 바뀌어도 사람에게 보이는 이름으로 | — |
+
+### 일부러 Astryx Button으로 바꾸지 않은 것 (전수 grep 결과, v1.4.0)
+`grep -rn "<button" src`에 남은 것과 손수 만든 카드 틀, 그 까닭. `window.confirm/alert/prompt`는 0개.
+
+| 위치 | 무엇 | 까닭 |
+| --- | --- | --- |
+| `input/PromptInput.tsx` · `input/VideoDropzone.tsx`(첫 번째) | 문제지·영상 끌어 놓기 칸 | 파일을 끌어다 놓는 넓은 칸(drag 이벤트를 받는 표면) — 버튼 모양이 아님 |
+| `input/VideoDropzone.tsx`(SourceOption) | 휴대폰 '영상 가져오기' 시트의 카메라·사진 보관함·파일 줄 | v1.3 결정: 아이콘·두 줄 설명이 있는 큰 선택 줄, ClickableCard는 카드 표면만 반응해 키보드로 안 눌림 |
+| `input/AnalysisInputForm.tsx`(AiSummary) | 휴대폰 'AI 분석 설정' 한 줄 요약 → 시트 | 지금 고른 값을 두 줄로 보여 주는 요약 줄(시트 열기), 버튼 라벨 하나로 줄이면 정보가 사라짐 |
+| `input/AdvancedSettings.tsx` | '고급 설정' 펼치기 머리줄 | 설정 상태 칩(연결 점검 전 등)이 함께 있는 펼침 머리(`aria-expanded`/`aria-controls`) |
+| `layout/AuthGate.tsx`(로그인) | Google·카카오·네이버로 계속하기 | 각 회사 로그인 버튼 디자인 규칙(카카오 노랑 #FEE500, 네이버 초록 #03C75A)을 따라야 함 |
+| `history/CriterionTrendCard.tsx` | 세부 기준 변화표의 회차 머리칸·점수 칸 | v1.2 결정: 점수 색이 칸 배경인 표 칸 |
+| `history/PracticeCalendar.tsx` | 연습 달력 칸 | v1.3 결정: `role=gridcell` 안 버튼, 진하기 네 단계 배경 + 화살표 키 이동 |
+| `report/FollowUpCard.tsx`(FollowUpBanner) | 종합 탭 위 '지난 피드백 반영' 요약 줄 | 개선·일부·그대로 숫자가 들어간 한 줄 요약 전체가 누르는 곳(탭 이동) |
+| `report/TimestampButton.tsx`(EvidenceChip) | 채점 근거 인용 칩 | v1.3 결정: 여러 줄 인용문 전체를 누르면 그 장면으로 — Button 라벨은 한 줄 |
+| `exam/ExamRunner.tsx` | 휴대폰 전체 화면 녹화의 80px 둥근 정지 버튼 | v1.3 결정: 시험장 녹화 버튼 모양(큰 화면에서는 보통 버튼 모양) |
+| `lib/server/companionPage.ts` | 휴대폰 연결(QR) 화면 | PC 앱이 휴대폰 브라우저에 보내는 React 없는 HTML 한 장(같은 Wi-Fi 안, 가볍게) |
+| 색 있는 안내 상자 | 빠른 시작(QuickStart)·휴대폰 받은 파일 알림·채점 일관성·품질 안내·사용 안내 흐름 | 카드가 아니라 강조 안내(남색·초록·노랑 옅은 바탕). Astryx Card 색 변형은 임용 남색과 맞지 않음 |
+| 떠 있는 작은 창 | 점수 그래프·변화표 툴팁, 복구 알림(오른쪽 위 토스트), 실전 머리글 아래 얇은 시계 | 차트 툴팁·토스트·고정 막대라 카드 틀이 아님 |
+| 반응형 틀 | 실전 준비·녹화 화면의 `sm:` 카드 틀 | 휴대폰은 화면 전체(카드 없음), 큰 화면만 카드 — Card 하나로 두 모양을 못 냄 |
+
+### 휴대폰 화면 점검 (360·390·430px, 밝게·어둡게)
+`node e2e/phone-shots.mjs --widths 360,390,430 --screens problems,webcam,progress,practice`로 찍고 → 고치고 → 다시 찍음. 찾아서 고친 것: ① 보관함 두 버튼이 카드 밖으로 넘침(두 번째 버튼이 잘려 눌리지 않음) ② 녹화 시작이 옅은 분홍(destructive)이라 못 누르는 것처럼 보임 ③ 세로 미리보기에서 아래 막대가 마이크 표시를 덮음 ④ 웹캠 파일 이름이 세 줄로 쌓임(전역 `text-wrap` → truncate 무효) ⑤ 다시 연습 모델 고르기에서 'Neon'이 두 줄로 쪼개짐·아래 막대가 고르기 칸을 덮음 ⑥ ④를 고치자 새 분석 화면 격자 칸이 파일 이름만큼 넓어져 화면 밖으로 넘침(격자 칸 min-width 0) ⑦ 360px 완료 카드에서 ⋯ 버튼이 혼자 다음 줄로. 같은 너비에서 첫 화면·기록·리포트도 다시 찍어 회귀 없음 확인. 최종 사진: `docs/screenshots/phone/`의 `problems-*`·`webcam-*`·`progress-*`·`practice-*`.
+
+### 남은 일 (v1.5 이후)
+1. 리포트 영상: 휴대폰에서 근거 칩을 누르면 아래로 스크롤하는 대신 떠 있는 작은 플레이어
+2. 브라우저 Whisper(transformers.js)로 무료 전사 → 내 PC 모델만으로도 분석
+3. 서명·자동 업데이트(비용이 생기면)
