@@ -48,7 +48,7 @@ export default async function run(t) {
   t.ok(printed.includes("수업 흐름 점검") && printed.includes("전시학습 상기"), "print includes flow checklist");
 
   t.step("3. 심층면접: 평가원 10분형 시간 프리셋");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await chooseCard(page, /^심층면접/);
   await visible('button:has-text("평가원 10분형")').click();
   const prepared = await visible("input[type=number]").nth(0).inputValue();

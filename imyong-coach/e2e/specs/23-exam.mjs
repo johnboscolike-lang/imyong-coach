@@ -63,7 +63,7 @@ export default async function run(t) {
   await chooseCard(page, /^수업실연/);
 
   t.step("3. 수업실연: 무작위 → 구상(문제·문제지·메모) → 자동 녹화 → 자동 종료");
-  await page.click("header >> text=실전 모드");
+  await page.click('header >> role=link[name="실전 모드"s]');
   await page.waitForURL("**/exam");
   await chooseCard(page, "수업실연");
   t.ok((await visible("select").inputValue()) === "__random", "random pick by default");
@@ -100,7 +100,7 @@ export default async function run(t) {
   t.ok(recs.length === 1 && Boolean(recs[0].problemId), "record linked to the library problem");
 
   t.step("5. 심층면접: 구상 중 즉답형 숨김 → 녹화 중 자동 제시 → 자동 종료");
-  await page.click("header >> text=실전 모드");
+  await page.click('header >> role=link[name="실전 모드"s]');
   await visible('button:has-text("다른 문제로 다시 하기")').click();
   await chooseCard(page, "심층면접");
   await visible("select").selectOption({ label: "협력·학부모" });
@@ -129,7 +129,7 @@ export default async function run(t) {
   t.ok(/즉답형\s+녹화 00:0[67]에 제시/.test(ivSummary), `reveal time in summary: ${ivSummary.replace(/\n/g, " ")}`);
 
   t.step("6. 새 분석 화면에 문제·영상이 들어가 있음");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await page.waitForURL(`${t.base}/`);
   // 숨겨 둔(Activity) 화면이 다시 보이며 값이 반영될 때까지
   const filled = await page
@@ -141,7 +141,7 @@ export default async function run(t) {
   t.ok((await spin("즉답형 답변 시간").inputValue()) === "0.1", "time limits from the exam");
 
   t.step("7. 즉답형 버튼 · 직접 종료 · 그만두기");
-  await page.click("header >> text=실전 모드");
+  await page.click('header >> role=link[name="실전 모드"s]');
   await visible('button:has-text("다른 문제로 다시 하기")').click();
   await visible("select").selectOption({ label: "협력·학부모" });
   await spin("구상형 답변").fill("");

@@ -49,13 +49,13 @@ export default async function run(t) {
   t.ok((await visible("text=AI에게 요청한 점").count()) === 1, "report shows the request in prompt summary");
 
   t.step("3. 요청을 바꾸면 다시 분석 가능");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   t.ok((await visible("div.sticky button").last().innerText()).includes("리포트 보기"), "unchanged → 리포트 보기");
   await textarea().fill("잘한 점도 충분히 짚어 줘.");
   t.ok((await visible('button:has-text("AI 분석 시작")').count()) === 1, "changed request → AI 분석 시작");
 
   t.step("4. 기록에 저장된 요청");
-  await page.click("header >> text=기록");
+  await page.click('header >> role=link[name="기록"s]');
   await visible('button:has-text("열기")').first().click();
   await page.waitForURL("**/report");
   await visible("text=저장된 기록").first().waitFor();

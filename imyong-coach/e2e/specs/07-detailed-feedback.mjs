@@ -39,7 +39,7 @@ export default async function run(t) {
   t.ok(printed.includes("그대로 해 보기") && printed.includes("학생 수준별 발문"), "print includes details");
 
   t.step("3. 심층면접: 부분별 답변 · 꼬리 질문");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await chooseCard(page, /^심층면접/);
   await visible('button:has-text("AI 분석 시작")').click();
   await page.waitForSelector("text=분석 진행 중", { timeout: 30000 });

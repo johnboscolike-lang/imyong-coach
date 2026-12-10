@@ -56,7 +56,7 @@ export default async function run(t) {
     await visible('button[aria-pressed=true]:has-text("모범 예시로 저장됨")').first().waitFor();
 
     t.step("2. 전체 백업 파일에 보관함·설정까지");
-    await page.click("header >> text=기록");
+    await page.click('header >> role=link[name="기록"s]');
     const [download] = await Promise.all([page.waitForEvent("download"), visible('button:has-text("전체 백업")').click()]);
     const backupPath = t.tmp("full-backup.json");
     await download.saveAs(backupPath);
@@ -76,7 +76,7 @@ export default async function run(t) {
     await page.goto(`${BASE}/history`);
     await syncCard().locator('button:has-text("폴더 연결하기")').click();
     await syncCard().locator("text=요청 사항·모범 예시").waitFor({ timeout: 15000 });
-    await page.click("header >> text=새 분석");
+    await page.click('header >> role=link[name="새 분석"s]');
     await openAdvanced(page);
     await requestBox().waitFor();
     t.ok((await requestBox().inputValue()).includes("학교에서 쓴 요청"), "request text arrived");
@@ -90,7 +90,7 @@ export default async function run(t) {
     t.ok(after.settings.requests.demo.text === "집에서 고친 요청" && after.settings.requests.demo.updatedAt > settingsFile.settings.requests.demo.updatedAt, "auto-sync wrote the newer request");
 
     t.step("6. 다른 PC에서 백업 파일만으로 옮기기 (폴더 없이)");
-    await page.click("header >> text=기록");
+    await page.click('header >> role=link[name="기록"s]');
     await syncCard().locator('button:has-text("연결 끊기")').click().catch(() => {});
     await clearBrowser();
     await page.goto(`${BASE}/history`);
@@ -99,7 +99,7 @@ export default async function run(t) {
     await notice.waitFor();
     const text = await notice.innerText();
     t.ok(text.includes("새 기록 1개") && text.includes("문제 보관함 1개") && text.includes("AI 요청 사항·모범 예시"), `import notice: ${text}`);
-    await page.click("header >> text=새 분석");
+    await page.click('header >> role=link[name="새 분석"s]');
     await page.getByRole("button", { name: "보관함에서 불러오기 (1)", exact: true }).filter({ visible: true }).click();
     await loadProblem(page, "학교에서 보관한 문제");
     t.ok((await page.locator('section:has(h2:text("수업 조건 입력")) ul > li').count()) === 1, "problem sheet restored from the backup");

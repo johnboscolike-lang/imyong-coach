@@ -25,7 +25,7 @@ export default async function run(t) {
 
   t.step("2. AI 분석 중에 창 닫기 → 다시 열면 진행 중 안내 → 끝나면 기록에 저장");
   await t.fake.mode("slow");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await page.locator("#prompt-text").fill("창 닫기 테스트용 문제");
   await visible('button:has-text("AI 분석 시작")').click();
   await page.waitForURL("**/report");

@@ -29,7 +29,7 @@ export default async function run(t) {
   t.ok(true, "4th pick blocked with a message (max 3)");
 
   t.step("2. 입력 화면에서 확인 · 점수 안정화 켜기 → 두 번 채점");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await openAdvanced(page);
   const toggleText = await visible('button[aria-controls="advanced-settings"]').innerText();
   t.ok(toggleText.includes("모범 예시 3개"), `chip shows exemplars: ${toggleText.replace(/\n/g, " ")}`);
@@ -64,12 +64,12 @@ export default async function run(t) {
   await page.locator("#report-panel").screenshot({ path: t.shot("rubric-runs.png") });
 
   t.step("4. 기록 화면의 변화표도 반 점 표시");
-  await page.click("header >> text=기록");
+  await page.click('header >> role=link[name="기록"s]');
   await visible('section:has(h2:text("세부 기준별 변화"))').waitFor();
   t.ok((await visible('section:has(h2:text("세부 기준별 변화")) tbody button:text-matches("\\\\d\\\\.5")').count()) >= 1, "trend table shows .5 cells");
 
   t.step("5. 예시 끄기 → 다음 분석에는 빠짐");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await openAdvanced(page);
   await visible('details:has(summary:has-text("모범 피드백 예시")) input[type=checkbox]').uncheck();
   await visible('label:has-text("점수 안정화") input[type=checkbox]').uncheck();

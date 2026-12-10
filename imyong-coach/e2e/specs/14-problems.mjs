@@ -92,7 +92,7 @@ export default async function run(t) {
     await analyze(page, { waitSaved: true });
     let recs = await localRecords(page);
     t.ok(recs.length === 1 && recs[0].problemId === p1.id, "record linked to the problem");
-    await page.click("header >> text=새 분석");
+    await page.click('header >> role=link[name="새 분석"s]');
     await visible("text=연습 1회").first().waitFor();
     t.ok(true, "bar shows 연습 1회 with latest score");
 
@@ -127,7 +127,7 @@ export default async function run(t) {
     recs = await localRecords(page);
     const unlinked = recs.find((r) => r.promptText === P2);
     t.ok(unlinked && !unlinked.problemId, "second record has no problem");
-    await page.click("header >> text=새 분석");
+    await page.click('header >> role=link[name="새 분석"s]');
     await saveButton().click();
     await visible("text=같은 문제로 보이는 지난 기록 1개도 이 문제로 묶기").waitFor();
     await page.getByRole("textbox", { name: "문제 이름" }).filter({ visible: true }).fill("수학 분수 수업");
@@ -139,7 +139,7 @@ export default async function run(t) {
     t.ok(recs.find((r) => r.id === unlinked.id).problemId === p2.id, "past record linked to the new problem");
 
     t.step("6. 기록 화면: 문제별로 보기");
-    await page.click("header >> text=기록");
+    await page.click('header >> role=link[name="기록"s]');
     await page.waitForSelector("text=기록 목록");
     const filter = visible('label:has-text("문제별로 보기") select');
     const options = await filter.locator("option").allInnerTexts();
@@ -151,7 +151,7 @@ export default async function run(t) {
     await page.screenshot({ path: t.shot("history-filter.png") });
 
     t.step("7. 보관함: 이름 바꾸기 · 지우기");
-    await page.click("header >> text=새 분석");
+    await page.click('header >> role=link[name="새 분석"s]');
     // 방금 보관한 문제가 연결된 상태라 목록은 '다른 문제'로 엶
     await page.getByRole("button", { name: "다른 문제", exact: true }).filter({ visible: true }).click();
     await page.getByRole("button", { name: "수학 분수 수업 이름 바꾸기", exact: true }).filter({ visible: true }).click();
@@ -165,7 +165,7 @@ export default async function run(t) {
     t.ok(db.problems.length === 1 && db.fileKeys.length === 2, "deleted; shared attachments kept for the remaining problem");
 
     t.step("8. 폴더 연결 → 보관함도 폴더에 저장");
-    await page.click("header >> text=기록");
+    await page.click('header >> role=link[name="기록"s]');
     await syncCard().locator('button:has-text("폴더 연결하기")').click();
     await syncCard().locator("text=마지막 동기화").waitFor({ timeout: 15000 });
     const index = await drive("index");
@@ -188,7 +188,7 @@ export default async function run(t) {
     await syncCard().locator("text=보관함 문제 1개").waitFor({ timeout: 15000 });
     db = await problemsInDb();
     t.ok(db.problems.length === 1 && db.fileKeys.length === 2, "problem and both attachments pulled from the folder");
-    await page.click("header >> text=새 분석");
+    await page.click('header >> role=link[name="새 분석"s]');
     await page.getByRole("button", { name: "보관함에서 불러오기 (1)", exact: true }).filter({ visible: true }).click();
     t.ok((await visible('li:has-text("국어 인사말 수업")').innerText()).includes("연습 1회"), "practice count follows (records synced too)");
     await loadProblem(page, "국어 인사말 수업");
@@ -198,7 +198,7 @@ export default async function run(t) {
     const idx = await drive("index");
     const ghost = { ...idx.problems[0], id: "from-school-1", title: "학교에서 보관한 문제", attachments: [{ ...idx.problems[0].attachments[0], hash: "a".repeat(64) }], updatedAt: new Date(Date.now() + 60000).toISOString() };
     await drive("writeIndex", { ...idx, problems: [...idx.problems, ghost] });
-    await page.click("header >> text=기록");
+    await page.click('header >> role=link[name="기록"s]');
     await syncCard().locator('button:has-text("지금 동기화")').click();
     await syncCard().locator("text=문제지 파일을 기다리는 문제 1개").waitFor({ timeout: 15000 });
     t.ok((await problemsInDb()).problems.length === 1, "problem without its file not added yet");

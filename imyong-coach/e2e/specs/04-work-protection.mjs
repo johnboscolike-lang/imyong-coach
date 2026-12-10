@@ -76,7 +76,7 @@ export default async function run(t) {
   t.ok(card.includes("예상 비용 약 $0.18"), `completion card cost: ${(card.match(/예상 비용[^\n·]*/) || [""])[0]}`);
   t.ok((await page.locator('button:has-text("녹화 영상 저장됨"):visible').count()) === 1, "completion card shows saved recording state");
   await page.waitForSelector("text=기록에 저장됨", { timeout: 15000 });
-  await page.click("header >> text=기록");
+  await page.click('header >> role=link[name="기록"s]');
   await page.waitForSelector("text=기록 목록");
   t.ok((await page.locator("li >> text=약 $0.18").count()) === 1, "history row shows per-analysis cost");
   const foot = await page.locator("text=이번 달 AI 분석 예상 비용").innerText();

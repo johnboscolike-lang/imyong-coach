@@ -6,7 +6,7 @@ export default async function run(t) {
 
   t.step("1. 머리글에서 사용 안내 열기");
   await page.goto(`${t.base}/`);
-  await page.click("header >> text=사용 안내");
+  await page.click('header >> role=link[name="사용 안내"s]');
   await page.waitForURL("**/guide");
   const headings = await visible("main h2").allInnerTexts();
   const want = ["연습 한 번의 흐름", "기능 한눈에 보기", "학교·집 두 컴퓨터에서 쓰기", "비용 아끼기", "문제가 생기면", "개인정보·안전"];

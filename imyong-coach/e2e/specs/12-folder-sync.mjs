@@ -73,7 +73,7 @@ export default async function run(t) {
     t.step("1. 학교 PC: 연결 전");
     await page.goto(`${BASE}/history`);
     await waitCard("폴더 연결하기");
-    t.ok((await page.locator("header >> text=동기화됨").count()) === 0, "header badge hidden before connecting");
+    t.ok((await page.locator('header >> role=button[name="폴더 동기화됨. 누르면 지금 동기화"s]').count()) === 0, "header badge hidden before connecting");
 
     t.step("2. 백업 불러오기 (3개)");
     await importObj(backup, "backup.json");
@@ -85,7 +85,7 @@ export default async function run(t) {
     let f = await readSync();
     t.ok(f && f.records.length === 3 && Array.isArray(f.deleted) && f.deleted.length === 0, "sync file written with 3 records");
     t.ok(f.records.every((r) => r.hasVideo === false), "file records have hasVideo=false");
-    await page.locator("header >> text=동기화됨").waitFor();
+    await page.locator('header >> role=button[name="폴더 동기화됨. 누르면 지금 동기화"s]').waitFor();
 
     t.step("4. 같은 파일 다시 불러오기");
     await importObj(backup, "backup.json");
@@ -133,7 +133,7 @@ export default async function run(t) {
 
     t.step("8. 새로고침 → 시작 시 자동 동기화");
     await page.reload();
-    await page.locator("header >> text=동기화됨").waitFor({ timeout: 15000 });
+    await page.locator('header >> role=button[name="폴더 동기화됨. 누르면 지금 동기화"s]').waitFor({ timeout: 15000 });
     t.ok(true, "badge after reload");
 
     t.step("9. 빈 집 PC 흉내: 브라우저 기록만 지우고(폴더는 그대로) 연결");
@@ -157,14 +157,14 @@ export default async function run(t) {
     t.step("10. 허용 필요 상태");
     await page.evaluate(() => localStorage.setItem("__test_perm", "1"));
     await page.reload();
-    await page.locator("header >> text=동기화 허용").waitFor({ timeout: 15000 });
+    await page.locator('header >> role=button[name="폴더 동기화 허용하기"s]').waitFor({ timeout: 15000 });
     await waitCard("허용하고 동기화");
     await page.click('[role=tab]:has-text("심층면접")');
     await page.click('button[aria-label="1회 기록 삭제"]');
     await confirmAction(page, "삭제");
     await waitCard("아직 폴더에 저장하지 못한 변경이 있어요");
-    await page.locator("header >> text=동기화 허용").click();
-    await page.locator("header >> text=동기화됨").waitFor({ timeout: 15000 });
+    await page.locator('header >> role=button[name="폴더 동기화 허용하기"s]').click();
+    await page.locator('header >> role=button[name="폴더 동기화됨. 누르면 지금 동기화"s]').waitFor({ timeout: 15000 });
     f = await readSync();
     t.ok(!f.records.some((r) => r.id === "home-new-1") && f.deleted.some((x) => x.id === "home-new-1"), "after allowing: deletion synced");
     await page.evaluate(() => localStorage.removeItem("__test_perm"));

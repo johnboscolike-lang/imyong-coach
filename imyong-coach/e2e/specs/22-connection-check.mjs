@@ -10,7 +10,7 @@ export default async function run(t) {
   const status = async (id) => panel.locator(`[data-step="${id}"]`).getAttribute("data-status");
   const check = async () => {
     await panel.locator('button:has-text("연결 점검")').click();
-    await panel.locator("[role=status]").waitFor({ timeout: 60000 });
+    await panel.locator("p[role=status]").waitFor({ timeout: 60000 });
   };
   const checks = async () => (await t.fake.log()).filter((x) => x.kind === "check");
 
@@ -19,7 +19,7 @@ export default async function run(t) {
   await openAdvanced(page);
   await panel.waitFor();
   await check();
-  t.ok((await panel.locator("[role=status]").innerText()).includes("모두 정상이에요"), "summary: all good");
+  t.ok((await panel.locator("p[role=status]").innerText()).includes("모두 정상이에요"), "summary: all good");
   for (const id of ["key", "model", "tier", "video"]) t.ok((await status(id)) === "ok", `${id} step ok`);
   t.ok((await panel.locator('[data-step="tier"]').innerText()).includes("유료 등급"), "tier: paid");
   const videoText = await panel.locator('[data-step="video"]').innerText();
@@ -52,7 +52,7 @@ export default async function run(t) {
   t.ok((await panel.locator('[data-step="model"]').innerText()).includes("'Neon' 모델을 쓸 수 없습니다"), "paid-only message on model step");
   t.ok((await panel.locator('[data-step="tier"]').innerText()).includes("무료 등급"), "tier: free");
   t.ok((await panel.locator('[data-step="video"]').innerText()).includes("Hydrogen"), "video step suggests Hydrogen");
-  t.ok((await panel.locator("[role=status]").innerText()).includes("문제가 있는 단계"), "summary: problem");
+  t.ok((await panel.locator("p[role=status]").innerText()).includes("문제가 있는 단계"), "summary: problem");
   await panel.locator('button:has-text("점검 결과 복사")').click();
   await panel.locator('button:has-text("복사했어요")').waitFor();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
@@ -64,7 +64,7 @@ export default async function run(t) {
   await chooseCard(page, /Hydrogen/);
   await check();
   t.ok((await status("model")) === "ok" && (await status("tier")) === "warn" && (await status("video")) === "ok", "model ok / tier warn / video ok");
-  t.ok((await panel.locator("[role=status]").innerText()).includes("모두 정상이에요"), "free tier still counts as good");
+  t.ok((await panel.locator("p[role=status]").innerText()).includes("모두 정상이에요"), "free tier still counts as good");
 
   t.step("5. 키 오류 → 나머지 건너뜀");
   await t.fake.mode("bad-key");

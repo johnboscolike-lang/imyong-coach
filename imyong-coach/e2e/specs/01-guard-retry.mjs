@@ -58,7 +58,7 @@ export default async function run(t) {
 
   t.step("5. 무료 등급 키로 Neon → 안내 + Hydrogen으로 바꿔 다시 분석");
   await t.fake.mode("paid-only");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await chooseCard(page, /Neon/);
   before = log.length;
   await visible('button:has-text("AI 분석 시작")').click();

@@ -74,7 +74,7 @@ export default async function run(t) {
   t.ok((await visible("text=수업실연 3").count()) >= 1, "report shows that record");
 
   t.step("4. 입력 화면 한 줄 요약");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   const banner = visible('div:has(> a:has-text("다음 연습 계획 보기"))');
   await banner.waitFor();
   t.ok((await banner.innerText()).includes("이번 연습에서 집중할 점") && (await banner.innerText()).includes("발문"), "banner lists focus criteria");

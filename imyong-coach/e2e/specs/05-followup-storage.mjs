@@ -20,7 +20,7 @@ export default async function run(t) {
   t.ok((await visible('[role=tab]:has-text("지난 피드백")').count()) === 0, "no follow-up tab on first report");
 
   t.step("2. 같은 영상이 그대로면 자기 자신과는 비교하지 않음");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await visible("text=이 모드의 분석 기록이 생기면").waitFor({ timeout: 10000 });
   t.ok(true, "own record excluded from options");
   t.ok((await visible('button:has-text("리포트 보기")').count()) === 1, "CTA still 리포트 보기 (no accidental re-analysis)");
@@ -59,7 +59,7 @@ export default async function run(t) {
   t.ok((await visible('[role=tab]:has-text("지난 피드백")').count()) === 0, "opened first record (no follow-up tab there)");
 
   t.step("7. 기록 화면: 반영 표시 + 저장 공간");
-  await page.click("header >> text=기록");
+  await page.click('header >> role=link[name="기록"s]');
   await page.waitForSelector("text=기록 목록");
   await visible('li:has-text("지난 피드백 개선")').first().waitFor();
   const followRows = await visible('li:has-text("지난 피드백 개선")').allInnerTexts();

@@ -51,7 +51,7 @@ export default async function run(t) {
   t.ok((await visible("text=입력한 수업 조건").count()) === 1 && (await page.locator("aside ul > li").count()) === 3, "report prompt summary shows 3 attachments");
 
   t.step("4. 같은 입력 판단 · 하나 빼면 다시 분석");
-  await page.click("header >> text=새 분석");
+  await page.click('header >> role=link[name="새 분석"s]');
   await page.waitForTimeout(400);
   t.ok((await visible("div.sticky button").last().innerText()).includes("리포트 보기"), "unchanged → 리포트 보기");
   await visible('button[aria-label="문제지 3 삭제"]').click();
