@@ -273,12 +273,14 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
         </p>
       )}
 
-      <ActionBar label="실전 시작하기">
-        <p className="min-w-0 flex-1 truncate text-sm text-slate-600">
+      {/* 휴대폰: 요약 한 줄 위, 시작 버튼은 아래에 꽉 차게(경기형 요약이 잘리지 않게) */}
+      <ActionBar label="실전 시작하기" className="flex-wrap gap-y-2">
+        <p className="min-w-0 basis-full truncate text-sm text-slate-600 sm:basis-auto sm:flex-1">
           {MODE_META[mode].label} · 구상 {times.planMin}분
           {mode === "demo" && times.designMin ? ` · 설계 ${times.designMin}분 · 실연 ${times.lessonMin ?? "-"}분` : limit.sec ? ` · 답변 ${koreanDuration(limit.sec)}` : ""}
         </p>
         <Button
+          className="w-full sm:w-auto"
           label={busy ? "카메라 확인 중…" : "실전 시작"}
           variant="primary"
           size="lg"

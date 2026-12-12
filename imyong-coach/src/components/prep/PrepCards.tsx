@@ -10,6 +10,7 @@ import { ActionBar } from "@/components/ui/ActionBar";
 import { Keyed, Source } from "@/components/prep/Keyed";
 import { ALL, TopicSelect } from "@/components/prep/TopicSelect";
 import { useWakeLock } from "@/lib/camera";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { loadVoices, pickKoreanVoice } from "@/lib/exam";
 import { GG_PREP, deckOf, plainText, type DeckCard } from "@/lib/prep";
 import { INTERVAL_CHOICES, clearMarks, setMark, setPrefs, usePrepSaved, type Mark } from "@/lib/prep/progress";
@@ -37,6 +38,7 @@ function shuffled<T>(items: T[], seed: number): T[] {
  */
 export function PrepCards() {
   const { marks, prefs } = usePrepSaved();
+  const phone = useIsPhone();
   const [topic, setTopic] = useState(ALL);
   const [seed, setSeed] = useState(0);
   // 이번 한 바퀴에 쓸 기록 — 안다를 눌러도 지금 넘기는 순서가 흔들리지 않게 시작할 때 굳힘
@@ -193,7 +195,7 @@ export function PrepCards() {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <CheckboxInput label="모르는 것만 (안다 고른 카드 빼기)" value={prefs.onlyUnsure} onChange={(v) => restart({ onlyUnsure: v })} />
+        <CheckboxInput label="모르는 것만" value={prefs.onlyUnsure} onChange={(v) => restart({ onlyUnsure: v })} />
         <Button
           label={seed ? "다시 섞기" : "섞기"}
           variant="ghost"
@@ -294,19 +296,20 @@ export function PrepCards() {
       </div>
 
       {queue.length > 0 && (
-        <ActionBar label="카드 넘기기" className="flex-wrap justify-between">
+        // 휴대폰: 한 줄에 이전·자동·다음(아이콘) + 모른다·안다 — 카드가 막대에 덜 가리게
+        <ActionBar label="카드 넘기기" className="justify-between gap-2 p-2.5 sm:gap-3 sm:p-4">
           {auto ? (
             <Button label="자동 넘김 멈추기" icon={<Pause className="size-4" aria-hidden />} onClick={stopAuto} className="w-full sm:w-auto" />
           ) : done ? (
             <Button label="처음부터" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => restart()} className="w-full sm:w-auto" />
           ) : (
             <>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center">
                 <Button label="이전 카드" isIconOnly variant="ghost" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => go(-1)} isDisabled={index === 0} />
-                <Button label="자동 넘김" variant="ghost" icon={<Play className="size-4" aria-hidden />} onClick={() => void startAuto()} />
+                <Button label="자동 넘김" isIconOnly={phone} variant="ghost" icon={<Play className="size-4" aria-hidden />} onClick={() => void startAuto()} />
                 <Button label="다음 카드" isIconOnly variant="ghost" icon={<ArrowRight className="size-4" aria-hidden />} onClick={() => go(1)} />
               </div>
-              <div className="flex flex-1 gap-2 sm:flex-none">
+              <div className="flex min-w-0 flex-1 gap-2 sm:flex-none">
                 <Button label="모른다" icon={<X className="size-4" aria-hidden />} onClick={() => markAndNext("dont")} className="flex-1 sm:flex-none" />
                 <Button label="안다" variant="primary" icon={<Check className="size-4" aria-hidden />} onClick={() => markAndNext("know")} className="flex-1 sm:flex-none" />
               </div>
