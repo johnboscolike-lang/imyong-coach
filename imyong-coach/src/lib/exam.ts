@@ -12,6 +12,8 @@ export interface ExamTimes {
   planMin: number;
   /** 수업실연 제한 시간(분) */
   lessonMin: number | null;
+  /** 수업설계역량(실연 앞에 앉아서 설계 설명) 시간(분) — 경기형, 없으면 null */
+  designMin: number | null;
   /** 심층면접 구상형·즉답형 답변 시간(분) */
   preparedMin: number | null;
   instantMin: number | null;
@@ -19,15 +21,27 @@ export interface ExamTimes {
 
 export const PLAN_PRESETS: Record<EvalMode, number[]> = { demo: [10, 20, 30, 60], interview: [5, 10, 15, 20] };
 const DEFAULT_TIMES: Record<EvalMode, ExamTimes> = {
-  demo: { planMin: 20, lessonMin: 15, preparedMin: null, instantMin: null },
-  interview: { planMin: 10, lessonMin: null, preparedMin: 10, instantMin: 5 },
+  demo: { planMin: 20, lessonMin: 15, designMin: null, preparedMin: null, instantMin: null },
+  interview: { planMin: 10, lessonMin: null, designMin: null, preparedMin: 10, instantMin: 5 },
 };
+
+/**
+ * 경기 중등(특수 포함) 2026~2027 수업실연 형식: 구상 20분 → 수업설계역량 5분(답변석에 앉아서) → 수업실연 15분(칠판 앞).
+ * 출처: 경기도교육청 공고 제2026-434호(2027 중등 시행계획)·제2025-626호(2026 2차 시행계획). 해마다 공고로 다시 확인.
+ */
+export const GG_DEMO_TIMES: ExamTimes = { planMin: 20, designMin: 5, lessonMin: 15, preparedMin: null, instantMin: null };
+export const GG_DEMO_NOTE =
+  "경기 중등(특수) 2027: 구상 20분 → 수업설계역량 5분(답변석에 앉아서) → 수업실연 15분(칠판 앞에서 서서, 수업도구 없이 분필 판서만, 지도안 없음)";
+
+/** 경기형 시간인지 (구상 20 · 설계 5 · 실연 15) */
+export const isGgTimes = (t: Pick<ExamTimes, "planMin" | "designMin" | "lessonMin">) =>
+  t.planMin === GG_DEMO_TIMES.planMin && t.designMin === GG_DEMO_TIMES.designMin && t.lessonMin === GG_DEMO_TIMES.lessonMin;
 
 /** 문제의 시간 조건 + 이 컴퓨터에 기억한 구상 시간으로 기본값 */
 export function initialTimes(mode: EvalMode, limits: TimeLimits | null | undefined, savedPlanMin: number | null): ExamTimes {
   const d = DEFAULT_TIMES[mode];
   return mode === "demo"
-    ? { ...d, planMin: savedPlanMin ?? d.planMin, lessonMin: limits?.lessonMin ?? d.lessonMin }
+    ? { ...d, planMin: savedPlanMin ?? d.planMin, lessonMin: limits?.lessonMin ?? d.lessonMin, designMin: limits?.designMin ?? null }
     : {
         ...d,
         planMin: savedPlanMin ?? d.planMin,
@@ -36,9 +50,9 @@ export function initialTimes(mode: EvalMode, limits: TimeLimits | null | undefin
       };
 }
 
-/** 녹화 제한(초): 수업실연은 실연 시간, 면접은 구상형+즉답형. 프로그램 최대 길이(15분)를 넘지 않게 */
+/** 녹화 제한(초): 수업실연은 (수업설계역량 +) 실연 시간, 면접은 구상형+즉답형. 프로그램 최대 길이(20분)를 넘지 않게 */
 export function recordLimitSec(mode: EvalMode, t: ExamTimes): { sec: number | null; capped: boolean } {
-  const min = mode === "demo" ? t.lessonMin : (t.preparedMin ?? 0) + (t.instantMin ?? 0) || null;
+  const min = mode === "demo" ? (t.designMin ?? 0) + (t.lessonMin ?? 0) || null : (t.preparedMin ?? 0) + (t.instantMin ?? 0) || null;
   if (!min) return { sec: null, capped: false };
   const sec = Math.round(min * 60);
   return sec > MAX_VIDEO_SECONDS ? { sec: MAX_VIDEO_SECONDS, capped: true } : { sec, capped: false };
@@ -46,7 +60,17 @@ export function recordLimitSec(mode: EvalMode, t: ExamTimes): { sec: number | nu
 
 /** 분석에 넘길 시간 조건 (이 모드 값만) */
 export function examTimeLimits(mode: EvalMode, t: ExamTimes): Partial<TimeLimits> {
-  return mode === "demo" ? { lessonMin: t.lessonMin } : { preparedMin: t.preparedMin, instantMin: t.instantMin };
+  return mode === "demo" ? { lessonMin: t.lessonMin, designMin: t.designMin } : { preparedMin: t.preparedMin, instantMin: t.instantMin };
+}
+
+/**
+ * 경기형 녹화 중 지금 단계: 처음 designMin분은 수업설계역량(앉아서), 그다음은 수업실연(칠판 앞).
+ * 설계 시간이 없으면 늘 'lesson'. left는 지금 단계의 남은 초(실연은 제한 시간이 없으면 null).
+ */
+export function demoStage(elapsedSec: number, t: Pick<ExamTimes, "designMin" | "lessonMin">): { stage: "design" | "lesson"; left: number | null } {
+  const design = t.designMin ? t.designMin * 60 : 0;
+  if (design > 0 && elapsedSec < design) return { stage: "design", left: design - elapsedSec };
+  return { stage: "lesson", left: t.lessonMin ? design + t.lessonMin * 60 - elapsedSec : null };
 }
 
 /**

@@ -2,9 +2,11 @@
 
 import { Button } from "@astryxdesign/core/Button";
 import { Card as AstryxCard } from "@astryxdesign/core/Card";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Film } from "lucide-react";
+import clsx from "clsx";
+import { Film, Maximize2, X } from "lucide-react";
+import { scrollBehavior } from "@/lib/motion";
 import { formatBytes, formatSeconds } from "@/lib/format";
 import { fixInfiniteDuration } from "@/lib/video";
 import { useVideoSeek } from "@/components/report/VideoSeekContext";
@@ -21,9 +23,38 @@ export interface PlaybackMedia {
   unavailable?: { title: string; detail: string };
 }
 
+/** 리포트가 한 단(영상이 리포트 아래)으로 놓이는 너비 */
+const NARROW = "(max-width: 1023px)";
+const subscribeNarrow = (cb: () => void) => {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+
 export function VideoPanel({ media }: { media: PlaybackMedia | null }) {
-  const { videoRef } = useVideoSeek();
+  const { videoRef, setFloatable } = useVideoSeek();
   const url = media?.url ?? null;
+  const slotRef = useRef<HTMLDivElement>(null);
+  const narrow = useNarrow();
+  const [inView, setInView] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  // 한 단 화면에서 재생 중인데 영상 자리가 화면 밖이면 오른쪽 아래에 작게 띄움 (같은 영상 요소라 재생이 끊기지 않음)
+  const floating = narrow && playing && !inView && !dismissed;
+
+  useEffect(() => {
+    setFloatable(narrow && !!url);
+    return () => setFloatable(false);
+  }, [narrow, url, setFloatable]);
+
+  useEffect(() => {
+    const el = slotRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [url]);
 
   // cacheComponents 환경에서는 다른 페이지로 이동해도 이 화면이 <Activity>로 숨겨진 채 남습니다.
   // 숨겨질 때 영상이 뒤에서 계속 재생되지 않도록 정지합니다.
@@ -61,16 +92,57 @@ export function VideoPanel({ media }: { media: PlaybackMedia | null }) {
 
   return (
     <AstryxCard elevation="low" padding={0} className="overflow-hidden">
-      <video
-        key={url}
-        ref={videoRef}
-        src={url}
-        onLoadedMetadata={fixInfiniteDuration}
-        controls
-        playsInline
-        preload="metadata"
-        className="aspect-video w-full bg-black"
-      />
+      <div ref={slotRef} className="relative aspect-video w-full bg-black">
+        <div
+          role={floating ? "region" : undefined}
+          aria-label={floating ? "작게 띄운 영상" : undefined}
+          className={clsx(
+            floating
+              ? "fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 w-[min(17rem,56vw)] overflow-hidden rounded-xl bg-black shadow-xl ring-1 ring-black/20 sm:bottom-4 print:hidden"
+              : "absolute inset-0",
+          )}
+        >
+          <video
+            key={url}
+            ref={videoRef}
+            src={url}
+            onLoadedMetadata={fixInfiniteDuration}
+            onPlay={() => {
+              setPlaying(true);
+              setDismissed(false);
+            }}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
+            controls
+            playsInline
+            preload="metadata"
+            className="aspect-video size-full bg-black"
+          />
+          {floating && (
+            <div className="absolute top-1 right-1 flex gap-1">
+              <button
+                type="button"
+                aria-label="영상 자리로 가기"
+                onClick={() => slotRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })}
+                className="grid size-8 place-items-center rounded-full bg-black/60 text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Maximize2 className="size-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                aria-label="작은 영상 닫기"
+                onClick={() => {
+                  videoRef.current?.pause();
+                  setDismissed(true);
+                }}
+                className="grid size-8 place-items-center rounded-full bg-black/60 text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs text-slate-500">
         <span className="truncate font-medium text-slate-700">
           {media.name}

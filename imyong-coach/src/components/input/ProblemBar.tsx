@@ -45,7 +45,7 @@ function statsText(stat: { count: number; last: HistoryRecord } | undefined, mod
 function timeText(p: Problem) {
   const t = p.timeLimits;
   if (!t) return null;
-  if (p.mode === "demo") return t.lessonMin ? `${t.lessonMin}분` : null;
+  if (p.mode === "demo") return t.lessonMin ? (t.designMin ? `설계 ${t.designMin}분·실연 ${t.lessonMin}분` : `${t.lessonMin}분`) : null;
   const parts = [t.preparedMin && `구상형 ${t.preparedMin}분`, t.instantMin && `즉답형 ${t.instantMin}분`].filter(Boolean);
   return parts.length ? parts.join("·") : null;
 }

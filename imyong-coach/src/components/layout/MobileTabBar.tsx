@@ -4,15 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { motion } from "motion/react";
-import { BarChart3, FileText, Plug, Timer, Video } from "lucide-react";
+import { BarChart3, BookOpenCheck, FileText, Timer, Video } from "lucide-react";
 
-/** 휴대폰 아래 탭 막대 (640px 미만): 엄지로 누르기 쉬운 5개, 지금 화면은 아이콘 뒤 알약이 미끄러져 옴(Motion), 홈 표시줄 여백 포함 */
+/**
+ * 휴대폰 아래 탭 막대 (640px 미만): 엄지로 누르기 쉬운 5개, 지금 화면은 아이콘 뒤 알약이 미끄러져 옴(Motion), 홈 표시줄 여백 포함.
+ * 'AI 연결'은 처음 한 번만 쓰는 화면이라 위쪽 머리글 아이콘으로 옮기고, 매일 쓰는 '실연 준비'를 넣음.
+ */
 const TABS = [
   { href: "/", label: "연습", icon: Video },
   { href: "/exam", label: "실전", icon: Timer },
+  { href: "/prep", label: "실연 준비", icon: BookOpenCheck },
   { href: "/report", label: "리포트", icon: FileText },
   { href: "/history", label: "기록", icon: BarChart3 },
-  { href: "/setup", label: "AI 연결", icon: Plug },
 ] as const;
 
 export function MobileTabBar() {
@@ -31,7 +34,7 @@ export function MobileTabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "press flex flex-col items-center justify-center gap-1 text-xs outline-none focus-visible:bg-indigo-50",
+                  "press flex flex-col items-center justify-center gap-1 whitespace-nowrap text-xs outline-none focus-visible:bg-indigo-50",
                   active ? "font-semibold text-indigo-700" : "font-medium text-slate-500",
                 )}
               >

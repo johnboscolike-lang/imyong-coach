@@ -158,6 +158,7 @@ export function PrintableReport({
   const showSelf = aiAvailable && selfScore?.mode === report.mode;
   const time = timeLimits && hasLimits(timeLimits)
     ? [
+        timeLimits.designMin ? `수업설계 ${koreanDuration(timeLimits.designMin * 60)}` : null,
         timeLimits.lessonMin ? `실연 ${koreanDuration(timeLimits.lessonMin * 60)}` : null,
         timeLimits.preparedMin ? `구상형 ${koreanDuration(timeLimits.preparedMin * 60)}` : null,
         timeLimits.instantMin ? `즉답형 ${koreanDuration(timeLimits.instantMin * 60)}` : null,

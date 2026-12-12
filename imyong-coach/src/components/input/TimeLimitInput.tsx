@@ -33,12 +33,33 @@ export function TimeLimitInput() {
       </p>
 
       {mode === "demo" ? (
-        <MinuteField
-          label="수업실연 제한 시간"
-          value={t.lessonMin}
-          presets={TIME_PRESETS.lesson}
-          onChange={(lessonMin) => setTimeLimits({ lessonMin })}
-        />
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <ToggleButton
+              label="경기 중등형 (수업설계역량 5분 + 수업실연 15분)"
+              isPressed={t.designMin === 5 && t.lessonMin === 15}
+              onPressedChange={(on) => setTimeLimits(on ? { designMin: 5, lessonMin: 15 } : { designMin: null })}
+              icon={<Sparkles className="size-4" aria-hidden />}
+              className="toggle-strong"
+            >
+              경기 중등형
+            </ToggleButton>
+            <span className="text-xs text-slate-500">앉아서 수업 설계 5분 → 칠판 앞 실연 15분 (2026~ 경기 중등·특수)</span>
+          </div>
+          <MinuteField
+            label="수업실연 제한 시간"
+            value={t.lessonMin}
+            presets={TIME_PRESETS.lesson}
+            onChange={(lessonMin) => setTimeLimits({ lessonMin })}
+          />
+          <MinuteField
+            label="수업설계역량"
+            hint="실연 앞에 앉아서 설계 설명 (없으면 비움)"
+            value={t.designMin ?? null}
+            presets={TIME_PRESETS.design}
+            onChange={(designMin) => setTimeLimits({ designMin })}
+          />
+        </>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">

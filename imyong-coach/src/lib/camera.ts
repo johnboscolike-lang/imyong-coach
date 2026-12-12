@@ -14,6 +14,14 @@ export function cameraConstraints(facing: Facing = "user"): MediaStreamConstrain
   };
 }
 
+/**
+ * 녹화 화질(비트레이트). 휴대폰은 올리는 망이 느리고 저장 공간이 작아서 가볍게:
+ * 20분 기준 휴대폰 약 150MB, 컴퓨터 약 300MB. AI 분석에는 휴대폰 화질로도 충분함.
+ */
+export function videoBitrate(phone: boolean): number {
+  return phone ? 1_000_000 : 2_000_000;
+}
+
 /** 카메라를 못 쓰는 환경이면 그 이유(휴대폰에서 http 주소로 열었을 때 등)를, 쓸 수 있으면 null */
 export function cameraUnavailableReason(): string | null {
   if (typeof window !== "undefined" && window.isSecureContext === false) {

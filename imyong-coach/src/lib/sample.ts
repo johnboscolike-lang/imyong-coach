@@ -1,3 +1,4 @@
+import { GG_DEMO_NOTE, GG_DEMO_TIMES } from "@/lib/exam";
 import { useSessionStore } from "@/lib/store";
 
 /**
@@ -33,4 +34,36 @@ export function loadTailQuestion(question: string, base?: string) {
   s.setMode("interview");
   s.setPromptText(`${base ? `(앞 문항: ${base})\n\n` : ""}즉답형 1. ${question}`);
   s.setTimeLimits({ preparedMin: null, instantMin: 2, note: "꼬리 질문 즉답 연습: 구상 없이 바로 2분" });
+}
+
+let preferGg = false;
+/** 실전 모드가 경기형 시간(구상 20 · 수업설계역량 5 · 실연 15)으로 시작하게 (실연 준비 화면에서 한 번만) */
+export function takeGgPreset(): boolean {
+  const v = preferGg;
+  preferGg = false;
+  return v;
+}
+
+/**
+ * 실연 준비(경기 중등특수)의 연습 문항을 입력 화면에 채움 — 문제 보관함과 연결하지 않음.
+ * exam: 실전 모드에서 이 문제·경기형 시간으로 바로 시작하게 표시
+ */
+export function loadPrepProblem(text: string, { exam = false }: { exam?: boolean } = {}) {
+  if (exam) {
+    preferInput = true;
+    preferGg = true;
+  }
+  const s = useSessionStore.getState();
+  s.setMode("demo");
+  s.setActiveProblem(null);
+  s.setPromptFiles([]);
+  s.setPromptText(text);
+  s.setTimeLimits({ lessonMin: GG_DEMO_TIMES.lessonMin, designMin: GG_DEMO_TIMES.designMin, note: GG_DEMO_NOTE });
+  s.setCompareWith(null, false);
+}
+
+/** 실전 모드를 경기형 시간으로만 열기 (문제는 실전 화면에서 고름) */
+export function preferGgPreset() {
+  preferGg = true;
+  useSessionStore.getState().setMode("demo");
 }

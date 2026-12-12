@@ -14,9 +14,10 @@ import {
   describeCameraError,
   hasMultipleCameras,
   useWakeLock,
+  videoBitrate,
   type Facing,
 } from "@/lib/camera";
-import { MAX_VIDEO_SECONDS } from "@/lib/constants";
+import { MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/constants";
 import { formatBytes, formatSeconds, timeStamp } from "@/lib/format";
 import { useSessionStore } from "@/lib/store";
 import { useStoredFlag } from "@/lib/useStoredFlag";
@@ -38,7 +39,7 @@ function frameStyle(aspect: number): React.CSSProperties {
 
 /**
  * 브라우저 웹캠 직접 녹화 (MediaRecorder API)
- * 미리보기 → 3초 카운트다운 → 녹화(최대 15분 자동 정지) → 카메라 끄고 결과를 세션에 저장
+ * 미리보기 → 3초 카운트다운 → 녹화(최대 20분 자동 정지) → 카메라 끄고 결과를 세션에 저장
  */
 export function WebcamRecorder() {
   const video = useSessionStore((s) => s.video);
@@ -195,7 +196,7 @@ export function WebcamRecorder() {
     const mimeType = pickMimeType();
     const options: MediaRecorderOptions & { videoKeyFrameIntervalDuration?: number } = {
       ...(mimeType ? { mimeType } : {}),
-      videoBitsPerSecond: 2_000_000,
+      videoBitsPerSecond: videoBitrate(window.matchMedia("(max-width: 639px)").matches),
       audioBitsPerSecond: 96_000,
       // 1초마다 키프레임 → 리포트에서 타임스탬프 이동이 빠름 (지원 브라우저만 적용)
       videoKeyFrameIntervalDuration: 1000,
@@ -408,7 +409,7 @@ export function WebcamRecorder() {
                 <span>
                   <span className="block font-medium text-white">웹캠으로 바로 녹화</span>
                   <span className="mt-1 block text-xs text-slate-400">
-                    정면을 보고, 얼굴이 밝게 보이도록 조명을 확인하세요 · 최대 15분 자동 정지
+                    정면을 보고, 얼굴이 밝게 보이도록 조명을 확인하세요 · 최대 {MAX_VIDEO_MINUTES}분 자동 정지
                   </span>
                   <span className="mt-1 block text-xs text-slate-400">
                     휴대폰은 거치대나 책에 기대어 세워 두면 편해요

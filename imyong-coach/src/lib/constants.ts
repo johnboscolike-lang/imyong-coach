@@ -1,6 +1,8 @@
 import type { EvalMode } from "@/lib/schema/report";
 
-export const MAX_VIDEO_SECONDS = 15 * 60;
+/** 분석할 수 있는 최대 영상 길이 — 경기형(수업설계역량 5분 + 수업실연 15분)을 한 번에 담도록 20분 */
+export const MAX_VIDEO_SECONDS = 20 * 60;
+export const MAX_VIDEO_MINUTES = MAX_VIDEO_SECONDS / 60;
 
 export const ACCEPTED_VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
 export const ACCEPTED_VIDEO_EXTENSIONS = [".mp4", ".mov", ".webm"];

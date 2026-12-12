@@ -27,6 +27,7 @@ export function PromptSummary({
   const empty = !text.trim() && attachments.length === 0 && !showTime && !requests?.trim();
   const timeParts = timeLimits
     ? [
+        timeLimits.designMin ? `수업설계 ${koreanDuration(timeLimits.designMin * 60)}` : null,
         timeLimits.lessonMin ? `실연 ${koreanDuration(timeLimits.lessonMin * 60)}` : null,
         timeLimits.preparedMin ? `구상형 ${koreanDuration(timeLimits.preparedMin * 60)}` : null,
         timeLimits.instantMin ? `즉답형 ${koreanDuration(timeLimits.instantMin * 60)}` : null,

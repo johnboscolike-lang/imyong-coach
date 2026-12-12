@@ -1,0 +1,55 @@
+name: 휴대폰 화면 사진
+
+# feat/… 브랜치에 화면 코드를 올리면 휴대폰(390px, 밝게·어둡게) 화면 사진을 다시 찍어 같은 브랜치에 커밋합니다.
+# main에 합치기 전에 바뀐 화면을 사진으로 확인하려는 용도(가짜 Gemini, 비용 없음).
+# 이 작업이 올린 커밋은 GITHUB_TOKEN으로 올라가서 다른 워크플로를 다시 깨우지 않습니다.
+on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "imyong-coach/src/**"
+      - "imyong-coach/public/**"
+      - "imyong-coach/e2e/phone-shots.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: 휴대폰 화면 사진 찍기
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: imyong-coach
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: imyong-coach/package-lock.json
+      - name: 프로그램 설치
+        run: npm ci
+      - name: 빌드
+        run: npm run build
+      - name: 사진 준비(Playwright·Chromium·ffmpeg)
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - name: 사진 찍기
+        run: node e2e/phone-shots.mjs --screens home,exam,recording,report,history,prep
+      - name: 바뀐 사진 커밋
+        working-directory: .
+        run: |
+          git add docs/screenshots/phone
+          if git diff --cached --quiet; then echo "바뀐 사진 없음"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "문서: 휴대폰 화면 사진 다시 찍음 (${GITHUB_SHA::7})"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleHelp, GraduationCap, Smartphone, Timer } from "lucide-react";
+import { CircleHelp, GraduationCap, Plug, Smartphone, Timer } from "lucide-react";
 import { AccountMenu } from "@/components/layout/AuthGate";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { IS_WEB } from "@/lib/web/mode";
@@ -29,6 +29,7 @@ export function AppHeader() {
               <Timer className="size-4 sm:hidden" aria-hidden />
               <span className="sr-only sm:not-sr-only">실전 모드</span>
             </NavLink>
+            <NavLink href="/prep">실연 준비</NavLink>
             <NavLink href="/report">리포트</NavLink>
             <NavLink href="/history">기록</NavLink>
           </span>
@@ -39,9 +40,11 @@ export function AppHeader() {
               <span className="sr-only sm:not-sr-only">휴대폰</span>
             </NavLink>
           )}
-          <span className="hidden sm:contents">
-            <NavLink href="/setup">AI 연결</NavLink>
-          </span>
+          {/* 휴대폰: 아래 탭 막대에 자리가 없어 아이콘만 */}
+          <NavLink href="/setup">
+            <Plug className="size-4 sm:hidden" aria-hidden />
+            <span className="sr-only sm:not-sr-only">AI 연결</span>
+          </NavLink>
           <NavLink href="/guide">
             <CircleHelp className="size-4 sm:hidden" aria-hidden />
             <span className="sr-only sm:not-sr-only">사용 안내</span>

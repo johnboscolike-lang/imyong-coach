@@ -18,11 +18,12 @@ import { LiveWaveform } from "@/components/exam/LiveWaveform";
 import { TONE_TEXT, TimerRing, timeTone } from "@/components/exam/TimerRing";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { attachmentKind } from "@/lib/attachments";
-import { cameraConstraints, cameraUnavailableReason, describeCameraError, useWakeLock } from "@/lib/camera";
+import { cameraConstraints, cameraUnavailableReason, describeCameraError, useWakeLock, videoBitrate } from "@/lib/camera";
 import { MAX_VIDEO_SECONDS, MODE_META } from "@/lib/constants";
 import {
   beep,
   clock,
+  demoStage,
   examTimeLimits,
   loadVoices,
   pickKoreanVoice,
@@ -106,6 +107,8 @@ export function ExamRunner() {
   const urlsRef = useRef<string[]>([]);
   // 녹화가 끝날 때(onstop) 읽는 값 — 그 시점의 최신 값이 필요해 ref로도 둠
   const runRef = useRef<Run | null>(null);
+  // 경기형: 수업설계역량 → 수업실연으로 넘어갈 때 한 번만 알림
+  const stageCueRef = useRef(false);
   const planUsedRef = useRef(0);
   const revealedRef = useRef<number | null>(null);
   const speechTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -297,12 +300,13 @@ export function ExamRunner() {
   function beginRecording() {
     const stream = streamRef.current;
     if (!stream) return;
+    stageCueRef.current = false;
     const mimeType = MIME_CANDIDATES.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
     const options: MediaRecorderOptions & {
       videoKeyFrameIntervalDuration?: number;
     } = {
       ...(mimeType ? { mimeType } : {}),
-      videoBitsPerSecond: 2_000_000,
+      videoBitsPerSecond: videoBitrate(phone),
       audioBitsPerSecond: 96_000,
       videoKeyFrameIntervalDuration: 1000,
     };
@@ -456,6 +460,10 @@ export function ExamRunner() {
     } else if (phase === "recording" && run) {
       const sec = (t - recStartedAt) / 1000;
       if (run.mode === "interview" && run.instant && run.times.preparedMin && sec >= run.times.preparedMin * 60) reveal();
+      if (run.mode === "demo" && run.times.designMin && !stageCueRef.current && sec >= run.times.designMin * 60) {
+        stageCueRef.current = true;
+        beep(audioRef.current, 880, 160, 2);
+      }
       if (sec >= MAX_VIDEO_SECONDS || (run.autoStop && run.limitSec && sec >= run.limitSec)) stopRecording();
     }
   });
@@ -582,6 +590,8 @@ export function ExamRunner() {
   const preparedSec = run.times.preparedMin ? run.times.preparedMin * 60 : null;
   const revealed = revealedAtSec !== null;
   const recTone = limit !== null ? timeTone(limit - elapsed, limit) : "calm";
+  // 경기형(수업설계역량 + 수업실연)일 때 지금 단계
+  const stage = run.mode === "demo" && run.times.designMin ? demoStage(elapsed, run.times) : null;
 
   return (
     // 휴대폰 녹화 화면은 늘 어두운 바탕 — Astryx 버튼도 어두운 테마로 (큰 화면은 앱 밝기 그대로)
@@ -650,7 +660,9 @@ export function ExamRunner() {
                 className="shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white/80 sm:text-slate-500">{run.mode === "demo" ? "수업실연" : "답변"} 시간</p>
+                <p className="text-sm font-medium text-white/80 sm:text-slate-500">
+                  {stage ? (stage.stage === "design" ? "수업설계역량 · 앉아서 답변" : "수업실연 · 칠판 앞에서") : run.mode === "demo" ? "수업실연 시간" : "답변 시간"}
+                </p>
                 <p
                   className={clsx("font-mono text-4xl font-bold tabular-nums", over ? "text-rose-400 sm:text-rose-600" : "text-white sm:text-slate-900")}
                   role="timer"
@@ -674,6 +686,16 @@ export function ExamRunner() {
               >
                 {over ? `제한 시간 ${clock(elapsed - limit, { up: true })} 초과` : `남은 시간 ${clock(limit - elapsed)}`}
                 {run.autoStop && !over && " · 끝나면 자동 종료"}
+              </p>
+            )}
+            {stage && phase === "recording" && (
+              <p
+                aria-live="polite"
+                className={clsx("mt-1 text-xs", stage.stage === "design" ? "text-white/70 sm:text-slate-500" : "font-medium text-emerald-300 sm:text-emerald-700")}
+              >
+                {stage.stage === "design"
+                  ? `설계 답변 남은 시간 ${clock(stage.left ?? 0)} · 끝나면 '삐' 소리 뒤 칠판 앞으로`
+                  : `실연 중${stage.left !== null && stage.left > 0 ? ` · 실연 남은 시간 ${clock(stage.left)}` : ""}`}
               </p>
             )}
             {run.mode === "interview" && phase === "recording" && (

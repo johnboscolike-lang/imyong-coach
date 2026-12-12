@@ -3,22 +3,25 @@ import type { EvalMode } from "@/lib/schema/report";
 
 /**
  * 시간 조건 (시도교육청·연도마다 다르므로 직접 입력)
- *  - 수업실연: lessonMin (실연 제한 시간)
+ *  - 수업실연: lessonMin (실연 제한 시간), designMin (실연 앞에 앉아서 수업 설계를 설명하는 시간 — 경기 2026~ '수업설계역량', 없으면 null)
  *  - 심층면접: preparedMin (구상형 문항 전체 답변 시간), instantMin (즉답형 답변 시간)
  *  - note: 그 밖의 조건 메모 (예: 구상 10분 → 답변 10분, 판서 가능 여부 등)
  */
 export const timeLimitsSchema = z.object({
   lessonMin: z.number().positive().max(180).nullable(),
+  /** 수업설계역량(실연 앞 설명) 시간 — 예전 기록·문제에는 없음 */
+  designMin: z.number().positive().max(60).nullable().optional(),
   preparedMin: z.number().positive().max(120).nullable(),
   instantMin: z.number().positive().max(60).nullable(),
   note: z.string().max(1000),
 });
 export type TimeLimits = z.infer<typeof timeLimitsSchema>;
 
-export const EMPTY_TIME_LIMITS: TimeLimits = { lessonMin: null, preparedMin: null, instantMin: null, note: "" };
+export const EMPTY_TIME_LIMITS: TimeLimits = { lessonMin: null, designMin: null, preparedMin: null, instantMin: null, note: "" };
 
 export const TIME_PRESETS = {
   lesson: [10, 15, 20],
+  design: [3, 5],
   prepared: [8, 10, 15],
   instant: [2, 3, 5],
 } as const;
@@ -26,16 +29,27 @@ export const TIME_PRESETS = {
 /** 이 모드에서 쓰는 값만 남깁니다 (다른 모드 값이 분석에 섞이지 않도록) */
 export function limitsForMode(t: TimeLimits, mode: EvalMode): TimeLimits {
   return mode === "demo"
-    ? { ...EMPTY_TIME_LIMITS, lessonMin: t.lessonMin, note: t.note.trim() }
+    ? { ...EMPTY_TIME_LIMITS, lessonMin: t.lessonMin, designMin: t.designMin ?? null, note: t.note.trim() }
     : { ...EMPTY_TIME_LIMITS, preparedMin: t.preparedMin, instantMin: t.instantMin, note: t.note.trim() };
 }
 
 export function hasLimits(t: TimeLimits | null | undefined): boolean {
-  return Boolean(t && (t.lessonMin || t.preparedMin || t.instantMin || t.note.trim()));
+  return Boolean(t && (t.lessonMin || t.designMin || t.preparedMin || t.instantMin || t.note.trim()));
 }
 
 export function sameLimits(a: TimeLimits | null | undefined, b: TimeLimits | null | undefined): boolean {
-  return JSON.stringify(a ?? EMPTY_TIME_LIMITS) === JSON.stringify(b ?? EMPTY_TIME_LIMITS);
+  // designMin이 없는 예전 값과 null은 같은 것으로 봄
+  const norm = (t: TimeLimits | null | undefined) => {
+    const v = t ?? EMPTY_TIME_LIMITS;
+    return JSON.stringify([v.lessonMin, v.designMin ?? null, v.preparedMin, v.instantMin, v.note]);
+  };
+  return norm(a) === norm(b);
+}
+
+/** 수업실연 전체 답변 시간(초): 수업설계역량 + 수업실연. 둘 다 없으면 null */
+export function demoTotalSec(t: TimeLimits | null | undefined): number | null {
+  const min = (t?.designMin ?? 0) + (t?.lessonMin ?? 0);
+  return min > 0 ? Math.round(min * 60) : null;
 }
 
 /** 초 → "1분 20초" / "50초" / "15분" */

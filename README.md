@@ -4,6 +4,17 @@
 
 **[⬇️ 설치 파일 받기 (Windows · Mac)](https://github.com/johnboscolike-lang/imyong-coach/releases/latest)** · **[📱 웹·휴대폰에서 바로](https://imyong-coach-ten.vercel.app)** · [문제 알리기](https://github.com/johnboscolike-lang/imyong-coach/issues)
 
+### 경기 중등특수 수업실연 준비 (v1.5)
+구상 20분 → 수업설계역량 5분(앉아서) → 수업실연 15분(칠판 앞). 형식·말하기 틀을 익히고, 핵심어 카드를 **안다/모른다**로 외우고(자동 넘김·소리로 읽기), 연습 문항을 **경기형 실전**으로 한 번에 녹화해요. AI 연결 없이도 돼요.
+<p>
+  <img src="docs/screenshots/phone/prep-390-light.png" alt="실연 준비 한눈에: 2027 경기 중등특수 시험 형식과 경기형 실전 연습 버튼" width="16%">
+  <img src="docs/screenshots/phone/prep-frame-390-light.png" alt="말하기 틀: 수업설계역량 5분 단계와 핵심어" width="16%">
+  <img src="docs/screenshots/phone/prep-cards-390-light.png" alt="카드: 핵심어를 가린 문장과 아래 모른다·안다 버튼" width="16%">
+  <img src="docs/screenshots/phone/prep-cards-revealed-390-dark.png" alt="카드 뒷면: 드러난 핵심어와 근거(어두운 화면)" width="16%">
+  <img src="docs/screenshots/phone/exam-gg-390-light.png" alt="경기형 실전 준비: 구상 20분, 수업설계역량 5분, 수업실연 15분" width="16%">
+  <img src="docs/screenshots/phone/recording-gg-390-dark.png" alt="경기형 녹화: 수업설계역량 · 앉아서 답변 단계 표시" width="16%">
+</p>
+
 ### 📱 휴대폰에서 (v1.4)
 <p>
   <img src="docs/screenshots/phone/home-390-light.png" alt="휴대폰 첫 화면: 연습 흐름, 평가 모드, 아래 AI 분석 시작 막대와 탭 막대" width="16%">
@@ -55,7 +66,8 @@
 앱은 무료입니다. **AI 요금은 내가 연결한 계정이 냅니다** — 내 ChatGPT 구독 사용량, 내 OpenRouter 크레딧, 내 API 키(Gemini는 무료 등급 가능), 내 PC 모델(무료). 분석할 때마다 어느 계정에서 나가는지 화면에 표시하고, 한도에 걸리면 다른 결제 수단으로 저절로 넘어가지 않습니다.
 
 ## 할 수 있는 것
-- **실전 모드**: 구상 타이머 → 자동 녹화 → 자동 종료, 즉답형은 면접관처럼 소리로 읽어 줌
+- **실전 모드**: 구상 타이머 → 자동 녹화 → 자동 종료, 즉답형은 면접관처럼 소리로 읽어 줌 · **경기 중등형**(구상 20 · 수업설계역량 5 · 수업실연 15분을 한 영상으로, 단계가 바뀌면 알림)
+- **실연 준비(경기 중등특수)**: 시험 형식·평가 요소(공고 원문 링크) · 설계 5분/실연 15분 말하기 틀 · 핵심어 카드 95장(안다/모른다, 자동 넘김) · 이해 · 연습 문항 11개 → 바로 실전 녹화
 - **피드백**: 채점표 점수 + 영상 속 발화 인용 근거, 장면별 피드백(관찰 → 이유 → 고칠 점 → 그대로 해 볼 대사), 만능틀 답변 대신 쓸 문장, 두괄식 판정, **예상 꼬리 질문 → 바로 즉답 연습**
 - **휴대폰 연결**: PC 화면의 QR을 찍으면 같은 Wi-Fi의 휴대폰 카메라로 찍은 답변·녹음·구상 메모 사진이 PC로 바로 옴 (인터넷에 올리지 않음)
 - **기록**: 점수 변화 그래프, 세부 기준별 변화, 다음 연습 계획, 지난 피드백 반영 확인, 구간 다시 연습

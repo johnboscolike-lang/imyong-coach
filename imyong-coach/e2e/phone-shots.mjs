@@ -3,6 +3,7 @@
 //   node e2e/phone-shots.mjs                          → ../docs/screenshots/phone/ (390px 밝게·어둡게)
 //   node e2e/phone-shots.mjs --out /tmp/qa --widths 360,390,430 --screens home,exam
 //   v1.4 화면: problems(문제 보관함) · webcam(웹캠 녹화) · progress(진행 카드) · practice(다시 연습)
+//   v1.5 화면: prep(경기 중등특수 실연 준비 → 경기형 실전 → 수업설계역량 녹화)
 // 가짜 Gemini + 실사용 모드 서버, 기록은 최근 5주에 흩어진 샘플 기록을 불러와서 찍음 (비용 없음)
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -23,7 +24,7 @@ const arg = (name, dflt) => {
 const OUT = path.resolve(arg("out", path.resolve(ROOT, "..", "docs", "screenshots", "phone")));
 const WIDTHS = arg("widths", "390").split(",").map(Number);
 const SCHEMES = arg("schemes", "light,dark").split(",");
-const SCREENS = new Set(arg("screens", "home,sheet,exam,recording,report,history,problems,webcam,progress,practice").split(","));
+const SCREENS = new Set(arg("screens", "home,sheet,exam,recording,report,history,problems,webcam,progress,practice,prep").split(","));
 const PORT = 3161;
 const FAKE = 3997;
 fs.mkdirSync(OUT, { recursive: true });
@@ -248,6 +249,38 @@ try {
           }
           await page.locator('button:has-text("그만두기") >> visible=true').first().click().catch(() => {});
         }
+      }
+      if (SCREENS.has("prep")) {
+        const tab = (name) => page.getByRole("tab", { name }).filter({ visible: true }).first();
+        await page.goto(`${base}/prep`);
+        await page.getByRole("heading", { name: "경기 중등특수 수업실연 준비" }).waitFor();
+        await shot("prep");
+        await tab(/말하기 틀/).click();
+        await shot("prep-frame");
+        await tab(/카드/).click();
+        await page.getByRole("button", { name: "핵심어 보기" }).waitFor();
+        await shot("prep-cards");
+        await page.getByRole("button", { name: "핵심어 보기" }).click();
+        await shot("prep-cards-revealed");
+        await tab(/이해/).click();
+        await page.locator("details summary").first().click();
+        await shot("prep-understand");
+        await tab(/연습 문항/).click();
+        await page.getByRole("button", { name: /키오스크/ }).click();
+        await page.waitForTimeout(300);
+        await shot("prep-problems");
+        await page.getByRole("button", { name: "경기형 실전으로 녹화" }).click();
+        await page.waitForURL("**/exam");
+        await page.waitForTimeout(600);
+        await shot("exam-gg");
+        await page.evaluate(() => window.scrollBy(0, 500));
+        await shot("exam-gg-scrolled");
+        await page.locator('button:has-text("실전 시작") >> visible=true').click();
+        await page.locator('button:has-text("구상 끝") >> visible=true').first().click();
+        await page.locator('button:has-text("녹화 종료") >> visible=true').waitFor({ timeout: 20_000 });
+        await page.waitForTimeout(3000);
+        await shot("recording-gg");
+        await page.locator('button:has-text("그만두기") >> visible=true').first().click().catch(() => {});
       }
       await ctx.close();
     }

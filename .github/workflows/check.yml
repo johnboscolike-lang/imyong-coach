@@ -5,7 +5,8 @@ name: 점검
 on:
   pull_request:
   push:
-    branches: [main]
+    # feat/… 브랜치도: PR 없이 작업하다 main에 합치기 전에 같은 점검을 돌려 봄
+    branches: [main, "feat/**"]
   workflow_dispatch:
 
 permissions:

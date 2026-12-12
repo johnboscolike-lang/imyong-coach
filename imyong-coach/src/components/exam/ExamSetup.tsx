@@ -3,19 +3,19 @@
 import { LoadingBlock } from "@/components/ui/Loading";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { Archive, Play, Shuffle } from "lucide-react";
+import { Archive, Play, School, Shuffle } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { SelectableCard } from "@astryxdesign/core/SelectableCard";
 import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
 import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
-import { MODE_META } from "@/lib/constants";
-import { PLAN_PRESETS, initialTimes, loadExamPrefs, recordLimitSec, type ExamTimes } from "@/lib/exam";
+import { MAX_VIDEO_MINUTES, MODE_META } from "@/lib/constants";
+import { GG_DEMO_TIMES, PLAN_PRESETS, initialTimes, isGgTimes, loadExamPrefs, recordLimitSec, type ExamTimes } from "@/lib/exam";
 import { useProblemsStore } from "@/lib/problems/store";
 import type { Problem } from "@/lib/problems/types";
 import type { EvalMode } from "@/lib/schema/report";
-import { takePreferInput } from "@/lib/sample";
+import { takeGgPreset, takePreferInput } from "@/lib/sample";
 import { useSessionStore } from "@/lib/store";
 import { koreanDuration, limitsForMode } from "@/lib/timeLimits";
 
@@ -96,7 +96,11 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
   const [prefs] = useState(loadExamPrefs);
   const [mode, setMode] = useState<EvalMode>(sessionMode);
   const [pick, setPick] = useState<string>(() => (takePreferInput() ? INPUT : RANDOM));
-  const [times, setTimes] = useState<ExamTimes>(() => initialTimes(sessionMode, null, prefs.planMin[sessionMode] ?? null));
+  // 실연 준비 화면에서 왔으면 경기형 시간으로 (수업실연 모드)
+  const [ggStart] = useState(takeGgPreset);
+  const [times, setTimes] = useState<ExamTimes>(() =>
+    ggStart && sessionMode === "demo" ? { ...GG_DEMO_TIMES } : initialTimes(sessionMode, null, prefs.planMin[sessionMode] ?? null),
+  );
   const [autoStop, setAutoStop] = useState(prefs.autoStop);
   const [readAloud, setReadAloud] = useState(prefs.readAloud);
   const selectId = useId();
@@ -182,6 +186,21 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
         )}
       </div>
 
+      {mode === "demo" && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <ToggleButton
+            label="경기 중등형 (구상 20분 · 수업설계역량 5분 · 수업실연 15분)"
+            isPressed={isGgTimes(times)}
+            onPressedChange={(on) => setTimes((t) => (on ? { ...t, ...GG_DEMO_TIMES } : { ...t, designMin: null }))}
+            icon={<School className="size-4" aria-hidden />}
+            className="toggle-strong"
+          >
+            경기 중등형
+          </ToggleButton>
+          <span className="text-xs text-slate-500">구상 20분 → 앉아서 수업 설계 5분 → 칠판 앞 실연 15분, 한 번에 녹화</span>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
           label="구상 시간"
@@ -192,13 +211,22 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
           hint={mode === "demo" ? "문제지를 보며 수업을 구상하는 시간" : "구상형 문항을 보고 답을 준비하는 시간"}
         />
         {mode === "demo" ? (
-          <NumberField
-            label="수업실연 시간"
-            value={times.lessonMin}
-            onChange={(v) => setTimes((t) => ({ ...t, lessonMin: v }))}
-            presets={[10, 15]}
-            max={60}
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <NumberField
+              label="수업설계역량"
+              value={times.designMin}
+              onChange={(v) => setTimes((t) => ({ ...t, designMin: v }))}
+              max={30}
+              hint="앉아서 설계 설명 · 없으면 비움"
+            />
+            <NumberField
+              label="수업실연 시간"
+              value={times.lessonMin}
+              onChange={(v) => setTimes((t) => ({ ...t, lessonMin: v }))}
+              presets={[10, 15]}
+              max={60}
+            />
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <NumberField label="구상형 답변" value={times.preparedMin} onChange={(v) => setTimes((t) => ({ ...t, preparedMin: v }))} max={60} />
@@ -227,8 +255,8 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
         label="제한 시간이 되면 녹화 자동 종료"
         description={
           limit.sec
-            ? `${koreanDuration(limit.sec)}에 끝나요${limit.capped ? " (분석할 수 있는 최대 길이 15분으로 맞춤)" : ""}. 끄면 시간이 넘어도 계속 녹화하고 초과 시간을 보여 줘요.`
-            : "답변 시간을 넣으면 그 시간에 끝나요. 없으면 직접 종료하세요(최대 15분)."
+            ? `${koreanDuration(limit.sec)}에 끝나요${limit.capped ? ` (분석할 수 있는 최대 길이 ${MAX_VIDEO_MINUTES}분으로 맞춤)` : ""}. 끄면 시간이 넘어도 계속 녹화하고 초과 시간을 보여 줘요.`
+            : `답변 시간을 넣으면 그 시간에 끝나요. 없으면 직접 종료하세요(최대 ${MAX_VIDEO_MINUTES}분).`
         }
         value={autoStop}
         onChange={setAutoStop}
@@ -247,7 +275,8 @@ export function ExamSetup({ onStart, busy, error }: { onStart: (r: ExamSetupResu
 
       <ActionBar label="실전 시작하기">
         <p className="min-w-0 flex-1 truncate text-sm text-slate-600">
-          {MODE_META[mode].label} · 구상 {times.planMin}분{limit.sec ? ` · 답변 ${koreanDuration(limit.sec)}` : ""}
+          {MODE_META[mode].label} · 구상 {times.planMin}분
+          {mode === "demo" && times.designMin ? ` · 설계 ${times.designMin}분 · 실연 ${times.lessonMin ?? "-"}분` : limit.sec ? ` · 답변 ${koreanDuration(limit.sec)}` : ""}
         </p>
         <Button
           label={busy ? "카메라 확인 중…" : "실전 시작"}

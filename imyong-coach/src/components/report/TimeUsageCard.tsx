@@ -25,7 +25,7 @@ export function TimeUsageCard({
       <CardHeader icon={Timer} title="시간 관리" description="입력한 시간 조건과 실제 사용 시간 비교" />
       <div className="space-y-5 p-5">
         {report.mode === "demo" ? (
-          <DemoTiming durationSec={durationSec} limitMin={timeLimits?.lessonMin ?? null} />
+          <DemoTiming durationSec={durationSec} limitMin={timeLimits?.lessonMin ?? null} designMin={timeLimits?.designMin ?? null} />
         ) : (
           <InterviewTiming questions={report.questions} durationSec={durationSec} limits={timeLimits} />
         )}
@@ -40,8 +40,19 @@ export function TimeUsageCard({
   );
 }
 
-function DemoTiming({ durationSec, limitMin }: { durationSec: number | null; limitMin: number | null }) {
+function DemoTiming({ durationSec, limitMin, designMin }: { durationSec: number | null; limitMin: number | null; designMin: number | null }) {
   if (durationSec === null) return <p className="text-sm text-slate-500">영상 길이를 알 수 없어 시간을 비교할 수 없어요.</p>;
+  if (designMin && limitMin) {
+    // 경기형: 앞부분 설계 답변 + 실연을 한 영상에 담음 — 합계로 비교 (경계는 영상만으로 알 수 없음)
+    return (
+      <>
+        <UsageRow label="설계 답변 + 실연 합계" usedSec={durationSec} limitSec={(designMin + limitMin) * 60} />
+        <p className="text-xs text-slate-500">
+          수업설계역량 {koreanDuration(designMin * 60)} + 수업실연 {koreanDuration(limitMin * 60)}. 두 부분의 경계는 구간 피드백에서 확인하세요.
+        </p>
+      </>
+    );
+  }
   if (!limitMin) {
     return (
       <>

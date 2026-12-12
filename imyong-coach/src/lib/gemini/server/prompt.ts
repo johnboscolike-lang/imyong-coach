@@ -18,7 +18,7 @@ import { judgeUsage, koreanDuration, type TimeLimits } from "@/lib/timeLimits";
  * 지시문 버전 — 지시문·응답 형식을 고치면 올리세요. 리포트 meta와 기록에 남아 평가셋(evals/)·기록에서 버전별로 비교합니다.
  * 형식: 날짜.순번
  */
-export const PROMPT_VERSION = "2026-12-09.1";
+export const PROMPT_VERSION = "2026-12-12.1";
 
 /**
  * 채점표(rubrics/*.ts) → Gemini 지시문.
@@ -147,10 +147,14 @@ const FOLLOW_UP_RULES = `
 - 지난 점수나 피드백에 끌려가지 않습니다. scores를 비롯한 다른 항목은 이번 영상만 보고 독립적으로 평가합니다.
 - followUp.summary: 고쳐진 점과 아직 남은 과제를 1~2문장으로 씁니다.`;
 
+/** 학교급: 채점표는 초등특수 교재에서 왔지만, 문제지·조건 메모가 중등특수면 그 학교급의 눈으로 봄 */
+const LEVEL_RULE = `학교급·교과·학생 연령은 문제지와 시도교육청 조건 메모를 따릅니다(따로 적혀 있지 않으면 초등특수로 봅니다). 중학교·중등특수 수업이면 생활연령에 맞는 자료와 존중하는 말투(유아적인 말·자료 피하기), 2022 개정 특수교육 교육과정(공통교육과정 적용 시 교수적 수정, 기본교육과정·진로와 직업), 자기결정과 일반화·전환을 함께 살핍니다. 채점표 항목과 근거 원칙은 학교급과 관계없이 그대로 지킵니다.`;
+
 export function buildSystemInstruction(mode: EvalMode, options: { followUp?: boolean } = {}): string {
   const rubric = getRubric(mode);
-  return `당신은 한국 초등 특수교사 임용시험 2차(심층면접·수업실연) 평가위원이자 특수교육 수업 컨설턴트입니다.
+  return `당신은 한국 특수교사(유·초·중등) 임용시험 2차(심층면접·수업실연) 평가위원이자 특수교육 수업 컨설턴트입니다.
 수험생의 연습 영상을 보고 아래 채점표에 따라 엄정하고 구체적으로 평가해, 수험생이 다음 연습에서 바로 개선할 수 있게 돕습니다.
+${LEVEL_RULE}
 ${COMMON_RULES}
 
 [채점표: ${rubric.title}] (scores의 키는 아래 영역 id → 세부 기준 id, 각 1~5점)
@@ -224,7 +228,18 @@ function previousFeedbackLines(previous: PreviousFeedback | null | undefined): s
 function timeConditionLines(mode: EvalMode, t: TimeLimits | null, durationSec: number | null): string[] {
   const lines = ["[시간 조건]"];
   const video = durationSec ? formatSeconds(durationSec) : null;
-  if (mode === "demo" && t?.lessonMin) {
+  if (mode === "demo" && t?.designMin) {
+    // 경기형: 영상 앞부분은 앉아서 수업 설계를 설명하는 답변, 그다음이 수업실연
+    const design = t.designMin * 60;
+    lines.push(
+      `- 수업설계역량 답변 시간: ${koreanDuration(design)} — 영상 처음 약 ${koreanDuration(design)}은 수업실연이 아니라 앉아서 수업 설계(학생 실태·목표·전략·흐름·평가)를 설명하는 답변입니다.`,
+      "  · 이 구간은 '수업 조건 반영'·'학습목표 제시'·평가 계획 판단의 근거와 구간 피드백(segments)에 쓰고, 발문·학생 참여·피드백·판서·동선 같은 수업 운영 기준은 그 뒤 수업실연 구간만 보고 판단합니다.",
+      "  · 설계 답변에서 말한 전략(교수적 수정·촉구·행동지원·평가 조정 등)이 실연 장면에 실제로 나왔는지도 확인해 근거에 적습니다.",
+    );
+    if (t.lessonMin) lines.push(`- 수업실연 제한 시간: ${koreanDuration(t.lessonMin * 60)} (설계 답변 뒤)`);
+    const total = design + (t.lessonMin ?? 0) * 60;
+    if (durationSec) lines.push(`- 실제 영상 길이: ${video}${t.lessonMin ? ` → 설계+실연 합계 ${koreanDuration(total)} 기준 ${judgeUsage(durationSec, total).label}` : ""}`);
+  } else if (mode === "demo" && t?.lessonMin) {
     const limit = t.lessonMin * 60;
     lines.push(`- 수업실연 제한 시간: ${koreanDuration(limit)}`);
     if (durationSec) lines.push(`- 실제 영상 길이: ${video} → ${judgeUsage(durationSec, limit).label}`);
@@ -244,7 +259,7 @@ function timeConditionLines(mode: EvalMode, t: TimeLimits | null, durationSec: n
 
 /** 1단계 인식: Gemini가 영상에서 '보고 들은 것'만 기록 (평가하지 않음) */
 export function buildPerceptionInstruction(mode: EvalMode): string {
-  return `당신은 한국 초등 특수교사 임용시험 2차(${mode === "demo" ? "수업실연" : "심층면접"}) 연습 영상의 기록자입니다.
+  return `당신은 한국 특수교사 임용시험 2차(${mode === "demo" ? "수업실연" : "심층면접"}) 연습 영상의 기록자입니다.
 평가하지 말고, 다른 평가자가 영상을 보지 않고도 채점할 수 있도록 보고 들은 것을 정확히 기록합니다.
 1. transcript: 수험생이 한 말을 처음부터 끝까지 시간순으로 빠짐없이 받아 적습니다. 한 항목은 한두 문장(약 5~20초), 3초 이상 끊기면 새 항목. 군말(음, 어, 그…)·반복·말 끊김도 들리는 그대로, 다듬거나 요약하지 않습니다. 가상 학생에게 하는 말도 그대로, 알아들을 수 없으면 (불명확).
 2. observations: 비언어 행동을 시간순으로 기록합니다 — 자세(서기·앉기·기울기), 시선(평가위원·칠판·자료·가상 학생 쪽), 표정, 제스처·손동작, 자료·매체 제시, 판서(쓴 내용 요약), 교실 안 이동, 말 속도·목소리 크기의 눈에 띄는 변화. 같은 행동이 이어지면 한 항목으로 묶고, 각 항목은 관찰 사실만 한 문장으로 씁니다(좋다·나쁘다 판단 금지).

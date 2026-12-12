@@ -40,7 +40,7 @@ export async function loadProblemIntoSession(problem: Problem): Promise<{ missin
   s.setPromptText(problem.promptText);
   s.setPromptFiles(files.map((file) => ({ file, kind: attachmentKind(file) ?? "image" })));
   const t = problem.timeLimits;
-  if (problem.mode === "demo") s.setTimeLimits({ lessonMin: t?.lessonMin ?? null, note: t?.note ?? "" });
+  if (problem.mode === "demo") s.setTimeLimits({ lessonMin: t?.lessonMin ?? null, designMin: t?.designMin ?? null, note: t?.note ?? "" });
   else s.setTimeLimits({ preparedMin: t?.preparedMin ?? null, instantMin: t?.instantMin ?? null, note: t?.note ?? "" });
   s.setActiveProblem({ id: problem.id, mode: problem.mode });
   // 비교할 지난 기록은 이 문제의 기록으로 다시 제안받도록

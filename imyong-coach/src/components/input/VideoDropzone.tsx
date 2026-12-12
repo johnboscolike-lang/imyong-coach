@@ -7,7 +7,7 @@ import { Camera, CircleAlert, FileVideo, FolderOpen, Images, LoaderCircle, Trash
 import { Button } from "@astryxdesign/core/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useIsTouch } from "@/lib/useIsPhone";
-import { MAX_VIDEO_SECONDS } from "@/lib/constants";
+import { MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/constants";
 import { formatBytes, formatSeconds } from "@/lib/format";
 import { useSessionStore } from "@/lib/store";
 import { isAcceptedVideo, probeVideo } from "@/lib/video";
@@ -54,7 +54,7 @@ export function VideoDropzone() {
     const probe = await probeVideo(file);
     setChecking(false);
     if (probe.durationSec !== null && probe.durationSec > MAX_VIDEO_SECONDS + 1) {
-      setError(`영상이 ${formatSeconds(probe.durationSec)}로 최대 15분을 넘어요. 잘라서 다시 올려 주세요.`);
+      setError(`영상이 ${formatSeconds(probe.durationSec)}로 최대 ${MAX_VIDEO_MINUTES}분을 넘어요. 잘라서 다시 올려 주세요.`);
       return;
     }
     if (!probe.decodable) {
@@ -117,7 +117,7 @@ export function VideoDropzone() {
   );
 
   const sourceSheet = (
-    <Sheet isOpen={sourceOpen} onOpenChange={setSourceOpen} title="영상 가져오기" description="연습 영상이나 녹음(m4a·mp3)을 어디서 가져올까요? 최대 15분">
+    <Sheet isOpen={sourceOpen} onOpenChange={setSourceOpen} title="영상 가져오기" description={`연습 영상이나 녹음(m4a·mp3)을 어디서 가져올까요? 최대 ${MAX_VIDEO_MINUTES}분`}>
       <div className="grid gap-2">
         <SourceButton icon={Camera} title="카메라로 찍기" note="카메라 앱이 열려요 · 흔들림 보정·화질이 가장 좋아요" onClick={() => pickFrom(cameraRef)} />
         <SourceButton icon={Images} title="사진 보관함에서" note="이미 찍어 둔 연습 영상" onClick={() => pickFrom(galleryRef)} />
@@ -198,7 +198,7 @@ export function VideoDropzone() {
           <span className="block font-medium text-slate-800">
             {checking ? "영상 정보를 확인하는 중…" : touch ? "영상 가져오기" : "영상을 끌어다 놓거나 클릭해서 선택"}
           </span>
-          <span className="mt-1 block text-xs text-slate-500">{touch ? "카메라 · 사진 보관함 · 파일 / 최대 15분" : "MP4 · MOV · WebM / 최대 15분"}</span>
+          <span className="mt-1 block text-xs text-slate-500">{touch ? `카메라 · 사진 보관함 · 파일 / 최대 ${MAX_VIDEO_MINUTES}분` : `MP4 · MOV · WebM / 최대 ${MAX_VIDEO_MINUTES}분`}</span>
         </span>
       </button>
       {touch && (

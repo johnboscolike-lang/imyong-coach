@@ -1,7 +1,7 @@
 // 웹판 오프라인 화면 (홈 화면에 추가했을 때): 한 번 연 화면·정적 파일을 기억해 두고, 인터넷이 끊겨도 앱 틀이 열리게.
 // 연습 기록은 원래 이 기기(IndexedDB)에 있으므로 끊겨도 남습니다. AI 요청·키는 기억하지 않음(다른 주소라 이 캐시와 무관).
-const CACHE = "imyong-coach-v1";
-const SHELL = ["/", "/setup", "/history", "/exam", "/report", "/manifest.webmanifest", "/icons/icon-192.png"];
+const CACHE = "imyong-coach-v2";
+const SHELL = ["/", "/setup", "/history", "/exam", "/prep", "/report", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
