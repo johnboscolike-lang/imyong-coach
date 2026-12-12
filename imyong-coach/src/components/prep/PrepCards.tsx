@@ -310,8 +310,15 @@ export function PrepCards() {
                 <Button label="다음 카드" isIconOnly variant="ghost" icon={<ArrowRight className="size-4" aria-hidden />} onClick={() => go(1)} />
               </div>
               <div className="flex min-w-0 flex-1 gap-2 sm:flex-none">
-                <Button label="모른다" icon={<X className="size-4" aria-hidden />} onClick={() => markAndNext("dont")} className="flex-1 sm:flex-none" />
-                <Button label="안다" variant="primary" icon={<Check className="size-4" aria-hidden />} onClick={() => markAndNext("know")} className="flex-1 sm:flex-none" />
+                {/* 휴대폰은 글자만(좁은 막대에서 '모른다'가 잘리지 않게) */}
+                <Button label="모른다" icon={phone ? undefined : <X className="size-4" aria-hidden />} onClick={() => markAndNext("dont")} className="flex-1 sm:flex-none" />
+                <Button
+                  label="안다"
+                  variant="primary"
+                  icon={phone ? undefined : <Check className="size-4" aria-hidden />}
+                  onClick={() => markAndNext("know")}
+                  className="flex-1 sm:flex-none"
+                />
               </div>
             </>
           )}

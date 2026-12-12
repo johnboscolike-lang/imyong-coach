@@ -37,6 +37,21 @@ export default async function run(t) {
   await next.screenshot({ path: t.shot("next-practice.png") });
   t.ok((await printText(page)).includes("다음 연습에서 집중할 점"), "print includes next-practice card");
 
+  t.step("3-1. 좁은 화면: 리포트를 읽다 영상이 재생되면 작게 띄움 (v1.5)");
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  t.ok((await page.getByRole("region", { name: "작게 띄운 영상" }).count()) === 0, "no mini player before playing");
+  // 헤드리스 Chromium은 H.264를 못 풀 수 있어 재생 시작 신호만 보냄
+  await page.evaluate(() => document.querySelector("video[controls]")?.dispatchEvent(new Event("play")));
+  await page.getByRole("region", { name: "작게 띄운 영상" }).waitFor({ timeout: 5000 });
+  const mini = await page.getByRole("region", { name: "작게 띄운 영상" }).boundingBox();
+  t.ok(mini && mini.width < 390 * 0.7 && mini.y + mini.height < 844, `mini player pinned in view (${JSON.stringify(mini)})`);
+  await page.getByRole("button", { name: "작은 영상 닫기" }).click();
+  await page.getByRole("region", { name: "작게 띄운 영상" }).waitFor({ state: "detached", timeout: 3000 });
+  t.ok(true, "closing the mini player puts the video back");
+  if (vp) await page.setViewportSize(vp);
+
   t.step("4. 예전 기록의 모델 이름 읽기 쉽게");
   await page.goto(`${t.base}/history`);
   await importHistory(page, t.assets.oldBackup);
