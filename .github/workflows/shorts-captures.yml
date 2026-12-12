@@ -1,0 +1,42 @@
+name: 쇼츠용 화면 캡처 (임시)
+
+# 쇼츠 영상에 쓸 휴대폰 화면을 찍어 같은 브랜치에 커밋 — shots/… 임시 브랜치에서만
+on:
+  push:
+    branches: ["shots/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: imyong-coach
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: imyong-coach/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node e2e/shorts-shots.mjs --out ../docs/screenshots/shorts-gg
+      - name: 커밋
+        working-directory: .
+        run: |
+          git add docs/screenshots/shorts-gg
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "쇼츠용 화면 캡처 (${GITHUB_SHA::7})"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
