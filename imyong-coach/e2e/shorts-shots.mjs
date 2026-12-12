@@ -54,7 +54,7 @@ for (let i = 0; i < 60; i++) {
 const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 const taps = {};
 try {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 716 }, isMobile: true, hasTouch: true, deviceScaleFactor: DPR, colorScheme: "light", locale: "ko-KR", timezoneId: "Asia/Seoul", permissions: ["camera", "microphone"] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 716 }, isMobile: true, hasTouch: true, deviceScaleFactor: DPR, colorScheme: "light", reducedMotion: "reduce", locale: "ko-KR", timezoneId: "Asia/Seoul", permissions: ["camera", "microphone"] });
   await ctx.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       const c = Object.assign(document.createElement("canvas"), { width: 360, height: 640 });
@@ -79,6 +79,8 @@ try {
   await page.clock.install();
   const shot = async (name, tapLocator) => {
     await page.waitForTimeout(450);
+    // 화면 전환 효과가 끝나 본문이 다 보일 때까지
+    await page.waitForFunction(() => [...document.querySelectorAll("main *")].slice(0, 3).every((el) => getComputedStyle(el).opacity === "1"), null, { timeout: 5000 }).catch(() => {});
     if (tapLocator) {
       const b = await tapLocator.boundingBox();
       if (b) taps[name] = [Math.round((b.x + b.width / 2) * DPR), Math.round((b.y + b.height / 2) * DPR)];
@@ -95,6 +97,15 @@ try {
   await page.goto(`${base}/history`);
   await importHistory(page, historyPath);
   await page.getByText("새 기록").first().waitFor();
+
+  // 리포트 (샘플 기록)
+  await page.goto(`${base}/history`);
+  await page.getByRole("button", { name: "열기" }).filter({ visible: true }).first().click();
+  await page.waitForURL("**/report");
+  await page.waitForTimeout(900);
+  await shot("22-report");
+  await page.evaluate(() => window.scrollBy(0, 700));
+  await shot("23-report-scrolled");
 
   // 첫 화면 → 아래 탭 '실연 준비'
   await page.goto(`${base}/`);
@@ -182,15 +193,6 @@ try {
   await shot("21-rec-lesson");
   await page.locator('button:has-text("그만두기") >> visible=true').first().click().catch(() => {});
   await page.waitForTimeout(800);
-
-  // 리포트 (샘플 기록)
-  await page.goto(`${base}/history`);
-  await page.getByRole("button", { name: "열기" }).filter({ visible: true }).first().click();
-  await page.waitForURL("**/report");
-  await page.waitForTimeout(900);
-  await shot("22-report");
-  await page.evaluate(() => window.scrollBy(0, 700));
-  await shot("23-report-scrolled");
 
   fs.writeFileSync(path.join(OUT, "taps.json"), JSON.stringify(taps, null, 1));
   await ctx.close();
